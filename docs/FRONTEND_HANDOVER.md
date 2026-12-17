@@ -1,0 +1,9 @@
+# Frontend handover
+
+Public navigation includes home, catalog collections, brand and product pages, cart, wishlist, checkout and signed order confirmation. Login, profile and merchant applications are separate from public retail checkout. Administration links and routes remain filtered by existing Laravel Gates. Generate the complete named route list with `php artisan route:list`.
+
+Reuse Blade layouts and components under resources/views/components. Keep form names, error and CSRF handling, aria attributes and data hooks intact. Cart and checkout use server quotes and preserve an idempotency key for uncertain submissions. Wholesale and order-specific values are authorized server-side and must never move into shared caches, SEO markup or public client state. Use the existing responsive image variants and alt text. Gallery and banners use their existing JavaScript hooks. Search is localized and debounced.
+
+Maintain Arabic and Hebrew RTL, English LTR and use bdi for identifiers, prices, mixed-language names and phone numbers. Keep country selection independent from language. The Egyptian storefront receives a normal link with no cart or account data. Public SEO language links preserve the equivalent named route. Preserve loading, form errors, reconfirmation and offline alerts.
+
+The install button is shown only when a native prompt is offered. The service worker uses network-only navigation with a static offline fallback for storefront pages. It caches only the offline files and hashed Vite assets. Checkout refreshes its quote when connectivity returns and requires a deliberate submission. For designs and releases replace the temporary 192px and 512px icons, validate the maskable safe area, and bump the service worker cache version when changing precached resources. Final artistic design remains separate.

@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Order extends Model
+{
+    protected $fillable = [
+        'order_number',
+        'wholesale_account_id',
+        'customer_audience',
+        'customer_name',
+        'phone_normalized',
+        'phone_display',
+        'delivery_region_id',
+        'delivery_region_snapshot',
+        'governorate',
+        'street',
+        'building_identifier',
+        'additional_address',
+        'delivery_instructions',
+        'customer_notes',
+        'language',
+        'source',
+        'status',
+        'version',
+        'financial_version',
+        'responsible_employee_id',
+        'confirmed_by',
+        'confirmed_at',
+        'canceled_by',
+        'canceled_at',
+        'cancellation_reason',
+        'delivered_at',
+        'contact_status',
+        'last_contacted_at',
+        'last_contacted_by',
+        'needs_attention',
+        'attention_reason',
+        'requires_financial_review',
+        'financial_review_reason',
+        'financial_review_requested_by',
+        'financial_review_requested_at',
+        'payment_status',
+        'original_merchandise_agorot',
+        'offer_discount_agorot',
+        'merchandise_coupon_discount_agorot',
+        'delivery_fee_agorot',
+        'delivery_coupon_discount_agorot',
+        'final_total_agorot',
+        'paid_amount_agorot',
+        'refunded_amount_agorot',
+        'overpayment_detected',
+        'currency',
+        'accepted_quote_fingerprint',
+        'submitted_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'delivery_region_snapshot' => 'array',
+            'version' => 'integer',
+            'financial_version' => 'integer',
+            'confirmed_at' => 'datetime',
+            'canceled_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'last_contacted_at' => 'datetime',
+            'needs_attention' => 'boolean',
+            'requires_financial_review' => 'boolean',
+            'financial_review_requested_at' => 'datetime',
+            'original_merchandise_agorot' => 'integer',
+            'offer_discount_agorot' => 'integer',
+            'merchandise_coupon_discount_agorot' => 'integer',
+            'delivery_fee_agorot' => 'integer',
+            'delivery_coupon_discount_agorot' => 'integer',
+            'final_total_agorot' => 'integer',
+            'paid_amount_agorot' => 'integer',
+            'refunded_amount_agorot' => 'integer',
+            'overpayment_detected' => 'boolean',
+            'submitted_at' => 'datetime',
+        ];
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(OrderHistory::class)->latest('id');
+    }
+
+    public function deliveryRegion(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryRegion::class);
+    }
+
+    public function wholesaleAccount(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'wholesale_account_id');
+    }
+
+    public function idempotency(): HasOne
+    {
+        return $this->hasOne(OrderIdempotency::class);
+    }
+
+    public function outbox(): HasMany
+    {
+        return $this->hasMany(NotificationOutbox::class);
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(OrderNote::class)->latest('id');
+    }
+
+    public function inventoryMovements(): HasMany
+    {
+        return $this->hasMany(InventoryMovement::class)->latest('id');
+    }
+
+    public function responsibleEmployee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_employee_id');
+    }
+
+    public function confirmedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by');
+    }
+
+    public function canceledByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'canceled_by');
+    }
+
+    public function couponReservations(): HasMany
+    {
+        return $this->hasMany(CouponReservation::class, 'order_reference', 'order_number');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(OrderPayment::class)->latest('paid_at')->latest('id');
+    }
+
+    public function refundReviews(): HasMany
+    {
+        return $this->hasMany(RefundReview::class)->latest('id');
+    }
+
+    public function refund(): HasOne
+    {
+        return $this->hasOne(OrderRefund::class);
+    }
+
+    public function financialAudits(): HasMany
+    {
+        return $this->hasMany(FinancialAudit::class)->latest('id');
+    }
+}

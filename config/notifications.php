@@ -1,0 +1,16 @@
+<?php
+
+return [
+    'whatsapp_enabled' => (bool) env('WHATSAPP_ENABLED', false),
+    'whatsapp_provider' => env('WHATSAPP_PROVIDER', 'unconfigured'),
+    'polling_interval_ms' => (int) env('NOTIFICATION_POLL_INTERVAL_MS', 15000),
+    'outbox_max_attempts' => 5,
+    'retry_backoff_seconds' => [60, 300, 900, 3600, 7200],
+    'defaults' => [
+        'pending_new_minutes' => 30,
+        'pending_awaiting_minutes' => 120,
+        'reminder_repeat_minutes' => 60,
+        'polling_interval_ms' => 15000,
+        'enable_non_critical' => true,
+    ],
+];

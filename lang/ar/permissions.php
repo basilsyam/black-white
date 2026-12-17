@@ -1,0 +1,97 @@
+<?php
+
+return [
+    'groups' => [
+        'orders' => 'الطلبات',
+        'payments' => 'المدفوعات',
+        'refunds' => 'المبالغ المستردة',
+        'stock' => 'المخزون',
+        'catalog' => 'الكتالوج',
+        'promotions' => 'العروض',
+        'settings' => 'إعدادات المتجر',
+        'merchants' => 'التجار',
+        'employees' => 'الموظفون',
+        'reports' => 'التقارير',
+        'notifications' => 'الإشعارات',
+        'backups' => 'النسخ الاحتياطية المحمية',
+    ],
+    'keys' => [
+        'orders' => [
+            'view' => 'عرض جميع الطلبات',
+            'create_manual' => 'إنشاء طلب يدوي',
+            'edit_customer' => 'تعديل بيانات العميل والعنوان',
+            'edit_lines' => 'تعديل البنود والكميات',
+            'change_tracking' => 'تغيير حالة التتبع',
+            'confirm' => 'تأكيد الطلبات',
+            'cancel' => 'إلغاء الطلبات',
+            'reverse_status' => 'عكس الحالة',
+            'override_price' => 'تجاوز السعر مع ذكر السبب',
+            'manage_tracking_labels' => 'إدارة مسميات التتبع',
+        ],
+        'payments' => [
+            'view' => 'عرض المدفوعات',
+            'record' => 'تسجيل المدفوعات',
+            'edit' => 'تعديل المدفوعات',
+            'void' => 'إبطال دفعة خاطئة',
+            'manage_accounts' => 'إدارة حسابات الدفع',
+        ],
+        'refunds' => [
+            'request' => 'طلب استرداد',
+            'decide' => 'مراجعة الاسترداد والبت فيه',
+            'execute' => 'تنفيذ الاسترداد',
+        ],
+        'stock' => [
+            'view' => 'عرض المخزون',
+            'adjust' => 'تسوية المخزون',
+            'review_returns' => 'مراجعة المرتجعات',
+            'view_movements' => 'عرض حركة المخزون',
+        ],
+        'catalog' => [
+            'manage_products' => 'إدارة المنتجات',
+            'publish' => 'النشر والجدولة',
+            'archive_restore' => 'أرشفة المنتجات واستعادتها',
+            'manage_brands' => 'إدارة العلامات التجارية',
+            'manage_categories' => 'إدارة التصنيفات',
+            'manage_media' => 'إدارة الوسائط',
+        ],
+        'promotions' => [
+            'manage_discounts' => 'إدارة خصومات المنتجات',
+            'manage_merchandise_coupons' => 'إدارة قسائم البضائع',
+            'manage_delivery_coupons' => 'إدارة قسائم التوصيل',
+        ],
+        'settings' => [
+            'manage_delivery_fees' => 'إدارة رسوم التوصيل',
+            'manage_banners' => 'إدارة اللافتات',
+            'manage_search_suggestions' => 'إدارة اقتراحات البحث',
+            'manage_links' => 'إدارة روابط المتجر',
+            'manage_pending_reminders' => 'إدارة تذكيرات الطلبات المعلقة',
+        ],
+        'merchants' => [
+            'view' => 'عرض التجار',
+            'decide' => 'قبول التجار أو رفضهم',
+            'set_activation' => 'تعطيل حسابات التجار أو إعادة تفعيلها',
+        ],
+        'employees' => [
+            'view' => 'عرض الموظفين',
+            'create' => 'إضافة الموظفين',
+            'edit' => 'تعديل حسابات الموظفين',
+            'set_activation' => 'تعطيل الموظفين أو إعادة تفعيلهم',
+            'manage_permissions' => 'إدارة صلاحيات الموظفين',
+        ],
+        'reports' => [
+            'view' => 'عرض لوحة المعلومات والتقارير',
+            'export_excel' => 'التصدير إلى إكسل',
+            'view_audit' => 'عرض سجل التدقيق',
+        ],
+        'notifications' => [
+            'read_own' => 'قراءة الإشعارات الشخصية المسموح بها',
+            'manage_settings' => 'إدارة إعدادات الإشعارات',
+        ],
+        'backups' => [
+            'view' => 'عرض النسخ الاحتياطية',
+            'create' => 'إنشاء نسخة احتياطية',
+            'download' => 'تنزيل نسخة احتياطية',
+            'restore' => 'استعادة نسخة احتياطية',
+        ],
+    ],
+];

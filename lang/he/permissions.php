@@ -1,0 +1,97 @@
+<?php
+
+return [
+    'groups' => [
+        'orders' => 'הזמנות',
+        'payments' => 'תשלומים',
+        'refunds' => 'החזרים',
+        'stock' => 'מלאי',
+        'catalog' => 'קטלוג',
+        'promotions' => 'מבצעים',
+        'settings' => 'הגדרות חנות',
+        'merchants' => 'סוחרים',
+        'employees' => 'עובדים',
+        'reports' => 'דוחות',
+        'notifications' => 'התראות',
+        'backups' => 'גיבויים מוגנים',
+    ],
+    'keys' => [
+        'orders' => [
+            'view' => 'צפייה בכל ההזמנות',
+            'create_manual' => 'יצירת הזמנות ידניות',
+            'edit_customer' => 'עריכת לקוח וכתובת',
+            'edit_lines' => 'עריכת פריטים וכמויות',
+            'change_tracking' => 'שינוי מצב מעקב',
+            'confirm' => 'אישור הזמנות',
+            'cancel' => 'ביטול הזמנות',
+            'reverse_status' => 'החזרת מצב קודם',
+            'override_price' => 'עקיפת מחיר עם סיבה',
+            'manage_tracking_labels' => 'ניהול תוויות מעקב',
+        ],
+        'payments' => [
+            'view' => 'צפייה בתשלומים',
+            'record' => 'רישום תשלומים',
+            'edit' => 'עריכת תשלומים',
+            'void' => 'ביטול תשלום שגוי',
+            'manage_accounts' => 'ניהול חשבונות תשלום',
+        ],
+        'refunds' => [
+            'request' => 'בקשת החזר',
+            'decide' => 'סקירה והחלטה על החזר',
+            'execute' => 'ביצוע החזרים',
+        ],
+        'stock' => [
+            'view' => 'צפייה במלאי',
+            'adjust' => 'התאמת מלאי',
+            'review_returns' => 'בדיקת החזרות',
+            'view_movements' => 'צפייה בתנועות מלאי',
+        ],
+        'catalog' => [
+            'manage_products' => 'ניהול מוצרים',
+            'publish' => 'פרסום ותזמון',
+            'archive_restore' => 'העברה לארכיון ושחזור מוצרים',
+            'manage_brands' => 'ניהול מותגים',
+            'manage_categories' => 'ניהול קטגוריות',
+            'manage_media' => 'ניהול מדיה',
+        ],
+        'promotions' => [
+            'manage_discounts' => 'ניהול הנחות מוצרים',
+            'manage_merchandise_coupons' => 'ניהול קופוני מוצרים',
+            'manage_delivery_coupons' => 'ניהול קופוני משלוח',
+        ],
+        'settings' => [
+            'manage_delivery_fees' => 'ניהול דמי משלוח',
+            'manage_banners' => 'ניהול באנרים',
+            'manage_search_suggestions' => 'ניהול הצעות חיפוש',
+            'manage_links' => 'ניהול קישורי חנות',
+            'manage_pending_reminders' => 'ניהול תזכורות להזמנות ממתינות',
+        ],
+        'merchants' => [
+            'view' => 'צפייה בסוחרים',
+            'decide' => 'אישור או דחיית סוחרים',
+            'set_activation' => 'השבתה או הפעלה מחדש של סוחרים',
+        ],
+        'employees' => [
+            'view' => 'צפייה בעובדים',
+            'create' => 'יצירת עובדים',
+            'edit' => 'עריכת עובדים',
+            'set_activation' => 'השבתה או הפעלה מחדש של עובדים',
+            'manage_permissions' => 'ניהול הרשאות עובדים',
+        ],
+        'reports' => [
+            'view' => 'צפייה בלוח בקרה ובדוחות',
+            'export_excel' => 'ייצוא לאקסל',
+            'view_audit' => 'צפייה ביומן ביקורת',
+        ],
+        'notifications' => [
+            'read_own' => 'קריאת התראות אישיות מותרות',
+            'manage_settings' => 'ניהול הגדרות התראות',
+        ],
+        'backups' => [
+            'view' => 'צפייה בגיבויים',
+            'create' => 'יצירת גיבוי',
+            'download' => 'הורדת גיבוי',
+            'restore' => 'שחזור גיבוי',
+        ],
+    ],
+];

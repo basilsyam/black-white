@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Product;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class ProductRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->can('catalog.manage_products') ?? false;
+    }
+
+    public function rules(): array
+    {
+        $product = $this->route('product');
+        $productId = $product?->id;
+        $isCreate = $product === null;
+
+        $rules = [
+            'internal_code' => ['required', 'string', 'max:64', Rule::unique('products', 'internal_code')->ignore($productId)],
+            'product_type' => ['required', Rule::in(Product::TYPES)],
+            'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->whereNull('deleted_at')],
+            'category_ids' => ['nullable', 'array'],
+            'category_ids.*' => ['integer', Rule::exists('categories', 'id')->whereNull('deleted_at')],
+            'name_ar' => ['required', 'string', 'max:200'],
+            'name_en' => ['required', 'string', 'max:200'],
+            'name_he' => ['required', 'string', 'max:200'],
+            'slug_ar' => ['required', 'string', 'max:220', Rule::unique('products', 'slug_ar')->ignore($productId)],
+            'slug_en' => ['required', 'string', 'max:220', Rule::unique('products', 'slug_en')->ignore($productId)],
+            'slug_he' => ['required', 'string', 'max:220', Rule::unique('products', 'slug_he')->ignore($productId)],
+            'description_ar' => ['nullable', 'string', 'max:10000'],
+            'description_en' => ['nullable', 'string', 'max:10000'],
+            'description_he' => ['nullable', 'string', 'max:10000'],
+            'seo_title_ar' => ['nullable', 'string', 'max:160'],
+            'seo_title_en' => ['nullable', 'string', 'max:160'],
+            'seo_title_he' => ['nullable', 'string', 'max:160'],
+            'seo_description_ar' => ['nullable', 'string', 'max:500'],
+            'seo_description_en' => ['nullable', 'string', 'max:500'],
+            'seo_description_he' => ['nullable', 'string', 'max:500'],
+            'specifications' => ['nullable', 'array'],
+            'specifications.*' => ['nullable', 'string', 'max:500'],
+            'sort_order' => ['nullable', 'integer', 'min:-9999', 'max:999999'],
+            'is_coming_soon' => ['boolean'],
+            'hide_when_sold_out' => ['boolean'],
+            'allow_sold_out_page' => ['boolean'],
+            'is_new_arrival' => ['boolean'],
+            'new_arrival_until' => ['nullable', 'date'],
+            'is_best_seller' => ['boolean'],
+            'stock_display_mode' => ['required', Rule::in(Product::STOCK_DISPLAY_MODES)],
+            'stock_display_quantity' => ['nullable', 'integer', 'min:0', 'max:1000000', 'required_if:stock_display_mode,custom'],
+        ];
+
+        if (! $isCreate) {
+            $rules['version'] = ['required', 'integer', 'min:1'];
+        } else {
+            $rules['variants'] = ['required', 'array', 'min:1'];
+            $rules['variants.*.sku'] = ['required', 'string', 'max:80', 'distinct', 'unique:product_variants,sku'];
+            $rules['variants.*.label_ar'] = ['required', 'string', 'max:120'];
+            $rules['variants.*.label_en'] = ['required', 'string', 'max:120'];
+            $rules['variants.*.label_he'] = ['required', 'string', 'max:120'];
+            $rules['variants.*.retail_price'] = ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['variants.*.wholesale_price'] = ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['variants.*.is_active'] = ['nullable', 'boolean'];
+            $rules['variants.*.sort_order'] = ['nullable', 'integer', 'min:-9999', 'max:999999'];
+        }
+
+        return $rules;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'brand_id' => $this->input('brand_id') ?: null,
+            'sort_order' => $this->input('sort_order', 0),
+            'is_coming_soon' => $this->boolean('is_coming_soon'),
+            'hide_when_sold_out' => $this->boolean('hide_when_sold_out'),
+            'allow_sold_out_page' => $this->has('allow_sold_out_page') ? $this->boolean('allow_sold_out_page') : true,
+            'is_new_arrival' => $this->boolean('is_new_arrival'),
+            'new_arrival_until' => $this->input('new_arrival_until') ?: null,
+            'is_best_seller' => $this->boolean('is_best_seller'),
+            'stock_display_quantity' => $this->input('stock_display_quantity') !== '' ? $this->input('stock_display_quantity') : null,
+        ]);
+    }
+}

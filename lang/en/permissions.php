@@ -1,0 +1,97 @@
+<?php
+
+return [
+    'groups' => [
+        'orders' => 'Orders',
+        'payments' => 'Payments',
+        'refunds' => 'Refunds',
+        'stock' => 'Stock',
+        'catalog' => 'Catalog',
+        'promotions' => 'Promotions',
+        'settings' => 'Store settings',
+        'merchants' => 'Merchants',
+        'employees' => 'Employees',
+        'reports' => 'Reports',
+        'notifications' => 'Notifications',
+        'backups' => 'Protected backups',
+    ],
+    'keys' => [
+        'orders' => [
+            'view' => 'View all orders',
+            'create_manual' => 'Create manual orders',
+            'edit_customer' => 'Edit customer and address',
+            'edit_lines' => 'Edit lines and quantities',
+            'change_tracking' => 'Change tracking status',
+            'confirm' => 'Confirm orders',
+            'cancel' => 'Cancel orders',
+            'reverse_status' => 'Reverse status',
+            'override_price' => 'Override price with reason',
+            'manage_tracking_labels' => 'Manage tracking labels',
+        ],
+        'payments' => [
+            'view' => 'View payments',
+            'record' => 'Record payments',
+            'edit' => 'Edit payments',
+            'void' => 'Void erroneous payment',
+            'manage_accounts' => 'Manage payment accounts',
+        ],
+        'refunds' => [
+            'request' => 'Request refunds',
+            'decide' => 'Review and decide refunds',
+            'execute' => 'Execute refunds',
+        ],
+        'stock' => [
+            'view' => 'View stock',
+            'adjust' => 'Adjust stock',
+            'review_returns' => 'Review returns',
+            'view_movements' => 'View stock movements',
+        ],
+        'catalog' => [
+            'manage_products' => 'Manage products',
+            'publish' => 'Publish and schedule',
+            'archive_restore' => 'Archive and restore products',
+            'manage_brands' => 'Manage brands',
+            'manage_categories' => 'Manage categories',
+            'manage_media' => 'Manage media',
+        ],
+        'promotions' => [
+            'manage_discounts' => 'Manage product discounts',
+            'manage_merchandise_coupons' => 'Manage merchandise coupons',
+            'manage_delivery_coupons' => 'Manage delivery coupons',
+        ],
+        'settings' => [
+            'manage_delivery_fees' => 'Manage delivery fees',
+            'manage_banners' => 'Manage banners',
+            'manage_search_suggestions' => 'Manage search suggestions',
+            'manage_links' => 'Manage store links',
+            'manage_pending_reminders' => 'Manage pending-order reminders',
+        ],
+        'merchants' => [
+            'view' => 'View merchants',
+            'decide' => 'Approve or reject merchants',
+            'set_activation' => 'Disable or reactivate merchants',
+        ],
+        'employees' => [
+            'view' => 'View employees',
+            'create' => 'Create employees',
+            'edit' => 'Edit employees',
+            'set_activation' => 'Disable or reactivate employees',
+            'manage_permissions' => 'Manage employee permissions',
+        ],
+        'reports' => [
+            'view' => 'View dashboard and reports',
+            'export_excel' => 'Export to Excel',
+            'view_audit' => 'View audit history',
+        ],
+        'notifications' => [
+            'read_own' => 'Read own permitted notifications',
+            'manage_settings' => 'Manage notification settings',
+        ],
+        'backups' => [
+            'view' => 'View backups',
+            'create' => 'Create backups',
+            'download' => 'Download backups',
+            'restore' => 'Restore backups',
+        ],
+    ],
+];

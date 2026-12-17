@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class AccountRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return match ($this->route()->getName()) {
+            'admin.employees.store' => $this->user()->can('employees.create'),
+            'admin.employees.update' => $this->user()->can('manageEmployee', [$this->route('employee'), 'employees.edit']),
+            default => true,
+        };
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($username = $this->input('username'))) {
+            $this->merge(['username' => strtolower(trim($username))]);
+        }
+        if (is_string($phone = $this->input('phone'))) {
+            $this->merge(['phone' => preg_replace('/[\s().-]+/u', '', $phone)]);
+        }
+    }
+
+    public static function passwordRules(): array
+    {
+        return ['string', 'min:12', 'max:72', 'confirmed', function ($attribute, $value, $fail) {
+            if (is_string($value) && strlen($value) > 72) {
+                $fail(__('accounts.password_bytes'));
+            }
+        }];
+    }
+
+    public function rules(): array
+    {
+        if ($this->routeIs('login.store')) {
+            return ['username' => ['required', 'string', 'max:254'], 'password' => ['required', 'string', 'max:255']];
+        }
+
+        if ($this->routeIs('profile.update')) {
+            return ['name' => ['required', 'string', 'max:100']];
+        }
+
+        $target = $this->route('employee');
+        $unique = Rule::unique('users', 'username');
+        if ($target) {
+            $unique->ignore($target);
+        }
+
+        $rules = [
+            'name' => ['required', 'string', 'max:100'],
+            'username' => ['required', 'string', 'regex:/\A[a-z0-9][a-z0-9._-]{2,39}\z/', $unique],
+            'password' => [$target ? 'nullable' : 'required', ...self::passwordRules()],
+        ];
+
+        if ($this->routeIs('merchant.register.store')) {
+            $rules['phone'] = ['required', 'string', 'regex:/\A\+[1-9][0-9]{6,14}\z/'];
+        }
+
+        return $rules;
+    }
+
+    public function messages(): array
+    {
+        return ['username.regex' => __('accounts.username_format'), 'phone.regex' => __('accounts.phone_format')];
+    }
+}
