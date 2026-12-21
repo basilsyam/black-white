@@ -1,7 +1,7 @@
 <x-admin-layout>
-    <h2>Product &amp; Variant Sales Report</h2>
+    <h2>{{ __('ui.common.product_variant_sales_report') }}</h2>
     <table>
-        <thead><tr><th>SKU</th><th>Product</th><th>Variant</th><th>Ordered</th><th>Confirmed</th><th>Delivered</th><th>Completed Sales Qty</th><th>Completed Sales (ILS)</th></tr></thead>
+        <thead><tr><th>{{ __('ui.common.sku') }}</th><th>{{ __('ui.common.product') }}</th><th>{{ __('ui.common.variant') }}</th><th>{{ __('ui.common.ordered') }}</th><th>{{ __('ui.common.confirmed') }}</th><th>{{ __('ui.common.delivered') }}</th><th>{{ __('ui.common.completed_sales_qty') }}</th><th>{{ __('ui.common.completed_sales_ils') }}</th></tr></thead>
         <tbody>
             @foreach ($rows as $r)
                 <tr>

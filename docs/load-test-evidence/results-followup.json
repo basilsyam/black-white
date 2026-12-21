@@ -1,0 +1,475 @@
+{
+  "outcomes": [
+    {
+      "kind": "browse",
+      "users": 1,
+      "seconds": 12.24,
+      "requestsPerSec": 0.4,
+      "all": {
+        "n": 5,
+        "status": {
+          "200": 5
+        },
+        "p50": 2181.82,
+        "p95": 2478.26,
+        "p99": 2478.26,
+        "appP95": 1021.33,
+        "sqlP95": 148.82,
+        "queriesP50": 8
+      },
+      "by": {
+        "catalog": {
+          "n": 5,
+          "status": {
+            "200": 5
+          },
+          "p50": 2181.82,
+          "p95": 2478.26,
+          "p99": 2478.26,
+          "appP95": 1021.33,
+          "sqlP95": 148.82,
+          "queriesP50": 8
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 5,
+      "seconds": 12.262,
+      "requestsPerSec": 1.6,
+      "all": {
+        "n": 20,
+        "status": {
+          "200": 20
+        },
+        "p50": 2376.67,
+        "p95": 4283.46,
+        "p99": 4340.05,
+        "appP95": 930.45,
+        "sqlP95": 141.41,
+        "queriesP50": 8
+      },
+      "by": {
+        "catalog": {
+          "n": 14,
+          "status": {
+            "200": 14
+          },
+          "p50": 2477.28,
+          "p95": 4340.05,
+          "p99": 4340.05,
+          "appP95": 936.31,
+          "sqlP95": 185.54,
+          "queriesP50": 8
+        },
+        "product": {
+          "n": 6,
+          "status": {
+            "200": 6
+          },
+          "p50": 2130.26,
+          "p95": 2435.74,
+          "p99": 2435.74,
+          "appP95": 659.93,
+          "sqlP95": 91.25,
+          "queriesP50": 8
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 10,
+      "seconds": 12.547,
+      "requestsPerSec": 2.4,
+      "all": {
+        "n": 30,
+        "status": {
+          "200": 30
+        },
+        "p50": 3870.06,
+        "p95": 4463.9,
+        "p99": 4488.82,
+        "appP95": 1603.7,
+        "sqlP95": 267.67,
+        "queriesP50": 8
+      },
+      "by": {
+        "catalog": {
+          "n": 15,
+          "status": {
+            "200": 15
+          },
+          "p50": 3909.96,
+          "p95": 4113.98,
+          "p99": 4113.98,
+          "appP95": 1630.5,
+          "sqlP95": 298.2,
+          "queriesP50": 8
+        },
+        "search": {
+          "n": 3,
+          "status": {
+            "200": 3
+          },
+          "p50": 3651.71,
+          "p95": 4241.22,
+          "p99": 4241.22,
+          "appP95": 1013.75,
+          "sqlP95": 107.78,
+          "queriesP50": 3
+        },
+        "home": {
+          "n": 3,
+          "status": {
+            "200": 3
+          },
+          "p50": 3536.56,
+          "p95": 4274.77,
+          "p99": 4274.77,
+          "appP95": 1101.77,
+          "sqlP95": 95.17,
+          "queriesP50": 2
+        },
+        "product": {
+          "n": 9,
+          "status": {
+            "200": 9
+          },
+          "p50": 3969.78,
+          "p95": 4488.82,
+          "p99": 4488.82,
+          "appP95": 1399.6,
+          "sqlP95": 204.71,
+          "queriesP50": 8
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 20,
+      "seconds": 14.189,
+      "requestsPerSec": 2.8,
+      "all": {
+        "n": 40,
+        "status": {
+          "200": 40
+        },
+        "p50": 6064.14,
+        "p95": 8704.29,
+        "p99": 8737.11,
+        "appP95": 2656.95,
+        "sqlP95": 393,
+        "queriesP50": 8
+      },
+      "by": {
+        "search": {
+          "n": 4,
+          "status": {
+            "200": 4
+          },
+          "p50": 5546.16,
+          "p95": 7471.2,
+          "p99": 7471.2,
+          "appP95": 1644.42,
+          "sqlP95": 220.83,
+          "queriesP50": 3
+        },
+        "home": {
+          "n": 4,
+          "status": {
+            "200": 4
+          },
+          "p50": 5586.96,
+          "p95": 7603.47,
+          "p99": 7603.47,
+          "appP95": 1756.65,
+          "sqlP95": 103.85,
+          "queriesP50": 2
+        },
+        "product": {
+          "n": 12,
+          "status": {
+            "200": 12
+          },
+          "p50": 5915.91,
+          "p95": 8246.51,
+          "p99": 8246.51,
+          "appP95": 2231.91,
+          "sqlP95": 324.66,
+          "queriesP50": 8
+        },
+        "catalog": {
+          "n": 20,
+          "status": {
+            "200": 20
+          },
+          "p50": 6342.16,
+          "p95": 8731.19,
+          "p99": 8737.11,
+          "appP95": 2677.38,
+          "sqlP95": 438.63,
+          "queriesP50": 8
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 40,
+      "seconds": 12.562,
+      "requestsPerSec": 3.2,
+      "all": {
+        "n": 40,
+        "status": {
+          "200": 20,
+          "transport_error": 20
+        },
+        "p50": 11926.9,
+        "p95": 12286.63,
+        "p99": 12288.03,
+        "appP95": 4089.98,
+        "sqlP95": 842.86,
+        "queriesP50": 8
+      },
+      "by": {
+        "search": {
+          "n": 4,
+          "status": {
+            "200": 2,
+            "transport_error": 2
+          },
+          "p50": 10442.76,
+          "p95": 12287.8,
+          "p99": 12287.8,
+          "appP95": 2752.13,
+          "sqlP95": 312.05,
+          "queriesP50": 3
+        },
+        "home": {
+          "n": 4,
+          "status": {
+            "200": 2,
+            "transport_error": 2
+          },
+          "p50": 10850.02,
+          "p95": 12288.03,
+          "p99": 12288.03,
+          "appP95": 2996.53,
+          "sqlP95": 268.94,
+          "queriesP50": 2
+        },
+        "product": {
+          "n": 12,
+          "status": {
+            "200": 6,
+            "transport_error": 6
+          },
+          "p50": 11219.38,
+          "p95": 12286.63,
+          "p99": 12286.63,
+          "appP95": 3712.13,
+          "sqlP95": 512.33,
+          "queriesP50": 8
+        },
+        "catalog": {
+          "n": 20,
+          "status": {
+            "200": 10,
+            "transport_error": 10
+          },
+          "p50": 11926.9,
+          "p95": 12241.84,
+          "p99": 12259.1,
+          "appP95": 4101.11,
+          "sqlP95": 852.11,
+          "queriesP50": 8
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 64,
+      "seconds": 14.666,
+      "requestsPerSec": 4.4,
+      "all": {
+        "n": 64,
+        "status": {
+          "transport_error": 64
+        },
+        "p50": 12543.79,
+        "p95": 13537.73,
+        "p99": 13558.67,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "catalog": {
+          "n": 34,
+          "status": {
+            "transport_error": 34
+          },
+          "p50": 12543.68,
+          "p95": 13557.75,
+          "p99": 13558.67,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "product": {
+          "n": 18,
+          "status": {
+            "transport_error": 18
+          },
+          "p50": 12560.17,
+          "p95": 13522.94,
+          "p99": 13522.94,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "search": {
+          "n": 6,
+          "status": {
+            "transport_error": 6
+          },
+          "p50": 12539.25,
+          "p95": 13538.83,
+          "p99": 13538.83,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "home": {
+          "n": 6,
+          "status": {
+            "transport_error": 6
+          },
+          "p50": 12542.47,
+          "p95": 13537.35,
+          "p99": 13537.35,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 96,
+      "seconds": 18.104,
+      "requestsPerSec": 5.3,
+      "all": {
+        "n": 96,
+        "status": {
+          "transport_error": 96
+        },
+        "p50": 12858.56,
+        "p95": 14170.06,
+        "p99": 14275.92,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "catalog": {
+          "n": 50,
+          "status": {
+            "transport_error": 50
+          },
+          "p50": 12820.58,
+          "p95": 14253.27,
+          "p99": 14275.92,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "product": {
+          "n": 28,
+          "status": {
+            "transport_error": 28
+          },
+          "p50": 12854.61,
+          "p95": 14170.06,
+          "p99": 14181.06,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "search": {
+          "n": 9,
+          "status": {
+            "transport_error": 9
+          },
+          "p50": 12908.31,
+          "p95": 14107.59,
+          "p99": 14107.59,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "home": {
+          "n": 9,
+          "status": {
+            "transport_error": 9
+          },
+          "p50": 12866.14,
+          "p95": 14162.83,
+          "p99": 14162.83,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    }
+  ],
+  "issue": [
+    {
+      "name": "catalog",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "catalog",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "catalog",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "catalog",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "catalog",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "product",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "product",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "product",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "search",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "home",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "catalog",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "catalog",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    }
+  ]
+}

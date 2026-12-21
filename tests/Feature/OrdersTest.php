@@ -12,6 +12,7 @@ use App\Models\ProductVariant;
 use App\Services\CatalogService;
 use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Tests\TestCase;
 
@@ -116,6 +117,11 @@ class OrdersTest extends TestCase
         $this->assertSame(1, NotificationOutbox::where('order_id', $order->id)->count());
         $this->assertSame(1, OrderIdempotency::where('order_id', $order->id)->count());
         $this->assertSame(1, $order->items()->count());
+
+        $url = URL::temporarySignedRoute('orders.success', now()->addMinutes(5), ['order' => $order->id]);
+        $this->withSession(['locale' => 'ar'])->get($url)->assertOk()
+            ->assertSee('بانتظار تأكيد فريق المبيعات')
+            ->assertSee('المنتجات ما بتنحجز من المخزون إلا بعد تأكيد الطلب');
     }
 
     public function test_idempotency_returns_original_order_and_rejects_conflicting_payload(): void

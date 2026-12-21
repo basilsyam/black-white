@@ -29,6 +29,8 @@ return [
         'offer_variant_allocations',
         'pricing_audits',
         'coupons',
+        'coupon_product',
+        'coupon_category',
         'coupon_reservations',
         'coupon_audits',
         'delivery_regions',

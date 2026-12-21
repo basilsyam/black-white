@@ -64,48 +64,71 @@ class BackupService
                 throw new RuntimeException('Failed to create backup ZIP archive.');
             }
 
-            $tablesData = [];
-            $tableCounts = [];
-            foreach (config('backup.included_tables', []) as $table) {
-                if (! Schema::hasTable($table)) {
-                    continue;
-                }
-                $rows = [];
-                DB::table($table)->orderByRaw('1')->chunk(500, function ($chunk) use (&$rows) {
-                    foreach ($chunk as $row) {
-                        $rows[] = (array) $row;
-                    }
-                });
-                $tablesData[$table] = $rows;
-                $tableCounts[$table] = count($rows);
+            $snapshotPath = $fullPath.'.snapshot';
+            $stream = fopen($snapshotPath, 'xb');
+            if ($stream === false) {
+                throw new RuntimeException('Unable to open database snapshot.');
             }
-
-            $dbJson = json_encode($tablesData, JSON_THROW_ON_ERROR);
-            $zip->addFromString('database.json', $dbJson);
-
-            // Capture referenced media assets
+            $tableCounts = [];
+            $schema = [];
             $mediaChecksums = [];
             $missingMedia = [];
-            MediaAsset::query()->chunk(200, function ($assets) use ($zip, &$mediaChecksums, &$missingMedia) {
-                foreach ($assets as $asset) {
-                    foreach ($asset->variants ?? [] as $variant) {
-                        $relPath = $variant['path'] ?? null;
-                        if (! is_string($relPath) || $relPath === '') {
-                            continue;
+            if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true) && DB::transactionLevel() === 0) {
+                DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            }
+            try {
+                DB::transaction(function () use ($stream, $zip, &$schema, &$tableCounts, &$mediaChecksums, &$missingMedia) {
+                    $this->writeSnapshot($stream, '{');
+                    $schema = DB::table('migrations')->orderBy('migration')->pluck('migration')->all();
+                    foreach (config('backup.included_tables', []) as $table) {
+                        if (! Schema::hasTable($table)) {
+                            throw new RuntimeException("Required backup table missing: {$table}");
                         }
-                        $disk = Storage::disk($asset->disk);
-                        if (! $disk->exists($relPath)) {
-                            $missingMedia[] = "{$asset->disk}:{$relPath}";
-
-                            continue;
+                        $this->writeSnapshot($stream, ($tableCounts === [] ? '' : ',').json_encode($table, JSON_THROW_ON_ERROR).':[');
+                        $count = 0;
+                        $primary = collect(Schema::getIndexes($table))->firstWhere('primary', true);
+                        $query = DB::table($table);
+                        foreach ($primary['columns'] ?? Schema::getColumnListing($table) as $column) {
+                            $query->orderBy($column);
                         }
-                        $bytes = $disk->get($relPath);
-                        $zipEntry = 'media/'.ltrim($relPath, '/');
-                        $zip->addFromString($zipEntry, $bytes);
-                        $mediaChecksums[$zipEntry] = hash('sha256', $bytes);
+                        $query->chunk(500, function ($rows) use ($stream, &$count) {
+                            foreach ($rows as $row) {
+                                $this->writeSnapshot($stream, ($count++ === 0 ? '' : ',').json_encode($row, JSON_THROW_ON_ERROR));
+                            }
+                        });
+                        $this->writeSnapshot($stream, ']');
+                        $tableCounts[$table] = $count;
                     }
-                }
-            });
+                    $this->writeSnapshot($stream, '}');
+                    MediaAsset::query()->chunk(200, function ($assets) use ($zip, &$mediaChecksums, &$missingMedia) {
+                        foreach ($assets as $asset) {
+                            foreach ($asset->variants ?? [] as $variant) {
+                                $relPath = $variant['path'] ?? null;
+                                if (! is_string($relPath) || $relPath === '') {
+                                    continue;
+                                }
+                                $disk = Storage::disk($asset->disk);
+                                if (! $disk->exists($relPath)) {
+                                    $missingMedia[] = "{$asset->disk}:{$relPath}";
+
+                                    continue;
+                                }
+                                $bytes = $disk->get($relPath);
+                                $zipEntry = 'media/'.ltrim($asset->disk, '/').'/'.ltrim($relPath, '/');
+                                if (! $zip->addFromString($zipEntry, $bytes)) {
+                                    throw new RuntimeException('Unable to archive media.');
+                                }
+                                $mediaChecksums[$zipEntry] = hash('sha256', $bytes);
+                            }
+                        }
+                    });
+                });
+            } finally {
+                fclose($stream);
+            }
+            if (! $zip->addFile($snapshotPath, 'database.json')) {
+                throw new RuntimeException('Unable to archive database snapshot.');
+            }
 
             $manifest = [
                 'backup_uuid' => $uuid,
@@ -115,13 +138,16 @@ class BackupService
                 'db_driver' => $record->db_driver,
                 'db_version' => $record->db_version,
                 'table_counts' => $tableCounts,
-                'database_checksum' => hash('sha256', $dbJson),
+                'schema_migrations' => $schema,
+                'database_checksum' => hash_file('sha256', $snapshotPath),
                 'media_checksums' => $mediaChecksums,
                 'missing_media' => $missingMedia,
             ];
 
-            $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
-            $zip->close();
+            if (! $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT))
+                || ! $zip->close()) {
+                throw new RuntimeException('Unable to finish backup archive.');
+            }
 
             $size = is_file($fullPath) ? (int) filesize($fullPath) : 0;
             $archiveChecksum = is_file($fullPath) ? (string) hash_file('sha256', $fullPath) : null;
@@ -153,7 +179,17 @@ class BackupService
 
             throw $e;
         } finally {
+            if (isset($snapshotPath) && is_file($snapshotPath)) {
+                @unlink($snapshotPath);
+            }
             $lock->release();
+        }
+    }
+
+    private function writeSnapshot($stream, string $value): void
+    {
+        if (fwrite($stream, $value) !== strlen($value)) {
+            throw new RuntimeException('Database snapshot write failed.');
         }
     }
 
@@ -191,7 +227,7 @@ class BackupService
         }
 
         $manifestRaw = $zip->getFromName('manifest.json');
-        $dbRaw = $zip->getFromName('database.json');
+        $dbRaw = $zip->getStream('database.json');
         if ($manifestRaw === false || $dbRaw === false) {
             $zip->close();
             $record->update([
@@ -203,8 +239,11 @@ class BackupService
             return false;
         }
 
+        $hash = hash_init('sha256');
+        hash_update_stream($hash, $dbRaw);
+        fclose($dbRaw);
         $manifest = json_decode($manifestRaw, true);
-        if (! is_array($manifest) || ($manifest['database_checksum'] ?? '') !== hash('sha256', $dbRaw)) {
+        if (! is_array($manifest) || ($manifest['database_checksum'] ?? '') !== hash_final($hash)) {
             $zip->close();
             $record->update([
                 'status' => 'verification_failed',

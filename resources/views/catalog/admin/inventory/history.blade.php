@@ -5,16 +5,16 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
+                <th>{{ __('ui.common.id') }}</th>
                 <th>{{ __('catalog.products') }}</th>
                 <th>{{ __('catalog.sku') }}</th>
                 <th>{{ __('catalog.movement_type') }}</th>
-                <th>Prev</th>
-                <th>Delta</th>
-                <th>Result</th>
+                <th>{{ __('ui.common.prev') }}</th>
+                <th>{{ __('ui.common.delta') }}</th>
+                <th>{{ __('ui.common.result') }}</th>
                 <th>{{ __('catalog.reason') }}</th>
-                <th>User</th>
-                <th>UTC</th>
+                <th>{{ __('ui.common.user') }}</th>
+                <th>{{ __('ui.common.utc') }}</th>
             </tr>
         </thead>
         <tbody>

@@ -3,10 +3,10 @@
 
     <form method="post" action="{{ route('admin.order-statuses.store') }}">
         @csrf
-        <input name="code" placeholder="code (optional)">
+        <input name="code" placeholder="{{ __('ui.common.code') }}">
         <select name="fulfillment_semantics">
-            <option value="follow_up">follow_up</option>
-            <option value="confirmed">confirmed</option>
+            <option value="follow_up">{{ __('ui.common.follow_up') }}</option>
+            <option value="confirmed">{{ __('ui.common.confirmed') }}</option>
         </select>
         <input name="name_ar" placeholder="{{ __('order.name_ar') }}" required>
         <input name="name_en" placeholder="{{ __('order.name_en') }}" required>
@@ -18,12 +18,12 @@
     <table>
         <thead>
             <tr>
-                <th>Code</th>
-                <th>Semantics</th>
-                <th>Core</th>
-                <th>AR</th>
-                <th>EN</th>
-                <th>HE</th>
+                <th>{{ __('ui.common.code') }}</th>
+                <th>{{ __('ui.common.semantics') }}</th>
+                <th>{{ __('ui.common.core') }}</th>
+                <th>{{ __('ui.common.arabic') }}</th>
+                <th>{{ __('ui.common.english') }}</th>
+                <th>{{ __('ui.common.hebrew') }}</th>
                 <th></th>
             </tr>
         </thead>
@@ -40,7 +40,7 @@
                         @if (! $st->is_core && ! $st->trashed())
                             <form method="post" action="{{ route('admin.order-statuses.archive', $st) }}">
                                 @csrf
-                                <button type="submit">Archive</button>
+                                <button type="submit">{{ __('ui.common.archive') }}</button>
                             </form>
                         @endif
                     </td>

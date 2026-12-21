@@ -1,0 +1,23 @@
+:root {
+    --site-scroll-track: #f4f1ec;
+    --site-scroll-thumb: #987044;
+    --site-scroll-thumb-hover: #6e4d2b;
+}
+html[data-theme='dark'] {
+    --site-scroll-track: #1a1a19;
+    --site-scroll-thumb: #b8915c;
+    --site-scroll-thumb-hover: #d3ad77;
+}
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--site-scroll-thumb) var(--site-scroll-track);
+}
+*::-webkit-scrollbar { width: 10px; height: 8px; }
+*::-webkit-scrollbar-track { background: var(--site-scroll-track); }
+*::-webkit-scrollbar-thumb {
+    border: 2px solid var(--site-scroll-track);
+    border-radius: 999px;
+    background: var(--site-scroll-thumb);
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--site-scroll-thumb-hover); }
+*::-webkit-scrollbar-corner { background: var(--site-scroll-track); }

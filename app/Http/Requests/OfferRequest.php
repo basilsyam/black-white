@@ -4,9 +4,12 @@ namespace App\Http\Requests;
 
 use App\Models\Offer;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Support\Money;
+use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class OfferRequest extends FormRequest
 {
@@ -33,13 +36,20 @@ class OfferRequest extends FormRequest
             'product_ids.*' => ['integer', 'exists:products,id'],
             'variant_ids' => ['nullable', 'array', 'required_if:scope_type,variants'],
             'variant_ids.*' => ['integer', 'exists:product_variants,id'],
-            'status' => ['nullable', Rule::in(['active', 'stopped'])],
+            'status' => ['nullable', Rule::in(['active', 'stopped', 'draft'])],
+            'placement' => ['nullable', Rule::in(['home_and_offers', 'offers_only'])],
+            'command_key' => ['nullable', 'uuid'],
+            'f07_contract' => ['nullable', 'boolean'],
+            'review_replacements' => ['nullable', 'boolean'],
+            'exclude_offer_id' => ['nullable', 'integer', 'exists:offers,id'],
+            'quick_product_id' => ['nullable', 'integer', 'exists:products,id'],
         ];
 
         foreach (['retail', 'wholesale'] as $audience) {
             $rules["{$audience}_enabled"] = ['boolean'];
             $rules["{$audience}_method"] = ['nullable', "required_if:{$audience}_enabled,1", Rule::in(Offer::METHODS)];
             $rules["{$audience}_amount"] = [
+                'bail',
                 'nullable',
                 "required_if:{$audience}_enabled,1",
                 'regex:/^\d+(?:\.\d{1,2})?$/',
@@ -49,6 +59,11 @@ class OfferRequest extends FormRequest
                     }
                     $method = $this->input("{$audience}_method");
                     if ($method === 'percentage') {
+                        if (! is_numeric($value) || (float) $value <= 0 || (float) $value > 100) {
+                            $fail(__('pricing.invalid_percentage'));
+
+                            return;
+                        }
                         $bps = Money::toBasisPoints((string) $value);
                         if ($bps <= 0 || $bps > 10000) {
                             $fail(__('pricing.invalid_percentage'));
@@ -88,6 +103,28 @@ class OfferRequest extends FormRequest
     public function offerPayload(): array
     {
         $data = $this->validated();
+        if (! empty($data['quick_product_id'])) {
+            if (($data['scope_type'] ?? '') === 'variants') {
+                $ids = array_unique($data['variant_ids'] ?? []);
+                if (ProductVariant::where('product_id', $data['quick_product_id'])->whereIn('id', $ids)->count() !== count($ids)) {
+                    throw ValidationException::withMessages(['variant_ids' => __('validation.exists', ['attribute' => __('catalog.variants')])]);
+                }
+            } else {
+                $data['scope_type'] = 'products';
+                $data['product_ids'] = [(int) $data['quick_product_id']];
+            }
+        }
+
+        if ($this->boolean('business_timezone')) {
+            foreach (['retail', 'wholesale'] as $audience) {
+                foreach (['starts_at', 'ends_at'] as $suffix) {
+                    $key = "{$audience}_{$suffix}";
+                    if (! empty($data[$key])) {
+                        $data[$key] = Carbon::parse($data[$key], 'Asia/Hebron')->utc()->toDateTimeString();
+                    }
+                }
+            }
+        }
 
         foreach (['retail', 'wholesale'] as $audience) {
             if ($this->boolean("{$audience}_enabled")) {

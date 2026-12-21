@@ -1,5 +1,11 @@
 # Backup & Restoration Architecture
 
+## Stage 12.2 operational status
+
+Live restoration is disabled. The isolated test path checks backup integrity, schema and required tables, stages media before applying it, verifies each write, rolls back SQL on failure and attempts verified recovery of touched files. A live procedure needs maintenance mode, paused queue workers and scheduler, a verified pre-restore backup, and a recovery drill that covers process interruption and both database and media. Enable no live restore UI until that procedure is tested.
+
+Database exports use a repeatable-read snapshot on standalone MySQL/MariaDB connections and stream the table JSON to a private temporary file in 500-row chunks. SQLite uses its transaction snapshot. The backup stores the exact migration list and rejects missing required tables, including coupon scope pivots. The backup copies and hashes media referenced by the snapshot. A missing file invalidates verification. The ZIP media path still uses memory and has no established production size limit.
+
 Stage 12 verified database restoration on disposable MariaDB. Complete an isolated media recovery rehearsal before launch.
 
 ## 1. Backup Contents & Storage

@@ -1,0 +1,70 @@
+.site-pagination {
+    --page-surface: var(--f01-bg, #fff);
+    --page-text: var(--f01-text, #161616);
+    --page-muted: var(--f01-muted, #696969);
+    --page-border: var(--f01-border, #d6d4d0);
+    --page-accent: var(--f01-gold, #956c35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .85rem;
+    max-width: 100%;
+    margin: 2rem auto;
+    padding-inline: 1rem;
+    color: var(--page-text);
+}
+.admin-body .site-pagination {
+    --page-surface: var(--admin-surface);
+    --page-text: var(--admin-text);
+    --page-muted: var(--admin-text-muted);
+    --page-border: var(--admin-border);
+    --page-accent: var(--admin-gold);
+}
+.site-pagination-summary {
+    margin: 0;
+    color: var(--page-muted);
+    font-size: .875rem;
+    line-height: 1.5;
+    text-align: center;
+}
+.site-pagination-pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .4rem;
+    max-width: 100%;
+}
+.site-page {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: .4rem .7rem;
+    border: 1px solid var(--page-border);
+    border-radius: 9px;
+    background: var(--page-surface);
+    color: var(--page-text);
+    font-size: .95rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .18s ease, color .18s ease, background-color .18s ease, transform .18s ease;
+}
+a.site-page:hover { border-color: var(--page-accent); color: var(--page-accent); transform: translateY(-2px); }
+a.site-page:focus-visible { outline: 2px solid var(--page-accent); outline-offset: 3px; }
+.site-page.is-current { border-color: var(--page-accent); background: var(--page-accent); color: #fff; cursor: default; }
+.site-page.is-disabled { opacity: .4; cursor: default; }
+.site-page-ellipsis { display: inline-grid; place-items: center; min-width: 20px; color: var(--page-muted); }
+.site-page-arrow { display: inline-block; font-size: 1.5rem; line-height: .7; }
+html[dir="rtl"] .site-page-arrow { transform: scaleX(-1); }
+@media (max-width: 480px) {
+    .site-pagination { padding-inline: .5rem; }
+    .site-pagination-pages { gap: .25rem; }
+    .site-page { min-width: 40px; min-height: 40px; padding: .35rem .55rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .site-page { transition: none; }
+    a.site-page:hover { transform: none; }
+}

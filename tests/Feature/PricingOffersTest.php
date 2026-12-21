@@ -9,9 +9,13 @@ use App\Models\PricingAudit;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\CatalogService;
+use App\Services\OfferService;
 use App\Services\PricingService;
+use App\Services\ProductOfferService;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class PricingOffersTest extends TestCase
@@ -92,6 +96,81 @@ class PricingOffersTest extends TestCase
         // 100.00 ILS with 12.55% discount: 10000 * 1255 / 10000 = 1255 -> 8745 agorot (87.45)
         $this->assertSame(8745, Money::applyPercentageDiscount(10000, 1255));
         $this->assertSame(33992, Money::multiply(16996, 2));
+    }
+
+    public function test_home_discovery_placement_draft_copy_and_expiry_boundary(): void
+    {
+        $owner = $this->makeOwner();
+        $product = $this->makeProduct(overrides: ['name_en' => 'Home offer test', 'is_featured_home' => true]);
+        $service = app(OfferService::class);
+        $offer = $service->createOffer($owner, [
+            'name_ar' => 'عرض', 'name_en' => 'Offer', 'name_he' => 'מבצע',
+            'scope_type' => 'products', 'product_ids' => [$product->id],
+            'retail_enabled' => true, 'retail_method' => 'percentage', 'retail_value' => 1000,
+            'placement' => 'home_and_offers', 'retail_ends_at' => now()->addHour(),
+        ]);
+        $this->get('/?lang=en')->assertOk()->assertSeeInOrder(['f01-hero-title', 'featured-offers', 'home-perfumes-gender']);
+        $copy = $service->copyAsDraft($owner, $offer);
+        $this->assertSame('draft', $copy->status);
+        $this->assertSame(0, $copy->allocations()->count());
+        $this->assertSame($offer->id, app(PricingService::class)->priceVariant($product->variants->first(), 'retail')['offer_id']);
+        $this->travelTo($offer->retail_ends_at);
+        $this->assertFalse($offer->isEligibleForAudience('retail'));
+        $this->get('/')->assertOk()->assertDontSee('id="featured-offers"', false);
+    }
+
+    public function test_offer_editor_targets_and_preview_are_authorized_and_bounded(): void
+    {
+        $this->actingAs($this->makeEmployee())->getJson('/admin/offers/targets?kind=products')->assertForbidden();
+        $this->actingAs($this->makeOwner())->get('/admin/offers/create')->assertOk()->assertSee('data-offer-form');
+        $this->getJson('/admin/offers/targets?kind=invalid')->assertUnprocessable();
+        $this->getJson('/admin/offers/targets?kind=products')->assertOk()->assertJsonCount(0, 'items');
+    }
+
+    public function test_optional_product_offer_is_atomic_and_uses_existing_price_rules(): void
+    {
+        $owner = $this->makeOwner();
+        $data = [
+            'internal_code' => 'ATOMIC', 'product_type' => 'perfume',
+            'name_ar' => 'عطر', 'name_en' => 'Atomic', 'name_he' => 'בושם',
+            'slug_ar' => 'atomic-ar', 'slug_en' => 'atomic-en', 'slug_he' => 'atomic-he',
+            'stock_display_mode' => 'available_label', 'add_offer' => true,
+            'creation_command' => (string) Str::uuid(),
+            'variants' => [['sku' => 'ATOMIC-SKU', 'label_ar' => '100', 'label_en' => '100', 'label_he' => '100', 'retail_price' => '200', 'wholesale_price' => '100', 'is_active' => true]],
+            'initial_offer' => ['retail_enabled' => true, 'retail_method' => 'fixed_price', 'retail_amount' => '999', 'status' => 'draft'],
+        ];
+        try {
+            app(ProductOfferService::class)->create($owner, $data);
+            $this->fail('Invalid fixed price must fail');
+        } catch (ValidationException) {
+            $this->assertDatabaseMissing('products', ['internal_code' => 'ATOMIC']);
+            $this->assertDatabaseCount('offers', 0);
+        }
+        $data['initial_offer']['retail_amount'] = '150';
+        $preview = app(ProductOfferService::class)->preview($owner, $data);
+        $this->assertSame('150.00', $preview['variants'][0]['final']);
+        $product = app(ProductOfferService::class)->create($owner, $data);
+        $this->assertSame(20000, $product->variants->first()->retail_price_agorot);
+        $this->assertDatabaseCount('offers', 1);
+        $httpData = $data;
+        $httpData['internal_code'] = 'HTTP-ATOMIC';
+        foreach (['ar', 'en', 'he'] as $locale) {
+            $httpData['slug_'.$locale] = 'http-atomic-'.$locale;
+        }
+        $httpData['variants'][0]['sku'] = 'HTTP-ATOMIC-SKU';
+        $httpData['creation_command'] = (string) Str::uuid();
+        $httpData['initial_offer']['variant_selection'] = 'selected';
+        $httpData['initial_offer']['variant_indexes'] = [0];
+        $first = $this->actingAs($owner)->postJson('/admin/products', $httpData)->assertCreated();
+        $second = $this->postJson('/admin/products', $httpData)->assertCreated();
+        $this->assertSame($first->json('product.id'), $second->json('product.id'));
+        $this->assertDatabaseCount('offers', 2);
+        $this->assertSame('variants', Offer::latest('id')->first()->scope_type);
+        $this->assertSame('draft', Offer::first()->status);
+        $replayed = app(ProductOfferService::class)->create($owner, $data);
+        $this->assertSame($product->id, $replayed->id);
+        $this->assertDatabaseCount('products', 2);
+        $this->assertDatabaseCount('offers', 2);
     }
 
     public function test_independent_retail_and_wholesale_offers_and_confidentiality(): void

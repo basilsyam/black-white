@@ -7,43 +7,19 @@
         @endcan
     </p>
 
-    <form method="get" action="{{ route('admin.offers.index') }}">
+    <form data-offer-filter method="get" action="{{ route('admin.offers.index') }}">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('catalog.search') }}">
         <select name="status">
-            <option value="">All</option>
-            <option value="active" @selected(request('status') === 'active')>Active</option>
-            <option value="stopped" @selected(request('status') === 'stopped')>Stopped</option>
+            <option value=""> {{ __('ui.common.all') }}</option>
+            <option value="active" @selected(request('status') === 'active')>{{ __('ui.common.active') }}</option>
+            <option value="stopped" @selected(request('status') === 'stopped')>{{ __('ui.common.stopped') }}</option>
+            <option value="draft" @selected(request('status') === 'draft')>{{ __('f07.draft') }}</option>
+            <option value="scheduled" @selected(request('status') === 'scheduled')>{{ __('f07.scheduled') }}</option>
+            <option value="expired" @selected(request('status') === 'expired')>{{ __('f07.expired') }}</option>
         </select>
+        <select name="placement"><option value="">{{ __('f07.placement') }}</option>@foreach(['offers_only','home_and_offers'] as $place)<option value="{{ $place }}" @selected(request('placement') === $place)>{{ __('f07.'.$place) }}</option>@endforeach</select>
         <button type="submit">{{ __('catalog.filter') }}</button>
     </form>
 
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>{{ __('catalog.name_ar') }}</th>
-                <th>{{ __('pricing.collection_type') }}</th>
-                <th>{{ __('pricing.scope_type') }}</th>
-                <th>Status</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach ($offers as $offer)
-                <tr>
-                    <td>{{ $offer->id }}</td>
-                    <td>{{ $offer->localized('name') }}</td>
-                    <td>{{ __("pricing.collections.{$offer->collection_type}") }}</td>
-                    <td>{{ __("pricing.scopes.{$offer->scope_type}") }}</td>
-                    <td>{{ $offer->status }}</td>
-                    <td>
-                        <a href="{{ route('admin.offers.show', $offer) }}">{{ __('catalog.view') }}</a>
-                        <a href="{{ route('admin.offers.edit', $offer) }}">{{ __('catalog.edit') }}</a>
-                    </td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-
-    {{ $offers->links() }}
+    <div data-offer-results>@include('catalog.admin.offers.rows')</div>
 </x-admin-layout>

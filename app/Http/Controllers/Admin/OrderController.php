@@ -12,7 +12,10 @@ use App\Models\User;
 use App\Services\FinancialService;
 use App\Services\OrderManagementService;
 use App\Services\OrderWorkflowService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -111,6 +114,7 @@ class OrderController extends Controller
             'codes.*' => ['string', 'max:40'],
             'send_initial_receipt' => ['nullable', 'boolean'],
             'confirm_now' => ['nullable', 'boolean'],
+            'idempotency_key' => ['nullable', 'string', 'max:100'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
@@ -238,6 +242,7 @@ class OrderController extends Controller
             'version' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'min:2', 'max:1000'],
             'idempotency_key' => ['nullable', 'string', 'max:100'],
+            'drop_released_coupons' => ['sometimes', 'accepted'],
         ]);
 
         $updated = $this->workflow->reconfirm(
@@ -245,7 +250,8 @@ class OrderController extends Controller
             $order,
             $data['reason'],
             (int) $data['version'],
-            $data['idempotency_key'] ?? null
+            $data['idempotency_key'] ?? null,
+            $request->boolean('drop_released_coupons')
         );
 
         return $request->expectsJson()
@@ -316,7 +322,8 @@ class OrderController extends Controller
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $updated = $this->management->updateCustomerDetails($request->user(), $order, $data, (int) $data['version']);
+        $updated = $this->commercialEdit($request, $order, $data, fn (Order $locked) => $this->management
+            ->updateCustomerDetails($request->user(), $locked, $data, (int) $data['version']));
 
         return $request->expectsJson()
             ? response()->json(['order' => $updated])
@@ -340,18 +347,47 @@ class OrderController extends Controller
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $updated = $this->management->updateLines(
+        $updated = $this->commercialEdit($request, $order, $data, fn (Order $locked) => $this->management->updateLines(
             $request->user(),
-            $order,
+            $locked,
             $data['lines'],
             (int) $data['version'],
             $data['restoration_quantities'] ?? [],
             $data['discrepancy_reasons'] ?? [],
             $data['reason'] ?? null
-        );
+        ));
 
         return $request->expectsJson()
             ? response()->json(['order' => $updated])
             : redirect()->route('admin.orders.show', $order)->with('notice', __('order.workflow.lines_updated'));
+    }
+
+    private function commercialEdit(Request $request, Order $order, array $data, callable $edit): Order
+    {
+        return DB::transaction(function () use ($request, $order, $data, $edit) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $fields = ['final_total_agorot', 'delivery_fee_agorot', 'merchandise_coupon_discount_agorot', 'delivery_coupon_discount_agorot', 'offer_discount_agorot'];
+            $before = $locked->only($fields);
+            $updated = $edit($locked);
+            $after = $updated->only($fields);
+            if ($before === $after) {
+                return $updated;
+            }
+            $token = hash_hmac('sha256', json_encode([
+                $request->user()->id, $order->id, $request->route()->getName(),
+                array_filter(Arr::dot($data), fn ($value) => ! is_array($value)), $before, $after,
+            ], JSON_THROW_ON_ERROR), config('app.key'));
+            $supplied = $request->input('confirmation_token');
+            if (is_string($supplied) && hash_equals($token, $supplied)) {
+                return $updated;
+            }
+            $preview = ['before' => $before, 'after' => $after, 'confirmation_token' => $token];
+            // Raising the response inside the transaction rolls back the trial edit and its after-commit events.
+            throw new HttpResponseException($request->expectsJson()
+                ? response()->json(['message' => __('corrections.review_edit'), ...$preview], 409)
+                : response()->view('orders.admin.review-edit', [
+                    ...$preview, 'order' => $order, 'formData' => $data, 'formAction' => $request->url(),
+                ], 409));
+        });
     }
 }

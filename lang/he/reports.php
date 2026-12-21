@@ -2,6 +2,17 @@
 
 return [
     'dashboard' => 'לוח בקרה',
+    'periods' => ['today' => 'היום', 'yesterday' => 'אתמול', 'this_week' => 'השבוע', 'this_month' => 'החודש', 'this_year' => 'השנה', 'custom' => 'טווח מותאם'],
+    'storefront_controls' => 'ניהול חזית החנות',
+    'storefront_controls_hint' => 'קישורים ישירים למקטעי התצוגה לפי ההרשאות שלך.',
+    'preview_storefront' => 'תצוגה מקדימה',
+    'preview_storefront_hint' => 'צפייה בדף כפי שהלקוחות רואים אותו',
+    'picks_hint' => 'סידור בחירות Black & White',
+    'offers_hint' => 'ניהול מבצעים ומחירים מוצגים',
+    'price_hint' => 'ניהול קנייה לפי מחיר',
+    'products_hint' => 'מוצרים וסיווג בשמים לפי קהל יעד',
+    'submitted_value' => 'שווי הזמנות שהתקבלו',
+    'submitted_value_hint' => 'שווי הזמנות שנשלחו, לא תשלומים שהתקבלו',
     'reports' => 'דוחות',
     'backups' => 'גיבויים',
     'create_backup' => 'יצירת גיבוי ידני',

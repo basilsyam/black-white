@@ -5,7 +5,7 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
+                <th>{{ __('ui.common.id') }}</th>
                 <th>{{ __('catalog.name_ar') }}</th>
                 <th>{{ __('catalog.sort_order') }}</th>
                 <th>{{ __('catalog.is_active') }}</th>

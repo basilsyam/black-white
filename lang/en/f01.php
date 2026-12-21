@@ -1,0 +1,3 @@
+<?php
+
+return ['hero' => 'A presence you can feel.', 'shop_now' => 'Shop now', 'play' => 'Play video', 'pause' => 'Pause video', 'unavailable' => 'Currently unavailable', 'languages' => ['ar' => 'العربية', 'en' => 'English', 'he' => 'עברית'], 'theme' => 'Change appearance', 'account' => 'My account', 'welcome' => 'Welcome', 'close' => 'Close', 'view_all' => 'View all', 'loading' => 'Loading…', 'approved' => 'Approved merchant', 'wholesale' => 'Wholesale store', 'subtotal' => 'Subtotal', 'shipping_later' => 'Delivery is calculated at checkout', 'region_required' => 'Choose your delivery region in the cart to see the subtotal.'];

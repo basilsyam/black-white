@@ -5,10 +5,10 @@ namespace App\Services;
 use App\Events\OrderSubmitted;
 use App\Events\OrderWorkflowUpdated;
 use App\Models\Coupon;
-use App\Models\CouponReservation;
 use App\Models\DeliveryRegion;
 use App\Models\NotificationOutbox;
 use App\Models\Order;
+use App\Models\OrderIdempotency;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -63,7 +63,26 @@ class OrderManagementService
             Gate::forUser($actor)->authorize('orders.override_price');
         }
 
-        $order = DB::transaction(function () use ($actor, $data, $phone, $wholesaleUser) {
+        $variantsRequested = array_map(fn ($line) => (int) $line['variant_id'], $data['lines']);
+        if (count($variantsRequested) !== count(array_unique($variantsRequested))) {
+            throw ValidationException::withMessages(['lines' => __('order.workflow.invalid_variant')]);
+        }
+        $payload = $data;
+        unset($payload['idempotency_key']);
+        $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+        $key = $data['idempotency_key'] ?? $hash;
+        $scope = hash('sha256', 'manual-order:'.$actor->id);
+
+        return DB::transaction(function () use ($actor, $data, $phone, $wholesaleUser, $confirmNow, $hash, $key, $scope) {
+            DB::table('order_idempotency')->insertOrIgnore([
+                'scope_hash' => $scope, 'idempotency_key' => $key, 'payload_hash' => $hash,
+                'state' => 'processing', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $attempt = OrderIdempotency::where('scope_hash', $scope)->where('idempotency_key', $key)->lockForUpdate()->firstOrFail();
+            abort_unless(hash_equals($attempt->payload_hash, $hash), 409, __('accounts.conflict'));
+            if ($attempt->order_id !== null) {
+                return $attempt->order()->with(['items', 'deliveryRegion'])->firstOrFail();
+            }
             $region = DeliveryRegion::where('identifier', $data['delivery_region_id'])
                 ->where('is_active', true)
                 ->lockForUpdate()
@@ -87,7 +106,8 @@ class OrderManagementService
                 $vid = (int) $line['variant_id'];
                 $qty = max(1, (int) $line['quantity']);
                 $variant = $variants->get($vid);
-                if ($variant === null || $variant->product === null) {
+                if ($variant === null || ! $variant->is_active || ! $variant->product?->isPublishedNow()
+                    || $variant->product->is_coming_soon || $variant->stock_quantity < $qty) {
                     throw ValidationException::withMessages(['lines' => __('order.workflow.invalid_variant')]);
                 }
 
@@ -107,13 +127,16 @@ class OrderManagementService
                     'variant' => $variant,
                     'manual' => $manualAgorot !== null,
                     'reason' => $manualReason,
+                    'agorot' => $manualAgorot,
                 ];
             }
 
-            $eligibleForCoupons = collect($quotedLines)->filter(fn ($q) => $q['coupon_eligible'])->values()->all();
-            $couponQuote = $codes !== [] && $eligibleForCoupons !== []
+            $couponQuote = $codes !== []
                 ? $this->coupons->quote(
-                    array_map(fn ($q) => ['variant_id' => $q['variant_id'], 'quantity' => $q['quantity']], $eligibleForCoupons),
+                    array_map(fn ($q) => [
+                        'variant_id' => $q['variant_id'], 'quantity' => $q['quantity'],
+                        'manual_override_agorot' => $lineOverrides[$q['variant_id']]['agorot'],
+                    ], $quotedLines),
                     $codes,
                     $wholesaleUser,
                     $phone,
@@ -203,6 +226,8 @@ class OrderManagementService
                 ]);
             }
 
+            $this->coupons->applyOrderAllocations($order, $couponQuote['applied']);
+
             if ($codes !== [] && ! empty($couponQuote['applied'])) {
                 $appliedCodes = collect($couponQuote['applied'])->pluck('code')->all();
                 if ($appliedCodes !== []) {
@@ -226,14 +251,13 @@ class OrderManagementService
                 DB::afterCommit(fn () => OrderSubmitted::dispatch($order->id));
             }
 
+            if ($confirmNow) {
+                $order = $this->workflow->confirm($actor, $order, $order->version);
+            }
+            $attempt->update(['order_id' => $order->id, 'state' => 'completed', 'completed_at' => now()]);
+
             return $order->fresh(['items', 'deliveryRegion']);
-        });
-
-        if ($confirmNow) {
-            return $this->workflow->confirm($actor, $order, $order->version);
-        }
-
-        return $order;
+        }, 3);
     }
 
     public function updateCustomerDetails(User $actor, Order $order, array $data, int $expectedVersion): Order
@@ -267,31 +291,10 @@ class OrderManagementService
             ];
 
             $newDeliveryFee = $regionChanged ? $region->delivery_fee_agorot : $locked->delivery_fee_agorot;
-            $newDeliveryDiscount = $locked->delivery_coupon_discount_agorot;
-
-            if ($regionChanged) {
-                $deliveryRes = CouponReservation::where('order_reference', $locked->order_number)
-                    ->whereIn('state', ['reserved', 'consumed'])
-                    ->whereHas('coupon', fn ($q) => $q->where('type', 'delivery'))
-                    ->first();
-
-                if ($deliveryRes !== null) {
-                    $coupon = $deliveryRes->coupon;
-                    $snapshot = $deliveryRes->rules_snapshot;
-                    $allowedRegions = $snapshot['delivery_region_ids'] ?? null;
-                    if (is_array($allowedRegions) && $allowedRegions !== [] && ! in_array($region->identifier, $allowedRegions, true)) {
-                        if ($deliveryRes->state === 'consumed') {
-                            $deliveryRes = $this->coupons->returnToReserved($deliveryRes, $actor);
-                        }
-                        $this->coupons->release($deliveryRes, 'Delivery region changed to ineligible region', $actor);
-                        $newDeliveryDiscount = 0;
-                    } else {
-                        $newDeliveryDiscount = min($newDeliveryFee, $deliveryRes->discount_amount_agorot);
-                    }
-                }
-            }
-
-            $merchNet = max(0, ($locked->original_merchandise_agorot - $locked->offer_discount_agorot) - $locked->merchandise_coupon_discount_agorot);
+            [$merchandiseDiscount, $newDeliveryDiscount] = $this->coupons->recalculateReserved(
+                $locked, $actor, $phone, $newDeliveryFee, $region->identifier
+            );
+            $merchNet = $locked->items()->sum('final_line_total_agorot');
             $newFinalTotal = $merchNet + max(0, $newDeliveryFee - $newDeliveryDiscount);
             $needsFinancialReview = $locked->requires_financial_review || ($locked->paid_amount_agorot > $newFinalTotal);
             $newVersion = $locked->version + 1;
@@ -315,6 +318,7 @@ class OrderManagementService
                 'delivery_instructions' => $data['delivery_instructions'] ?? null,
                 'delivery_fee_agorot' => $newDeliveryFee,
                 'delivery_coupon_discount_agorot' => $newDeliveryDiscount,
+                'merchandise_coupon_discount_agorot' => $merchandiseDiscount,
                 'final_total_agorot' => $newFinalTotal,
                 'requires_financial_review' => $needsFinancialReview,
                 'responsible_employee_id' => $actor->id,
@@ -359,6 +363,10 @@ class OrderManagementService
         if ($linesInput === []) {
             throw ValidationException::withMessages(['lines' => __('order.workflow.at_least_one_line')]);
         }
+        $requestedIds = array_map(fn ($line) => (int) $line['variant_id'], $linesInput);
+        if (count($requestedIds) !== count(array_unique($requestedIds))) {
+            throw ValidationException::withMessages(['lines' => __('order.workflow.invalid_variant')]);
+        }
 
         return DB::transaction(function () use ($actor, $order, $linesInput, $expectedVersion, $restorationQuantities, $discrepancyReasons, $reason) {
             /** @var Order $locked */
@@ -385,7 +393,6 @@ class OrderManagementService
                 ->keyBy('id');
 
             $merchantUser = $locked->wholesale_account_id ? User::find($locked->wholesale_account_id) : null;
-            $processedVariantIds = [];
             $auditChanges = [];
 
             // 1. Handle removed lines
@@ -423,6 +430,11 @@ class OrderManagementService
                 }
 
                 $existing = $existingItems->get($vid);
+                if (($existing === null || $newQty > $existing->quantity)
+                    && ($variant->trashed() || ! $variant->is_active || ! $variant->product->isPublishedNow()
+                        || $variant->product->is_coming_soon)) {
+                    throw ValidationException::withMessages(['lines' => __('order.workflow.invalid_variant')]);
+                }
                 $oldConfirmedQty = $existing ? $existing->confirmed_quantity : 0;
 
                 if ($priceMode === 'manual') {
@@ -489,7 +501,9 @@ class OrderManagementService
                     $finalUnit = match ($priceMode) {
                         'manual' => $manualAgorot,
                         'use_current' => $currentQuoted['final_unit_price_agorot'],
-                        default => $existing->final_unit_price_agorot,
+                        default => $existing->is_manual_price
+                            ? $existing->final_unit_price_agorot
+                            : $existing->promotional_unit_price_agorot,
                     };
                     $isManual = $priceMode === 'manual' ? true : ($priceMode === 'use_current' ? false : $existing->is_manual_price);
                     $lineSubtotal = Money::multiply($finalUnit, $newQty);
@@ -500,6 +514,14 @@ class OrderManagementService
                         'original_unit_price_agorot' => $origUnit,
                         'promotional_unit_price_agorot' => $promoUnit,
                         'final_unit_price_agorot' => $finalUnit,
+                        'offer_id' => $priceMode === 'keep_historical' ? $existing->offer_id : $currentQuoted['applied_offer_id'],
+                        'offer_snapshot' => $priceMode === 'keep_historical' ? $existing->offer_snapshot
+                            : ($currentQuoted['applied_offer_id'] === null ? null : [
+                                'offer_id' => $currentQuoted['applied_offer_id'],
+                                'name' => $currentQuoted['offer_name'],
+                                'version' => $currentQuoted['offer_version'],
+                                'collection_type' => $currentQuoted['offer_collection_type'],
+                            ]),
                         'is_manual_price' => $isManual,
                         'previous_unit_price_agorot' => $priceMode === 'manual' ? $existing->final_unit_price_agorot : $existing->previous_unit_price_agorot,
                         'manual_price_reason' => $priceMode === 'manual' ? $manualReason : ($isManual ? $existing->manual_price_reason : null),
@@ -542,7 +564,6 @@ class OrderManagementService
                     $auditChanges[] = ['action' => 'added', 'sku' => $variant->sku, 'qty' => $newQty];
                 }
 
-                $processedVariantIds[] = $vid;
             }
 
             // 3. Recalculate order totals & revalidate existing merchandise coupon reservations
@@ -551,28 +572,10 @@ class OrderManagementService
             $merchandiseAfterOffers = $freshItems->sum(fn (OrderItem $i) => $i->line_subtotal_agorot);
             $offerDiscount = max(0, $originalMerchandise - $merchandiseAfterOffers);
 
-            $eligibleSubtotal = $freshItems->where('is_manual_price', false)->sum(fn (OrderItem $i) => $i->line_subtotal_agorot);
-            $merchCouponDiscount = 0;
-
-            $merchReservations = CouponReservation::where('order_reference', $locked->order_number)
-                ->whereIn('state', ['reserved', 'consumed'])
-                ->whereHas('coupon', fn ($q) => $q->where('type', 'merchandise'))
-                ->get();
-
-            foreach ($merchReservations as $reservation) {
-                $snapshot = $reservation->rules_snapshot;
-                $minOrder = (int) ($snapshot['min_order_agorot'] ?? 0);
-                if ($eligibleSubtotal <= 0 || $merchandiseAfterOffers < $minOrder) {
-                    if ($reservation->state === 'consumed') {
-                        $reservation = $this->coupons->returnToReserved($reservation, $actor);
-                    }
-                    $this->coupons->release($reservation, 'Order edit invalidated coupon conditions', $actor);
-                } else {
-                    $merchCouponDiscount += min($eligibleSubtotal, $reservation->discount_amount_agorot);
-                }
-            }
-
-            $finalTotal = max(0, $merchandiseAfterOffers - $merchCouponDiscount) + max(0, $locked->delivery_fee_agorot - $locked->delivery_coupon_discount_agorot);
+            [$merchCouponDiscount, $deliveryDiscount] = $this->coupons->recalculateReserved(
+                $locked, $actor, $locked->phone_normalized, $locked->delivery_fee_agorot, $locked->delivery_region_snapshot['identifier']
+            );
+            $finalTotal = $locked->items()->sum('final_line_total_agorot') + $locked->delivery_fee_agorot - $deliveryDiscount;
             $needsFinancialReview = $locked->requires_financial_review || ($locked->paid_amount_agorot > $finalTotal);
             $newVersion = $locked->version + 1;
 
@@ -580,6 +583,7 @@ class OrderManagementService
                 'original_merchandise_agorot' => $originalMerchandise,
                 'offer_discount_agorot' => $offerDiscount,
                 'merchandise_coupon_discount_agorot' => $merchCouponDiscount,
+                'delivery_coupon_discount_agorot' => $deliveryDiscount,
                 'final_total_agorot' => $finalTotal,
                 'requires_financial_review' => $needsFinancialReview,
                 'financial_review_reason' => ($locked->paid_amount_agorot > $finalTotal)

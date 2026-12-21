@@ -1,5 +1,5 @@
 /* Only immutable build assets and explicit offline files are cached. */
-const cacheName = 'bw-storefront-v1';
+const cacheName = 'bw-storefront-v2';
 const offlineFiles = ['ar', 'en', 'he'].map(lang => new URL('offline-'+lang+'.html', registration.scope).href);
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(offlineFiles)));

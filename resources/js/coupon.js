@@ -30,12 +30,18 @@ document.querySelectorAll('[data-coupon-validator]').forEach((form) => {
             if (sequence !== requestSequence) {
                 return;
             }
+            const reason = payload.ineligible?.[0]?.reason
+                || payload.no_benefit?.[0]?.reason
+                || payload.superseded?.[0]?.reason;
+            const reasonKey = reason
+                ? `reason${reason.split('-').map((part) => part.charAt(0).toUpperCase()+part.slice(1)).join('')}`
+                : '';
             result.textContent = payload.applied?.length
                 ? payload.applied.map((coupon) => coupon.code).join(', ')
-                : (payload.ineligible?.[0]?.reason || payload.no_benefit?.[0]?.reason || 'invalid');
+                : (form.dataset[reasonKey] || form.dataset.invalidText);
         } catch {
             if (sequence === requestSequence) {
-                result.textContent = 'error';
+                result.textContent = form.dataset.errorText;
             }
         }
     });

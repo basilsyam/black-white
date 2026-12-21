@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Admin\DeliveryRegionController;
+use App\Http\Controllers\Admin\HomePicksController;
+use App\Http\Controllers\Admin\HomePriceFilterController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OfferController;
@@ -27,14 +29,84 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\SearchController;
+use App\Models\Product;
 use App\Services\BannerService;
+use App\Services\CatalogService;
+use App\Services\HomePicksService;
+use App\Services\HomePriceFilterService;
+use App\Support\PricingAudience;
 use App\Support\StorefrontSeo;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
-Route::get('/', fn (BannerService $banners) => view('home', [
-    'banners' => Schema::hasTable('banners') ? $banners->activeBanners() : collect(),
-]))->middleware('cache.headers:private;no_store')->name('home');
+Route::get('/', function (
+    BannerService $banners,
+    CatalogService $catalog,
+    PricingAudience $pricing,
+    HomePicksService $picks,
+    HomePriceFilterService $priceService
+) {
+    $activeBanners = Schema::hasTable('banners') ? $banners->activeBanners() : collect();
+    $audience = $pricing->resolve(request()->user());
+    $sections = [];
+    $hasProducts = Schema::hasTable('products');
+    $canLoad = $hasProducts && Schema::hasColumn('products', 'is_featured_home');
+    foreach (['gift_boxes', 'bakhoor'] as $collection) {
+        $sections[$collection] = [
+            'items' => $canLoad ? $catalog->storefrontQuery([], $collection, $audience)->where('is_featured_home', true)->limit(24)->get()
+                ->map(fn ($product) => $catalog->presentProduct($product, $audience)) : collect(),
+            'banner' => $activeBanners->first(fn ($banner) => $banner->destination_type === 'collection' && $banner->destination_value === $collection),
+        ];
+    }
+
+    $homePicks = $picks->storefrontItems($audience, 12, 0);
+
+    $f09Gender = in_array(request()->query('f09_gender'), Product::PERFUME_GENDERS, true)
+        ? request()->query('f09_gender')
+        : 'men';
+    $f09Page = max(1, request()->integer('f09_page', 1));
+    $f09Paginator = $hasProducts && Schema::hasColumn('products', 'perfume_gender')
+        ? $catalog->storefrontQuery(['perfume_gender' => $f09Gender, 'sort' => 'newest_created'], 'perfumes', $audience)
+            ->paginate(12, ['*'], 'f09_page', $f09Page)
+        : new LengthAwarePaginator([], 0, 12);
+    $f09Items = $f09Paginator->getCollection()->map(fn ($product) => $catalog->presentProduct($product, $audience));
+
+    $activePriceFilters = $priceService->activeFilters();
+    $f10Selected = $activePriceFilters->firstWhere('id', request()->integer('f10_filter'))
+        ?? $priceService->defaultActiveFilter($activePriceFilters);
+    $f10HasAny = $f10Selected !== null && $hasProducts
+        ? $priceService->hasAnyQualifyingProduct($activePriceFilters, $audience)
+        : false;
+    $f10Page = max(1, request()->integer('f10_page', 1));
+    $f10Paginator = ($f10HasAny && $f10Selected !== null)
+        ? $catalog->priceBracketQuery($f10Selected->threshold_agorot, $audience)
+            ->paginate(12, ['*'], 'f10_page', $f10Page)
+        : new LengthAwarePaginator([], 0, 12);
+    $f10Items = $f10Paginator->getCollection()->map(fn ($product) => $catalog->presentProduct($product, $audience));
+
+    return view('home', [
+        'banners' => $activeBanners,
+        'sections' => $sections,
+        'homeOffers' => $catalog->homeOfferItems($audience),
+        'offerBoundary' => $catalog->homeOfferBoundary($audience),
+        'homePicks' => $homePicks,
+        'homePerfumes' => [
+            'gender' => $f09Gender,
+            'items' => $f09Items,
+            'paginator' => $f09Paginator,
+            'per_page' => 12,
+        ],
+        'homePrice' => [
+            'filters' => $activePriceFilters,
+            'selected' => $f10Selected,
+            'items' => $f10Items,
+            'paginator' => $f10Paginator,
+            'has_any' => $f10HasAny,
+            'per_page' => 12,
+        ],
+    ]);
+})->middleware('cache.headers:private;no_store')->name('home');
 Route::get('/sitemap.xml', [StorefrontSeo::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', fn () => response(
     "User-agent: *\nDisallow: /admin\nDisallow: /checkout\nDisallow: /cart\nDisallow: /orders\nDisallow: /profile\nDisallow: /login\nDisallow: /merchant\nSitemap: ".rtrim(config('app.url'), '/')."/sitemap.xml\n",
@@ -42,6 +114,12 @@ Route::get('/robots.txt', fn () => response(
     ['Content-Type' => 'text/plain; charset=UTF-8']
 ))->name('robots');
 Route::post('/locale', LocaleController::class)->name('locale.update');
+Route::get('/__demo-health', function () {
+    abort_unless(app()->environment('local') && config('database.default') === 'sqlite'
+        && basename(str_replace('\\', '/', (string) config('database.connections.sqlite.database'))) === 'f05-preview.sqlite', 404);
+
+    return response()->json(['isolated_preview' => true])->header('Cache-Control', 'no-store');
+});
 
 Route::middleware(['cache.headers:private;no_store'])->group(function () {
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -75,10 +153,15 @@ Route::middleware(['cache.headers:private;no_store'])->prefix('catalog')->name('
     Route::get('/coming-soon', [CatalogController::class, 'index'])->defaults('collection', 'coming_soon')->name('coming_soon');
     Route::get('/best-sellers', [CatalogController::class, 'index'])->defaults('collection', 'best_sellers')->name('best_sellers');
     Route::get('/offers', [CatalogController::class, 'index'])->defaults('collection', 'offers')->name('offers');
+    Route::get('/home-offers', [CatalogController::class, 'homeOffers'])->name('home_offers');
+    Route::get('/home-picks', [CatalogController::class, 'homePicks'])->name('home_picks');
+    Route::get('/home-perfumes', [CatalogController::class, 'homePerfumes'])->name('home_perfumes');
+    Route::get('/home-price-products', [CatalogController::class, 'homePriceProducts'])->name('home_price_products');
     Route::get('/daily-offers', [CatalogController::class, 'index'])->defaults('collection', 'daily_offers')->name('daily_offers');
     Route::get('/brands', [CatalogController::class, 'brands'])->name('brands');
     Route::get('/brands/{brand}', [CatalogController::class, 'brand'])->name('brand');
     Route::get('/products/{product}', [CatalogController::class, 'show'])->name('product');
+    Route::get('/products/slug/{slug}', [CatalogController::class, 'slug'])->name('product.slug');
 });
 
 Route::middleware(['cache.headers:private;no_store', 'guest'])->group(function () {
@@ -129,6 +212,7 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::post('/products/offer-preview', [ProductController::class, 'offerPreview'])->name('products.offer_preview');
         Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::patch('/products/{product}', [ProductController::class, 'update'])->name('products.update');
@@ -161,6 +245,22 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::post('/banners/{banner}/archive', [BannerController::class, 'archive'])->name('banners.archive');
         Route::post('/banners/{banner}/restore', [BannerController::class, 'restore'])->name('banners.restore');
 
+        Route::get('/home-picks', [HomePicksController::class, 'index'])->name('picks.index');
+        Route::get('/home-picks/picker', [HomePicksController::class, 'picker'])->name('picks.picker');
+        Route::post('/home-picks', [HomePicksController::class, 'store'])->name('picks.store');
+        Route::post('/home-picks/membership/{product}', [HomePicksController::class, 'setMembership'])->name('picks.membership');
+        Route::post('/home-picks/reorder', [HomePicksController::class, 'reorder'])->name('picks.reorder');
+        Route::post('/home-picks/move/{product}', [HomePicksController::class, 'move'])->name('picks.move');
+        Route::delete('/home-picks/bulk', [HomePicksController::class, 'bulkDestroy'])->name('picks.bulk_destroy');
+        Route::delete('/home-picks/{product}', [HomePicksController::class, 'destroy'])->name('picks.destroy');
+
+        Route::get('/home-price-filters', [HomePriceFilterController::class, 'index'])->name('price-filters.index');
+        Route::patch('/home-price-filters/section', [HomePriceFilterController::class, 'toggleSection'])->name('price-filters.section');
+        Route::post('/home-price-filters', [HomePriceFilterController::class, 'store'])->name('price-filters.store');
+        Route::post('/home-price-filters/reorder', [HomePriceFilterController::class, 'reorder'])->name('price-filters.reorder');
+        Route::patch('/home-price-filters/{priceFilter}', [HomePriceFilterController::class, 'update'])->name('price-filters.update');
+        Route::delete('/home-price-filters/{priceFilter}', [HomePriceFilterController::class, 'destroy'])->name('price-filters.destroy');
+
         Route::get('/search-suggestions', [SearchSuggestionController::class, 'index'])->name('suggestions.index');
         Route::post('/search-suggestions', [SearchSuggestionController::class, 'store'])->name('suggestions.store');
         Route::patch('/search-suggestions/{suggestion}', [SearchSuggestionController::class, 'update'])->name('suggestions.update');
@@ -168,13 +268,17 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
 
         Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
         Route::get('/offers/create', [OfferController::class, 'create'])->name('offers.create');
+        Route::get('/offers/targets', [OfferController::class, 'targets'])->name('offers.targets');
         Route::post('/offers/preview', [OfferController::class, 'preview'])->name('offers.preview');
         Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
         Route::get('/offers/history', [OfferController::class, 'history'])->name('offers.history');
         Route::get('/offers/{offer}', [OfferController::class, 'show'])->name('offers.show');
         Route::get('/offers/{offer}/edit', [OfferController::class, 'edit'])->name('offers.edit');
+        Route::get('/offers/{offer}/statistics', [OfferController::class, 'statistics'])->name('offers.statistics');
         Route::patch('/offers/{offer}', [OfferController::class, 'update'])->name('offers.update');
         Route::post('/offers/{offer}/stop', [OfferController::class, 'stop'])->name('offers.stop');
+        Route::post('/offers/{offer}/duplicate', [OfferController::class, 'duplicate'])->name('offers.duplicate');
+        Route::post('/offers/{offer}/resume', [OfferController::class, 'resume'])->name('offers.resume');
 
         Route::get('/coupons', [AdminCouponController::class, 'index'])->name('coupons.index');
         Route::get('/coupons/create', [AdminCouponController::class, 'create'])->name('coupons.create');
@@ -239,6 +343,7 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::get('/dashboard', [ReportController::class, 'dashboard'])->name('dashboard');
         Route::get('/reports/orders', [ReportController::class, 'orders'])->name('reports.orders');
         Route::get('/reports/orders/export', [ReportController::class, 'exportOrders'])->name('reports.orders.export');
+        Route::get('/reports/shipping/export', [ReportController::class, 'exportShipping'])->name('reports.shipping.export');
         Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
         Route::get('/reports/inventory', [ReportController::class, 'inventory'])->name('reports.inventory');
         Route::get('/reports/financial', [ReportController::class, 'financial'])->name('reports.financial');

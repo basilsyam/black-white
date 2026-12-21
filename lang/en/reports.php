@@ -2,6 +2,17 @@
 
 return [
     'dashboard' => 'Dashboard',
+    'periods' => ['today' => 'Today', 'yesterday' => 'Yesterday', 'this_week' => 'This week', 'this_month' => 'This month', 'this_year' => 'This year', 'custom' => 'Custom dates'],
+    'storefront_controls' => 'Storefront controls',
+    'storefront_controls_hint' => 'Direct links to displayed sections, based on your permissions.',
+    'preview_storefront' => 'Preview storefront',
+    'preview_storefront_hint' => 'See the page customers see',
+    'picks_hint' => 'Arrange Black & White Picks',
+    'offers_hint' => 'Manage visible offers and prices',
+    'price_hint' => 'Manage shop-by-price sections',
+    'products_hint' => 'Products and perfume audience categories',
+    'submitted_value' => 'Submitted order value',
+    'submitted_value_hint' => 'Value of orders received, not payments collected',
     'reports' => 'Reports',
     'backups' => 'Backups',
     'create_backup' => 'Create Manual Backup',

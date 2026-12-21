@@ -1,0 +1,120 @@
+.error-404 {
+    position: relative;
+    display: grid;
+    min-height: clamp(28rem, 70dvh, 46rem);
+    place-items: center;
+    overflow: hidden;
+    padding: clamp(2rem, 6vw, 5rem) 1rem;
+    isolation: isolate;
+}
+
+.error-404::before,
+.error-404::after {
+    position: absolute;
+    z-index: -1;
+    width: clamp(15rem, 38vw, 34rem);
+    aspect-ratio: 1;
+    border: 1px solid color-mix(in srgb, var(--f01-gold) 38%, transparent);
+    border-radius: 50%;
+    content: '';
+}
+
+.error-404::before {
+    inset-inline-end: -12%;
+    top: -35%;
+}
+
+.error-404::after {
+    inset-inline-start: -10%;
+    bottom: -45%;
+}
+
+.error-404__card {
+    width: min(100%, 48rem);
+    padding: clamp(1.75rem, 5vw, 4rem);
+    border: 1px solid var(--f01-border);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--f01-bg) 92%, transparent);
+    box-shadow: 0 1.5rem 4rem color-mix(in srgb, var(--f01-text) 10%, transparent);
+    text-align: center;
+}
+
+.error-404__code {
+    display: inline-block;
+    margin-block-end: 1.25rem;
+    color: var(--f01-gold);
+    font-size: clamp(4.5rem, 15vw, 9.5rem);
+    font-weight: 800;
+    letter-spacing: -.08em;
+    line-height: .8;
+}
+
+.error-404__eyebrow {
+    margin-block: 0 .75rem;
+    color: var(--f01-gold);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.error-404 h1 {
+    margin-block: 0 1rem;
+    font-size: clamp(1.85rem, 5vw, 3.25rem);
+    line-height: 1.15;
+}
+
+.error-404__message {
+    max-width: 38rem;
+    margin: 0 auto 1.75rem;
+    color: color-mix(in srgb, var(--f01-text) 72%, transparent);
+    font-size: clamp(1rem, 2vw, 1.15rem);
+    line-height: 1.75;
+}
+
+.error-404__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .75rem;
+}
+
+.error-404__actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: .75rem 1.25rem;
+    border: 1px solid var(--f01-gold);
+    border-radius: .55rem;
+    background: var(--f01-gold);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.error-404__actions a:last-child {
+    background: transparent;
+    color: var(--f01-text);
+}
+
+.error-404__actions a:hover {
+    box-shadow: 0 .5rem 1.25rem color-mix(in srgb, var(--f01-gold) 24%, transparent);
+    transform: translateY(-2px);
+}
+
+.error-404__actions a:focus-visible {
+    outline: 3px solid var(--f01-gold);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .error-404__card {
+        animation: error-404-arrive .45s ease-out both;
+    }
+
+    @keyframes error-404-arrive {
+        from { opacity: 0; transform: translateY(1rem); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+}

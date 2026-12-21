@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BackupRecord;
+use App\Models\MediaAsset;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -14,12 +15,66 @@ use App\Services\ReportingService;
 use App\Services\RestoreService;
 use App\Services\XlsxExporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use ZipArchive;
 
 class ReportsAndBackupsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_dashboard_storefront_controls_follow_permissions_and_financial_values_stay_private(): void
+    {
+        $viewer = $this->makeEmployee(['reports.view']);
+        $this->actingAs($viewer)->get(route('admin.dashboard', ['lang' => 'en']))
+            ->assertOk()
+            ->assertSee(__('reports.preview_storefront'))
+            ->assertDontSee(__('reports.submitted_value'))
+            ->assertDontSee(__('f08.picks.nav_title'));
+
+        $owner = $this->makeOwner();
+        $this->actingAs($owner)->get(route('admin.dashboard', ['lang' => 'en']))
+            ->assertOk()
+            ->assertSee(__('reports.submitted_value'))
+            ->assertSee(__('f08.picks.nav_title'))
+            ->assertSee(__('reports.periods.this_month'));
+    }
+
+    public function test_shipping_export_has_independent_access_and_only_shipping_columns(): void
+    {
+        $owner = $this->makeOwner();
+        $product = $this->makeProduct($owner, '987.65');
+        $order = $this->submitOrder([['variant_id' => $product->variants->first()->id, 'quantity' => 1]], 'Shipping customer');
+        $this->submitOrder([['variant_id' => $product->variants->first()->id, 'quantity' => 1]], 'Other customer');
+        $url = route('admin.reports.shipping.export', ['q' => $order->order_number]);
+
+        $this->actingAs($this->makeEmployee(['reports.view', 'reports.export_excel', 'payments.view']))
+            ->get($url)->assertForbidden();
+
+        $shipper = $this->makeEmployee(['orders.export_shipping']);
+        $this->actingAs($shipper)->get(route('admin.reports.orders.export'))->assertForbidden();
+        $this->get(route('admin.orders.index'))->assertOk()->assertSee(__('shipping.export'));
+        $response = $this->get($url)->assertOk();
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($response->getFile()->getPathname()));
+        try {
+            $sheet = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
+            $contents = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+            $this->assertFalse($zip->getFromName('xl/worksheets/sheet2.xml'));
+            $rows = $sheet->sheetData->row;
+            $this->assertCount(2, $rows);
+            $this->assertCount(9, $rows[0]->c);
+            $this->assertStringContainsString('Shipping customer', $contents);
+            $this->assertStringContainsString($order->order_number, $contents);
+            $this->assertStringContainsString($order->phone_normalized, $contents);
+            $this->assertStringContainsString($order->street, $contents);
+            $this->assertStringNotContainsString('987.65', $contents);
+            $this->assertStringNotContainsString('Other customer', $contents);
+        } finally {
+            $zip->close();
+        }
+    }
 
     private function makeOwner(): User
     {
@@ -119,6 +174,9 @@ class ReportsAndBackupsTest extends TestCase
         $metricsBeforePay = app(ReportingService::class)->dashboard(['period' => 'today']);
         $this->assertSame(17000, $metricsBeforePay['orders']['delivered_value_agorot']);
         $this->assertSame(0, $metricsBeforePay['orders']['completed_sales_agorot']);
+        $this->assertSame(1, $metricsBeforePay['overview']['customers']);
+        $this->assertSame(2, $metricsBeforePay['overview']['published_products']);
+        $this->assertArrayHasKey('recent_activities', $metricsBeforePay['overview']);
 
         // Record 2 payments (70 + 100 = 170.00) and 1 voided payment (50.00)
         $this->actingAs($owner)->post("/admin/orders/{$order->id}/payments", [
@@ -160,6 +218,8 @@ class ReportsAndBackupsTest extends TestCase
         $order = $this->submitOrder([['variant_id' => $product->variants->first()->id, 'quantity' => 1]], '=CMD("calc")');
 
         $this->actingAs($unprivileged)->get('/admin/reports/orders/export')->assertForbidden();
+        $this->actingAs($this->makeEmployee(['reports.view', 'reports.export_excel']))
+            ->get('/admin/reports/orders/export')->assertForbidden();
 
         $response = $this->actingAs($owner)->get('/admin/reports/orders/export?selected_ids[]='.$order->id);
         $response->assertOk();
@@ -184,6 +244,19 @@ class ReportsAndBackupsTest extends TestCase
         $owner = $this->makeOwner();
         $product = $this->makeProduct($owner, '100.00');
         $order = $this->submitOrder([['variant_id' => $product->variants->first()->id, 'quantity' => 1]], 'Backup Customer');
+        Storage::fake('public');
+        Storage::disk('public')->put('backup/product.jpg', 'backup-media');
+        MediaAsset::create([
+            'disk' => 'public',
+            'original_filename' => 'product.jpg',
+            'mime_type' => 'image/jpeg',
+            'size_bytes' => 12,
+            'width' => 400,
+            'height' => 400,
+            'variants' => ['detail' => ['path' => 'backup/product.jpg', 'width' => 400, 'height' => 400]],
+            'checksum' => hash('sha256', 'backup-media'),
+            'uploaded_by' => $owner->id,
+        ]);
 
         // Employee without backups.view cannot access backups
         $emp = $this->makeEmployee(['orders.view']);
@@ -195,15 +268,28 @@ class ReportsAndBackupsTest extends TestCase
         $this->assertSame('completed_verified', $backup->status);
         $this->assertSame('verified', $backup->verification_status);
         $this->assertFileExists($backup->disk_path);
+        Storage::disk('public')->delete('backup/product.jpg');
+        $this->assertFalse(Storage::disk('public')->exists('backup/product.jpg'));
 
         // Mutate database after backup, then restore from backup
         $extraOrder = $this->submitOrder([['variant_id' => $product->variants->first()->id, 'quantity' => 1]], 'After Backup');
         $this->assertSame(2, Order::count());
 
-        $audit = app(RestoreService::class)->restore($owner, $backup);
+        Storage::disk('public')->makeDirectory('backup/product.jpg');
+        try {
+            app(RestoreService::class)->restore($owner, $backup, DB::getDefaultConnection());
+            $this->fail('Restoration must reject a blocked media destination.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('destination is a directory', $exception->getMessage());
+        }
+        $this->assertSame(2, Order::count());
+        Storage::disk('public')->deleteDirectory('backup/product.jpg');
+
+        $audit = app(RestoreService::class)->restore($owner, $backup, DB::getDefaultConnection());
         $this->assertSame('completed', $audit->status);
         $this->assertSame(1, Order::count());
         $this->assertSame($order->order_number, Order::first()->order_number);
+        $this->assertTrue(Storage::disk('public')->exists('backup/product.jpg'));
 
         // Corrupted archive fails verification
         file_put_contents($backup->disk_path, 'corrupted');
@@ -213,5 +299,24 @@ class ReportsAndBackupsTest extends TestCase
         // Cleanup temp backup dir
         array_map('unlink', glob($tmpBackupDir.DIRECTORY_SEPARATOR.'*') ?: []);
         @rmdir($tmpBackupDir);
+    }
+
+    public function test_export_rejects_more_than_two_thousand_matching_orders(): void
+    {
+        $owner = $this->makeOwner();
+        $product = $this->makeProduct($owner, '100.00');
+        $order = $this->submitOrder([['variant_id' => $product->variants->first()->id, 'quantity' => 1]], 'Export customer');
+        $fixture = $order->getAttributes();
+        unset($fixture['id']);
+        foreach (array_chunk(range(1, 2000), 100) as $numbers) {
+            DB::table('orders')->insert(array_map(
+                fn ($number) => [...$fixture, 'order_number' => 'EXPORT-'.$number],
+                $numbers
+            ));
+        }
+
+        $this->actingAs($owner)->getJson('/admin/reports/orders/export')->assertUnprocessable()
+            ->assertJsonPath('message', __('corrections.export_limit', ['limit' => 2000]));
+        $this->get('/admin/reports/orders/export?selected_ids[]='.$order->id)->assertOk();
     }
 }

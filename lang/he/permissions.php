@@ -27,6 +27,7 @@ return [
             'reverse_status' => 'החזרת מצב קודם',
             'override_price' => 'עקיפת מחיר עם סיבה',
             'manage_tracking_labels' => 'ניהול תוויות מעקב',
+            'export_shipping' => 'ייצוא רשימת משלוחים (Excel)',
         ],
         'payments' => [
             'view' => 'צפייה בתשלומים',
@@ -65,6 +66,8 @@ return [
             'manage_search_suggestions' => 'ניהול הצעות חיפוש',
             'manage_links' => 'ניהול קישורי חנות',
             'manage_pending_reminders' => 'ניהול תזכורות להזמנות ממתינות',
+            'manage_home_picks' => 'ניהול הבחירות של Black & White',
+            'manage_price_filters' => 'ניהול סינון קנייה לפי מחיר',
         ],
         'merchants' => [
             'view' => 'צפייה בסוחרים',

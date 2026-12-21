@@ -7,9 +7,12 @@ use App\Http\Requests\ProductRequest;
 use App\Http\Requests\ProductVariantRequest;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\HomeCuratedItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\CatalogService;
+use App\Services\HomePicksService;
+use App\Services\ProductOfferService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -26,6 +29,7 @@ class ProductController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', Rule::in(Product::TYPES)],
             'status' => ['nullable', Rule::in(Product::PUBLICATION_STATUSES)],
+            'gender' => ['nullable', 'in:men,women,unisex,uncategorized'],
             'archived' => ['nullable', 'in:0,1'],
         ]);
 
@@ -50,10 +54,22 @@ class ProductController extends Controller
         if (! empty($filter['status'])) {
             $query->where('publication_status', $filter['status']);
         }
+        if (! empty($filter['gender'])) {
+            if ($filter['gender'] === 'uncategorized') {
+                $query->where('product_type', 'perfume')->whereNull('perfume_gender');
+            } else {
+                $query->where('product_type', 'perfume')->where('perfume_gender', $filter['gender']);
+            }
+        }
 
         $products = $query->orderBy('sort_order')->latest('id')->paginate(20)->withQueryString();
+        $pickedIds = HomeCuratedItem::query()
+            ->where('section_key', HomePicksService::SECTION_KEY)
+            ->whereIn('product_id', $products->pluck('id')->all())
+            ->pluck('product_id')
+            ->all();
 
-        return view('catalog.admin.products.index', compact('products'));
+        return view('catalog.admin.products.index', compact('products', 'pickedIds'));
     }
 
     public function create()
@@ -64,16 +80,22 @@ class ProductController extends Controller
             'product' => null,
             'brands' => Brand::orderBy('sort_order')->get(),
             'categories' => Category::orderBy('sort_order')->get(),
+            'inPicks' => false,
         ]);
     }
 
     public function store(ProductRequest $request)
     {
-        $product = $this->catalog->createProduct($request->validated());
+        $product = app(ProductOfferService::class)->create($request->user(), $request->validated());
 
         return $request->expectsJson()
-            ? response()->json(['product' => $product], 201)
+            ? response()->json(['product' => $product, 'show_url' => route('admin.products.show', $product)], 201)
             : redirect()->route('admin.products.show', $product)->with('notice', __('catalog.saved'));
+    }
+
+    public function offerPreview(ProductRequest $request)
+    {
+        return response()->json(app(ProductOfferService::class)->preview($request->user(), $request->validated()))->header('Cache-Control', 'private, no-store');
     }
 
     public function show(Product $product)
@@ -93,6 +115,10 @@ class ProductController extends Controller
             'product' => $product,
             'brands' => Brand::orderBy('sort_order')->get(),
             'categories' => Category::orderBy('sort_order')->get(),
+            'inPicks' => HomeCuratedItem::query()
+                ->where('section_key', HomePicksService::SECTION_KEY)
+                ->where('product_id', $product->id)
+                ->exists(),
         ]);
     }
 
@@ -100,10 +126,19 @@ class ProductController extends Controller
     {
         $data = $request->validated();
         $version = (int) $data['version'];
+        unset($data['add_to_picks']);
         $product = $this->catalog->updateProduct($product, $data, $version);
 
+        if ($request->boolean('picks_field_present') && $request->user()?->can('settings.manage_home_picks')) {
+            app(HomePicksService::class)->setProductMembership(
+                $request->user(),
+                $product,
+                $request->boolean('add_to_picks')
+            );
+        }
+
         return $request->expectsJson()
-            ? response()->noContent()
+            ? response()->json(['product' => $product, 'version' => $product->version, 'show_url' => route('admin.products.show', $product)])
             : redirect()->route('admin.products.show', $product)->with('notice', __('catalog.saved'));
     }
 

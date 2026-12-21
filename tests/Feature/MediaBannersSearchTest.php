@@ -127,6 +127,7 @@ class MediaBannersSearchTest extends TestCase
         $this->assertSame(1400, $asset1->variants['gallery']['width']);
         $this->assertSame(600, $asset2->variants['gallery']['width']);
         Storage::disk('public')->assertExists($asset1->variants['card']['path']);
+        $this->assertSame('/storage/'.$asset1->variants['card']['path'], $asset1->url('card'));
 
         // Set second image as primary & reorder
         $this->actingAs($owner)->patch("/admin/products/{$product->id}/images/{$images[1]->id}/primary")->assertRedirect();
@@ -169,13 +170,13 @@ class MediaBannersSearchTest extends TestCase
         $this->actingAs($unprivileged)->get('/admin/search-suggestions')->assertForbidden();
     }
 
-    public function test_banner_crud_scheduling_safe_url_and_empty_fallback(): void
+    public function test_banner_crud_scheduling_safe_url_and_empty_banner_area(): void
     {
         Storage::fake('public');
         $owner = $this->makeOwner();
 
-        // Empty banner fallback on home
-        $this->get('/')->assertOk()->assertSee('hero-fallback');
+        // The existing video hero remains visible without an extra fallback section.
+        $this->get('/')->assertOk()->assertSee('f01-hero-title')->assertDontSee('hero-fallback');
 
         // Reject unsafe javascript: URL
         $this->actingAs($owner)->post('/admin/banners', [

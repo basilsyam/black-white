@@ -1,0 +1,3 @@
+[Fri Dec 18 09:19:50.182587 2026] [mpm_winnt:notice] [pid 14964:tid 384] AH00428: Parent: child process 19912 exited with status 3221225477 -- Restarting.
+[Fri Dec 18 09:20:17.122905 2026] [mpm_winnt:notice] [pid 14964:tid 384] AH00428: Parent: child process 8416 exited with status 3221225477 -- Restarting.
+[Fri Dec 18 09:20:23.484056 2026] [mpm_winnt:notice] [pid 14964:tid 384] AH00428: Parent: child process 7408 exited with status 3221225477 -- Restarting.

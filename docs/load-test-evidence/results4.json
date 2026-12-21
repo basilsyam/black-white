@@ -1,0 +1,661 @@
+{
+  "outcomes": [
+    {
+      "kind": "browse",
+      "users": 1,
+      "seconds": 10.225,
+      "requestsPerSec": 1.3,
+      "all": {
+        "n": 13,
+        "status": {
+          "200": 12,
+          "transport_error": 1
+        },
+        "p50": 333.61,
+        "p95": 2166.2,
+        "p99": 2166.2,
+        "appP95": 1915.17,
+        "sqlP95": 147.64,
+        "queriesP50": 28
+      },
+      "by": {
+        "catalog": {
+          "n": 8,
+          "status": {
+            "200": 8
+          },
+          "p50": 369.04,
+          "p95": 2166.2,
+          "p99": 2166.2,
+          "appP95": 330.38,
+          "sqlP95": 147.64,
+          "queriesP50": 28
+        },
+        "product": {
+          "n": 3,
+          "status": {
+            "200": 3
+          },
+          "p50": 160.63,
+          "p95": 212.53,
+          "p99": 212.53,
+          "appP95": 94.45,
+          "sqlP95": 51.73,
+          "queriesP50": 12
+        },
+        "search": {
+          "n": 1,
+          "status": {
+            "200": 1
+          },
+          "p50": 2052.75,
+          "p95": 2052.75,
+          "p99": 2052.75,
+          "appP95": 1915.17,
+          "sqlP95": 63.71,
+          "queriesP50": 24
+        },
+        "home": {
+          "n": 1,
+          "status": {
+            "transport_error": 1
+          },
+          "p50": 29.32,
+          "p95": 29.32,
+          "p99": 29.32,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 5,
+      "seconds": 10.43,
+      "requestsPerSec": 7.2,
+      "all": {
+        "n": 75,
+        "status": {
+          "200": 55,
+          "transport_error": 20
+        },
+        "p50": 277.11,
+        "p95": 2077.43,
+        "p99": 2083.42,
+        "appP95": 474.19,
+        "sqlP95": 110.57,
+        "queriesP50": 28
+      },
+      "by": {
+        "catalog": {
+          "n": 40,
+          "status": {
+            "200": 34,
+            "transport_error": 6
+          },
+          "p50": 301.04,
+          "p95": 2077.57,
+          "p99": 2083.42,
+          "appP95": 474.95,
+          "sqlP95": 111.8,
+          "queriesP50": 28
+        },
+        "product": {
+          "n": 24,
+          "status": {
+            "200": 18,
+            "transport_error": 6
+          },
+          "p50": 209.33,
+          "p95": 435.31,
+          "p99": 665.77,
+          "appP95": 134.97,
+          "sqlP95": 58.56,
+          "queriesP50": 12
+        },
+        "search": {
+          "n": 6,
+          "status": {
+            "200": 3,
+            "transport_error": 3
+          },
+          "p50": 264.62,
+          "p95": 1344.29,
+          "p99": 1344.29,
+          "appP95": 317.31,
+          "sqlP95": 42.94,
+          "queriesP50": 24
+        },
+        "home": {
+          "n": 5,
+          "status": {
+            "transport_error": 5
+          },
+          "p50": 422.54,
+          "p95": 437.06,
+          "p99": 437.06,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 10,
+      "seconds": 10.037,
+      "requestsPerSec": 13.9,
+      "all": {
+        "n": 140,
+        "status": {
+          "transport_error": 140
+        },
+        "p50": 514.87,
+        "p95": 753.31,
+        "p99": 774.01,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "catalog": {
+          "n": 70,
+          "status": {
+            "transport_error": 70
+          },
+          "p50": 514.87,
+          "p95": 760.15,
+          "p99": 777.16,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "home": {
+          "n": 14,
+          "status": {
+            "transport_error": 14
+          },
+          "p50": 506.3,
+          "p95": 756.79,
+          "p99": 756.79,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "product": {
+          "n": 42,
+          "status": {
+            "transport_error": 42
+          },
+          "p50": 511.01,
+          "p95": 747.91,
+          "p99": 770.11,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "search": {
+          "n": 14,
+          "status": {
+            "transport_error": 14
+          },
+          "p50": 505.32,
+          "p95": 750.7,
+          "p99": 750.7,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 20,
+      "seconds": 14.705,
+      "requestsPerSec": 14.5,
+      "all": {
+        "n": 213,
+        "status": {
+          "transport_error": 213
+        },
+        "p50": 653.75,
+        "p95": 1430.87,
+        "p99": 5765.77,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "catalog": {
+          "n": 107,
+          "status": {
+            "transport_error": 107
+          },
+          "p50": 653.75,
+          "p95": 1430.87,
+          "p99": 1737.36,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "search": {
+          "n": 21,
+          "status": {
+            "transport_error": 21
+          },
+          "p50": 651.52,
+          "p95": 1429.37,
+          "p99": 1659.79,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "product": {
+          "n": 64,
+          "status": {
+            "transport_error": 64
+          },
+          "p50": 648.21,
+          "p95": 1428.02,
+          "p99": 5767.25,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "home": {
+          "n": 21,
+          "status": {
+            "transport_error": 21
+          },
+          "p50": 668.45,
+          "p95": 1425.72,
+          "p99": 5771.68,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 40,
+      "seconds": 16.921,
+      "requestsPerSec": 3.7,
+      "all": {
+        "n": 62,
+        "status": {
+          "transport_error": 62
+        },
+        "p50": 8575.22,
+        "p95": 12028.25,
+        "p99": 12034.58,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "catalog": {
+          "n": 32,
+          "status": {
+            "transport_error": 32
+          },
+          "p50": 8575.22,
+          "p95": 12028.25,
+          "p99": 12028.5,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "home": {
+          "n": 6,
+          "status": {
+            "transport_error": 6
+          },
+          "p50": 8567.36,
+          "p95": 12034.37,
+          "p99": 12034.37,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "search": {
+          "n": 6,
+          "status": {
+            "transport_error": 6
+          },
+          "p50": 8563.85,
+          "p95": 12034.58,
+          "p99": 12034.58,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "product": {
+          "n": 18,
+          "status": {
+            "transport_error": 18
+          },
+          "p50": 8560.1,
+          "p95": 12027.25,
+          "p99": 12027.25,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 64,
+      "seconds": 15.525,
+      "requestsPerSec": 7.1,
+      "all": {
+        "n": 110,
+        "status": {
+          "transport_error": 110
+        },
+        "p50": 8068.89,
+        "p95": 12031.77,
+        "p99": 12037.46,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "catalog": {
+          "n": 58,
+          "status": {
+            "transport_error": 58
+          },
+          "p50": 8062.39,
+          "p95": 12035.93,
+          "p99": 12041.28,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "product": {
+          "n": 32,
+          "status": {
+            "transport_error": 32
+          },
+          "p50": 8070.27,
+          "p95": 12030.36,
+          "p99": 12031.44,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "home": {
+          "n": 10,
+          "status": {
+            "transport_error": 10
+          },
+          "p50": 8067.29,
+          "p95": 12033.1,
+          "p99": 12033.1,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "search": {
+          "n": 10,
+          "status": {
+            "transport_error": 10
+          },
+          "p50": 8068.89,
+          "p95": 12031.77,
+          "p99": 12031.77,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 96,
+      "seconds": 10.062,
+      "requestsPerSec": 91.5,
+      "all": {
+        "n": 921,
+        "status": {
+          "transport_error": 921
+        },
+        "p50": 655.28,
+        "p95": 1611.84,
+        "p99": 2425.86,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "catalog": {
+          "n": 462,
+          "status": {
+            "transport_error": 462
+          },
+          "p50": 661.65,
+          "p95": 1612.31,
+          "p99": 2425.86,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "home": {
+          "n": 92,
+          "status": {
+            "transport_error": 92
+          },
+          "p50": 608.48,
+          "p95": 1611.04,
+          "p99": 2426.28,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "search": {
+          "n": 92,
+          "status": {
+            "transport_error": 92
+          },
+          "p50": 616.01,
+          "p95": 1611.18,
+          "p99": 2426.41,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "product": {
+          "n": 275,
+          "status": {
+            "transport_error": 275
+          },
+          "p50": 660.68,
+          "p95": 1611.51,
+          "p99": 2426.51,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    }
+  ],
+  "issue": [
+    {
+      "name": "warm",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "home",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "search",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "product",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "product",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "home",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "product",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "catalog",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "search",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "product",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "home",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "search",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    }
+  ],
+  "before": [
+    {
+      "Variable_name": "Created_tmp_disk_tables",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Handler_read_rnd_next",
+      "Value": "8037"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_read_requests",
+      "Value": "8315"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_reads",
+      "Value": "902"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_time",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_waits",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Max_used_connections",
+      "Value": "1"
+    },
+    {
+      "Variable_name": "Questions",
+      "Value": "87"
+    },
+    {
+      "Variable_name": "Threads_running",
+      "Value": "6"
+    }
+  ],
+  "afterBrowse": [
+    {
+      "Variable_name": "Created_tmp_disk_tables",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Handler_read_rnd_next",
+      "Value": "184378"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_read_requests",
+      "Value": "94539"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_reads",
+      "Value": "902"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_time",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_waits",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Max_used_connections",
+      "Value": "5"
+    },
+    {
+      "Variable_name": "Questions",
+      "Value": "1828"
+    },
+    {
+      "Variable_name": "Threads_running",
+      "Value": "6"
+    }
+  ],
+  "after": [
+    {
+      "Variable_name": "Created_tmp_disk_tables",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Handler_read_rnd_next",
+      "Value": "184388"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_read_requests",
+      "Value": "94539"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_reads",
+      "Value": "902"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_time",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_waits",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Max_used_connections",
+      "Value": "5"
+    },
+    {
+      "Variable_name": "Questions",
+      "Value": "1832"
+    },
+    {
+      "Variable_name": "Threads_running",
+      "Value": "6"
+    }
+  ]
+}

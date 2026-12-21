@@ -1,7 +1,7 @@
 <x-admin-layout>
     <h2>{{ __('reports.backups') }}</h2>
     @if ($latestVerified)
-        <p>Latest Verified: <bdi dir="ltr">{{ $latestVerified->filename }}</bdi> ({{ $latestVerified->verified_at }})</p>
+        <p>{{ __('ui.common.latest_verified') }}: <bdi dir="ltr">{{ $latestVerified->filename }}</bdi> (<bdi dir="ltr">{{ $latestVerified->verified_at }}</bdi>)</p>
     @endif
 
     @can('backups.create')
@@ -12,7 +12,7 @@
     @endcan
 
     <table>
-        <thead><tr><th>UUID</th><th>Type</th><th>Status</th><th>Verification</th><th>Size (bytes)</th><th>Created</th><th></th></tr></thead>
+        <thead><tr><th>{{ __('ui.common.uuid') }}</th><th>{{ __('ui.common.type') }}</th><th>{{ __('ui.common.status') }}</th><th>{{ __('ui.common.verification') }}</th><th>{{ __('ui.common.size_bytes') }}</th><th>{{ __('ui.common.created') }}</th><th></th></tr></thead>
         <tbody>
             @foreach ($records as $record)
                 <tr>
@@ -20,19 +20,15 @@
                     <td>{{ $record->backup_type }}</td>
                     <td>{{ $record->status }}</td>
                     <td>{{ $record->verification_status }}</td>
-                    <td>{{ $record->size_bytes }}</td>
-                    <td>{{ $record->created_at }}</td>
+                    <td><bdi dir="ltr">{{ $record->size_bytes }}</bdi></td>
+                    <td><bdi dir="ltr">{{ $record->created_at }}</bdi></td>
                     <td>
-                        <form method="post" action="{{ route('admin.backups.verify', $record) }}">@csrf<button type="submit">Verify</button></form>
+                        <form method="post" action="{{ route('admin.backups.verify', $record) }}">@csrf<button type="submit">{{ __('ui.common.verify') }}</button></form>
                         @can('backups.download')
-                            <a href="{{ route('admin.backups.download', $record) }}">Download</a>
+                            <a href="{{ route('admin.backups.download', $record) }}">{{ __('ui.common.download') }}</a>
                         @endcan
                         @can('backups.restore')
-                            <form method="post" action="{{ route('admin.backups.restore', $record) }}" onsubmit="return confirm('Restore this backup? Newer data will be replaced.')">
-                                @csrf
-                                <input type="hidden" name="confirm_restore" value="1">
-                                <button type="submit">Restore</button>
-                            </form>
+                            <span>{{ __('corrections.live_restore_disabled') }}</span>
                         @endcan
                     </td>
                 </tr>

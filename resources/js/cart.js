@@ -114,6 +114,7 @@ function renderCartPage(page) {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.cartRemoveCoupon = code;
+        button.setAttribute('aria-label', `${page.dataset.removeText || 'Remove'} ${code}`);
         button.textContent = '×';
         chip.append(`${code} `, button);
         return chip;
@@ -121,21 +122,22 @@ function renderCartPage(page) {
     summary.textContent = '...';
     quote(page.dataset.quoteUrl, page.dataset.csrf, state)
         .then((payload) => {
+            const removeLabel = escapeHtml(page.dataset.removeText || 'Remove');
             items.innerHTML = payload.lines.map((line) => `
                 <article>
-                    <strong>${escapeHtml(line.product_name)}</strong>
-                    <span>${escapeHtml(line.variant_name)}</span>
+                    <strong><bdi dir="auto">${escapeHtml(line.product_name)}</bdi></strong>
+                    <span><bdi dir="auto">${escapeHtml(line.variant_name)}</bdi></span>
                     <span>${line.quantity}</span>
-                    <button type="button" data-cart-dec="${line.variant_id}">-</button>
-                    <button type="button" data-cart-inc="${line.variant_id}">+</button>
-                    <button type="button" data-cart-remove="${line.variant_id}">${escapeHtml('×')}</button>
+                    <button type="button" data-cart-dec="${line.variant_id}" aria-label="- ${escapeHtml(line.product_name)}">-</button>
+                    <button type="button" data-cart-inc="${line.variant_id}" aria-label="+ ${escapeHtml(line.product_name)}">+</button>
+                    <button type="button" data-cart-remove="${line.variant_id}" aria-label="${removeLabel} ${escapeHtml(line.product_name)}">${escapeHtml('×')}</button>
                     ${line.available ? '' : `<b>${escapeHtml(line.availability_reason)}</b>`}
                 </article>
             `).join('');
             summary.textContent = `${payload.merchandise_subtotal_agorot / 100} ILS — ${payload.final_order_total_agorot / 100} ILS`;
         })
         .catch(() => {
-            summary.textContent = 'error';
+            summary.textContent = page.dataset.errorText;
         });
 }
 
@@ -232,23 +234,29 @@ document.querySelectorAll('[data-wishlist-page]').forEach(async (page) => {
         const article = document.createElement('article');
         const link = document.createElement('a');
         link.href = `/catalog/products/${item.product_id}?variant=${item.variant_id}`;
-        link.textContent = payload.product.name;
+        const nameBdi = document.createElement('bdi');
+        nameBdi.dir = 'auto';
+        nameBdi.textContent = payload.product.name;
+        link.appendChild(nameBdi);
         article.appendChild(link);
         const add = document.createElement('button');
         add.type = 'button';
-        add.textContent = 'Add';
+        add.textContent = page.dataset.addText;
         add.addEventListener('click', () => {
             addLine(item.variant_id, item.product_id, 1);
         });
         article.appendChild(add);
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.textContent = '×';
+        remove.textContent = page.dataset.removeText;
         remove.addEventListener('click', () => {
             const current = read(WISH_KEY, { version: 1, items: [] });
             current.items = current.items.filter((entry) => entry.product_id !== item.product_id);
             write(WISH_KEY, current);
             article.remove();
+            if (!current.items.length) {
+                empty.hidden = false;
+            }
         });
         article.appendChild(remove);
         container.appendChild(article);

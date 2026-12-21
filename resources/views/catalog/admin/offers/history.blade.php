@@ -5,11 +5,11 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Action</th>
-                <th>Actor</th>
-                <th>Details</th>
-                <th>UTC</th>
+                <th>{{ __('ui.common.id') }}</th>
+                <th>{{ __('ui.common.action') }}</th>
+                <th>{{ __('ui.common.actor') }}</th>
+                <th>{{ __('ui.common.details') }}</th>
+                <th>{{ __('ui.common.utc') }}</th>
             </tr>
         </thead>
         <tbody>

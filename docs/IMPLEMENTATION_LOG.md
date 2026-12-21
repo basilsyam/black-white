@@ -1,6 +1,42 @@
 # Implementation log
 
+F03/F04 share the F02 rail/card and existing product selection and banner workflow. See FRONTEND_F03_F04_REPORT.md for test results and outstanding admin configuration, media, browser and load checks. Video looping continues while the page is open subject to browser behavior and manual pause.
+
+Frontend F02 adds the selected-perfumes rail and reusable product cards, an additive selection flag, existing banner workflow integration and responsive supplied assets. See FRONTEND_F02_REPORT.md for testing, migration requirement and remaining media-management / browser checks.
+
+Frontend F01 public UI is implemented in the shared Blade layout, with responsive panels, theme, localized fonts and owner video derivatives. See `FRONTEND_F01_REPORT.md` for measurements, verification and browser-environment limitations. No backend business logic changed.
+
+## Isolated backend/MariaDB pressure test — 2026-12-18
+
+Follow-up (2026-12-18): A guarded loopback Apache wrapper and independent MariaDB schema `bw_loadtest_c3d84a28` were used. `Product::availabilityState()` now consumes loaded `activeVariants`, removing the catalog N+1. A valid post-fix browse sweep measured catalog 8 queries/request (previous median 28) and search 3 queries/request (previous 24–26). It completed 1–20 concurrent users with HTTP 200, then Apache logged `AH00326` thread exhaustion; no `AH00428`/3221225477 was reproduced. The first follow-up attempt with a missing app key was excluded.
+
+`OrderService::persistOrder` now locks the delivery-region row immediately before `Order::create`, because foreign-key checks otherwise acquire shared region locks and a later exclusive upgrade can deadlock. The locked region is refreshed after insert to detect an in-transaction fee change and roll back order/idempotency/outbox writes. MariaDB concurrency coverage added a trigger-driven region fee change and passed 9 tests/30 assertions.
+
+Added reusable guarded load-test assets under `tests/load-test/`: the browser harness accepts only `http://127.0.0.1:33318`, supports browse/checkout/mixed modes, and the server wrapper requires isolated mode, `loadtest`, loopback host, port 33317 and a `bw_loadtest_` database name. Added `docs/load-test-evidence/results-followup.json`, `results-checkout-fixed.json`, `results-mixed-fixed.json`, and `mariadb-search-explain.txt`.
+
+See `LOAD_TEST_REPORT.md` for commands, environment and limitations. Used independent MariaDB data directory/schema `bw_loadtest`, loopback-only ports, 500 synthetic products/1,500 variants and disabled outbound delivery. All 375 checkout submissions returned 201 and persisted as distinct orders. Highest measured short-burst throughput: 28.1 orders/s at 32 concurrent guests; 64 guests succeeded with submit P95 1.571 seconds. Row-lock waits increased; the shared delivery-region row is a candidate for profiling.
+
+The earlier browsing sweeps failed with native Apache/PHP worker crashes (exit 3221225477), including without OPcache and keep-alive. The follow-up did not reproduce that native crash, but Apache thread exhaustion/transport failure at higher concurrency remains unresolved. Browsing/whole-system capacity remains unverified and requires production-like isolated retesting. No application/coupon business rules changed. Full PHPUnit and Pint were rerun after the final lock-order fix; npm build was not required because no frontend/build files changed. Temporary Apache/MariaDB processes and disposable data are stopped/removed at task completion.
+
+Changed files: `app/Models/Product.php`, `app/Services/OrderService.php`, `tests/Feature/CatalogTest.php`, `tests/Integration/ConcurrencyIntegrationTest.php`, `tests/load-test/{bench.mjs,guarded-server.php}`, `docs/LOAD_TEST_REPORT.md`, `docs/PROJECT_CONTEXT.md`, `docs/IMPLEMENTATION_LOG.md`, `docs/FINAL_QA_REPORT.md`, and sanitized `docs/load-test-evidence/{results.json,results4.json,results5.json,results6.json,results-followup.json,results-checkout-fixed.json,results-mixed-fixed.json,mariadb-search-explain.txt,apache-crash.txt}`. Interrupted diagnostic runs are identified in the report. No deployment performed.
+
+Prompt 12.2 commercial, financial and recovery corrections are tracked in REQUIREMENTS_TRACEABILITY.md. See FINAL_QA_REPORT.md for execution results and remaining limitations.
+
+The order edit PATCH contract now returns a 409 review with both totals for commercial changes and commits only after confirmation. The live restore endpoint stays disabled. The MariaDB suite supports BW_CONCURRENCY_PORT so destructive fixture resets can run against a disposable server rather than the project database.
+
 Stage 12 verification and open items are recorded in FINAL_QA_REPORT.md. See DEPLOYMENT_GUIDE.md and FRONTEND_HANDOVER.md for the release and UI contracts.
+
+## Stage 12.1 — critical backend verification and corrective review (2026-12-17)
+
+Added genuine MariaDB concurrency integration tests using separate PHP processes and database connections. The suite covered final coupon usage, limited-inventory confirmation, confirm/cancel races, duplicate restoration, duplicate payment, concurrent refund completion, stale employee edits and duplicate order creation/receipt events. It passed 8 tests with 26 assertions. Fixed payment duplicate replay handling after an order lock and enabled safe deadlock retries.
+
+Added an isolated MariaDB backup/restore rehearsal with separate source and target schemas. It covered database records, payment records, inventory movements, coupon reservations, employee permissions, product/banner media references and media files. It passed 1 test with 15 assertions. Fixed media restoration: backup entries now include the disk name and `RestoreService` verifies/restores media files.
+
+Regenerated the Composer autoloader and verified standard lockfile installation in a separate temporary directory. The alternate-directory install installed 112 packages and package discovery passed with no local `Z:` or workspace path in the generated autoloader.
+
+Added localization and SEO audit tests. Key parity passed for Arabic, English and Hebrew, fixed Blade text was recursively localized, retail JSON-LD was verified without wholesale price leakage, Latin product names use `bdi dir="auto"` in RTL pages, and localized product slugs redirect with HTTP 301 to retained product-ID URLs.
+
+The existing external Git remote was removed during repository protection review. No code was published or pushed by this corrective review.
 
 ## Stage 01 — foundation (2026-12-16)
 
@@ -119,3 +155,15 @@ Verification: Executed `php artisan test`, `php vendor/bin/pint --test`, and `np
 Added `config/backup.php`, `2026_12_17_000010_create_backups_tables.php` (`backup_records`, `restore_audits`), `BackupRecord`, `RestoreAudit`, `ReportingService` (Asia/Hebron timezone windows, non-multiplying aggregations, dashboard/order/sales/inventory/financial/promotions/employee reports), native OOXML multi-sheet `XlsxExporter` (using `ZipArchive` with formula-injection protection, RTL support, frozen headers, numeric cells), `BackupService` (locked creation, SHA-256 manifest verification, media consistency check, retention pruning), `RestoreService` (verified pre-restore backup, atomic table restore, outbound message review safeguard, post-restore checks), `Admin\ReportController`, `Admin\BackupController`, scheduled `backups:run-scheduled` command in `routes/console.php`, `lang/{ar,en,he}/reports.php`, admin views (`reports/admin/*`, `backups/admin/index.blade.php`), `docs/REPORTING_DEFINITIONS.md`, `docs/BACKUP_RESTORE.md`, and `tests/Feature/ReportsAndBackupsTest.php`.
 
 Verification: Executed `php artisan test`, `php vendor/bin/pint --test`, and `npm run build`. MariaDB migrations (`000007`–`000010`) remain to be run against the local MariaDB instance.
+
+### F07.1 — 2026-12-21
+Implemented shared offer management/editor/quick action and atomic optional product offers, audience/variant targeting, discovery placement, draft copy and lifecycle, replay protection, shared preview/countdown, audit and on-demand snapshot statistics. Pricing remains percentage or fixed final price, as explicitly approved by owner. Final Laravel suite 81 tests/788 assertions; full Pint and Vite build passed. Isolated MariaDB suite 11 tests/54 assertions passed. Demo imagery/data is isolated; both additive migrations applied to local black_white only after verified backup ID 1. See FRONTEND_F07_1_OFFERS_REPORT.md for changed files, setup, browser evidence and exact pressure limits. No production deployment or capacity certification; F08 remains a separate stage.
+
+### P01 — 2026-12-21
+
+Read the P01 performance brief and inspected runtime/config/source and earlier load evidence. Apache and MariaDB were stopped; Apache's inspected default DocumentRoot was `C:/xampp/htdocs`, so the current user's slow XAMPP application URL and a comparable HTTP baseline could not be verified. The existing database cache/session/queue settings remain. Made reversible code-path improvements: deduplicated in-flight catalog filter GETs and canceled superseded debounce on explicit actions, reused offers/products schema metadata checks within one homepage request, and applied an Apache header only to fingerprinted Vite static files. Fixed the pre-existing Blade-localization audit false positive. No public price/full-page cache, Redis, migration or global XAMPP setting change. Baseline suite: 89 tests/863 assertions with one audit false positive; final suite: 89 tests/863 assertions passed. Full Pint, JavaScript syntax, Vite build, PWA cache test, Composer validation/platform check and Apache syntax check passed. Actual Apache response header and performance gains remain unverified until the local services and isolated benchmark are available. Details and exact commands: `docs/P01_PERFORMANCE_CACHING_REPORT.md`.
+### All Products catalog follow-up (December 2026)
+
+- Added the localized All Products link to desktop and mobile storefront navigation. The existing `/catalog` page now shows quick links in the home discovery order (offers, perfumes, gift boxes, bakhoor) and an All Products product-type filter. The existing server-side filtering, pricing, pagination and collection routes remain authoritative.
+- Added a three-locale feature test for the link and type control. Verification: `C:\xampp\php\php.exe artisan test` passed (90 tests, 881 assertions); `C:\xampp\php\php.exe vendor/bin/pint --test` passed; `npm run build` passed (85 modules, 4.27 s).
+- No MariaDB or Hostinger capacity number was measured. P01's isolated benchmark prerequisites and deployment verification remain open in `docs/P01_PERFORMANCE_CACHING_REPORT.md`. No real database, cache or deployment state was changed.

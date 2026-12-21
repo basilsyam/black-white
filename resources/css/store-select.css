@@ -1,0 +1,63 @@
+/* Keep the native select and form semantics, including keyboard and mobile support. */
+.demo-preview-notice { margin: 0; padding: .5rem 1rem; text-align: center; font-size: .85rem; color: #171717; background: #f1e4ca; }
+:is(.f01-body, .admin-body) select:not([multiple]):not([size]) {
+    --select-bg: var(--f01-bg, var(--admin-surface, #fff));
+    --select-text: var(--f01-text, var(--admin-text, #111));
+    --select-border: var(--f01-border, var(--admin-border, #dadada));
+    --select-gold: var(--f01-gold, var(--admin-focus, #886027));
+    box-sizing: border-box;
+    min-height: 46px;
+    max-width: 100%;
+    padding: .65rem 2.5rem .65rem .85rem;
+    border: 1px solid var(--select-border);
+    border-radius: 8px;
+    color: var(--select-text);
+    background-color: var(--select-bg);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+[dir=rtl] :is(.f01-body, .admin-body) select:not([multiple]):not([size]) {
+    padding-inline: .85rem 2.5rem;
+}
+:is(.f01-body, .admin-body) select:not([multiple]):not([size]):focus-visible {
+    border-color: var(--select-gold);
+    outline: 2px solid var(--select-gold);
+    outline-offset: 2px;
+}
+:is(.f01-body, .admin-body) select:not([multiple]):not([size]):disabled { cursor: not-allowed; opacity: .55; }
+
+/* Supported browsers expose the native picker for styling and animation. Others retain their native picker. */
+@supports (appearance: base-select) {
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]),
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]) { padding-inline: .85rem; background-image: none; }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size])::picker-icon { color: var(--select-gold); transition: rotate .18s ease; }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size])::picker(select) {
+        margin-block: .35rem;
+        padding: .3rem;
+        border: 1px solid var(--select-border);
+        border-radius: 10px;
+        background: var(--select-bg);
+        color: var(--select-text);
+        box-shadow: 0 10px 28px #0002;
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: opacity .18s ease, transform .18s ease, display .18s allow-discrete, overlay .18s allow-discrete;
+    }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]):open::picker(select) { opacity: 1; transform: translateY(0); }
+    @starting-style {
+        :is(.f01-body, .admin-body) select:not([multiple]):not([size]):open::picker(select) { opacity: 0; transform: translateY(-6px); }
+    }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]) option { min-height: 42px; padding: .6rem .75rem; border-radius: 6px; background: var(--select-bg); color: var(--select-text); }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]) option:hover,
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]) option:focus { background: color-mix(in srgb, var(--select-gold) 14%, var(--select-bg)); }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]) option:checked { background: color-mix(in srgb, var(--select-gold) 18%, var(--select-bg)); font-weight: 700; }
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]) option::checkmark { color: var(--select-gold); }
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size]),
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size])::picker-icon,
+    :is(.f01-body, .admin-body) select:not([multiple]):not([size])::picker(select) { transition: none; }
+}

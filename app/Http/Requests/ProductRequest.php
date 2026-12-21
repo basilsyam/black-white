@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Product;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ProductRequest extends FormRequest
@@ -18,10 +19,20 @@ class ProductRequest extends FormRequest
         $product = $this->route('product');
         $productId = $product?->id;
         $isCreate = $product === null;
+        $replay = null;
+        if ($isCreate && ($this->boolean('add_offer') || $this->boolean('add_to_picks')) && Str::isUuid($this->input('creation_command', ''))) {
+            $replay = Product::where('create_command_key', hash('sha256', $this->user()->id.'|'.$this->input('creation_command')))->first();
+            $productId = $replay?->id;
+        }
 
         $rules = [
+            'add_offer' => ['nullable', 'boolean'],
+            'add_to_picks' => ['nullable', 'boolean'],
+            'initial_offer' => ['nullable', 'array'],
+            'creation_command' => ['nullable', 'uuid'],
             'internal_code' => ['required', 'string', 'max:64', Rule::unique('products', 'internal_code')->ignore($productId)],
             'product_type' => ['required', Rule::in(Product::TYPES)],
+            'perfume_gender' => ['nullable', Rule::in(Product::PERFUME_GENDERS)],
             'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->whereNull('deleted_at')],
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['integer', Rule::exists('categories', 'id')->whereNull('deleted_at')],
@@ -49,6 +60,7 @@ class ProductRequest extends FormRequest
             'is_new_arrival' => ['boolean'],
             'new_arrival_until' => ['nullable', 'date'],
             'is_best_seller' => ['boolean'],
+            'is_featured_home' => ['boolean'],
             'stock_display_mode' => ['required', Rule::in(Product::STOCK_DISPLAY_MODES)],
             'stock_display_quantity' => ['nullable', 'integer', 'min:0', 'max:1000000', 'required_if:stock_display_mode,custom'],
         ];
@@ -58,6 +70,13 @@ class ProductRequest extends FormRequest
         } else {
             $rules['variants'] = ['required', 'array', 'min:1'];
             $rules['variants.*.sku'] = ['required', 'string', 'max:80', 'distinct', 'unique:product_variants,sku'];
+            if ($replay !== null) {
+                $rules['variants.*.sku'] = ['required', 'string', 'max:80', 'distinct'];
+                foreach ((array) $this->input('variants', []) as $index => $variant) {
+                    $existingId = $replay->variants()->where('sku', $variant['sku'] ?? '')->value('id');
+                    $rules["variants.{$index}.sku"] = ['required', Rule::unique('product_variants', 'sku')->ignore($existingId)];
+                }
+            }
             $rules['variants.*.label_ar'] = ['required', 'string', 'max:120'];
             $rules['variants.*.label_en'] = ['required', 'string', 'max:120'];
             $rules['variants.*.label_he'] = ['required', 'string', 'max:120'];
@@ -74,6 +93,8 @@ class ProductRequest extends FormRequest
     {
         $this->merge([
             'brand_id' => $this->input('brand_id') ?: null,
+            'perfume_gender' => $this->input('product_type') === 'perfume' ? ($this->input('perfume_gender') ?: null) : null,
+            'add_to_picks' => $this->boolean('add_to_picks'),
             'sort_order' => $this->input('sort_order', 0),
             'is_coming_soon' => $this->boolean('is_coming_soon'),
             'hide_when_sold_out' => $this->boolean('hide_when_sold_out'),
@@ -81,6 +102,7 @@ class ProductRequest extends FormRequest
             'is_new_arrival' => $this->boolean('is_new_arrival'),
             'new_arrival_until' => $this->input('new_arrival_until') ?: null,
             'is_best_seller' => $this->boolean('is_best_seller'),
+            'is_featured_home' => $this->boolean('is_featured_home'),
             'stock_display_quantity' => $this->input('stock_display_quantity') !== '' ? $this->input('stock_display_quantity') : null,
         ]);
     }

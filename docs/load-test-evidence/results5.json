@@ -1,0 +1,275 @@
+{
+  "outcomes": [
+    {
+      "kind": "browse",
+      "users": 1,
+      "seconds": 11.505,
+      "requestsPerSec": 1,
+      "all": {
+        "n": 11,
+        "status": {
+          "200": 10,
+          "transport_error": 1
+        },
+        "p50": 401.58,
+        "p95": 5211.82,
+        "p99": 5211.82,
+        "appP95": 1180.53,
+        "sqlP95": 212.75,
+        "queriesP50": 28
+      },
+      "by": {
+        "catalog": {
+          "n": 6,
+          "status": {
+            "200": 6
+          },
+          "p50": 464.71,
+          "p95": 5211.82,
+          "p99": 5211.82,
+          "appP95": 1180.53,
+          "sqlP95": 212.75,
+          "queriesP50": 28
+        },
+        "product": {
+          "n": 3,
+          "status": {
+            "200": 3
+          },
+          "p50": 299.61,
+          "p95": 349.08,
+          "p99": 349.08,
+          "appP95": 125.79,
+          "sqlP95": 66.84,
+          "queriesP50": 12
+        },
+        "search": {
+          "n": 1,
+          "status": {
+            "200": 1
+          },
+          "p50": 360.64,
+          "p95": 360.64,
+          "p99": 360.64,
+          "appP95": 204.44,
+          "sqlP95": 89.63,
+          "queriesP50": 26
+        },
+        "home": {
+          "n": 1,
+          "status": {
+            "transport_error": 1
+          },
+          "p50": 14.99,
+          "p95": 14.99,
+          "p99": 14.99,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 5,
+      "seconds": 10.206,
+      "requestsPerSec": 4.2,
+      "all": {
+        "n": 43,
+        "status": {
+          "200": 29,
+          "transport_error": 14
+        },
+        "p50": 550.43,
+        "p95": 2783.6,
+        "p99": 2875.28,
+        "appP95": 741,
+        "sqlP95": 271.37,
+        "queriesP50": 28
+      },
+      "by": {
+        "catalog": {
+          "n": 21,
+          "status": {
+            "200": 17,
+            "transport_error": 4
+          },
+          "p50": 736.57,
+          "p95": 2150.11,
+          "p99": 2776.64,
+          "appP95": 742.5,
+          "sqlP95": 389.72,
+          "queriesP50": 28
+        },
+        "product": {
+          "n": 15,
+          "status": {
+            "200": 10,
+            "transport_error": 5
+          },
+          "p50": 384.66,
+          "p95": 2875.28,
+          "p99": 2875.28,
+          "appP95": 666.96,
+          "sqlP95": 123.62,
+          "queriesP50": 12
+        },
+        "search": {
+          "n": 4,
+          "status": {
+            "200": 2,
+            "transport_error": 2
+          },
+          "p50": 801.57,
+          "p95": 2783.6,
+          "p99": 2783.6,
+          "appP95": 636.47,
+          "sqlP95": 271.37,
+          "queriesP50": 24
+        },
+        "home": {
+          "n": 3,
+          "status": {
+            "transport_error": 3
+          },
+          "p50": 297.39,
+          "p95": 2772.12,
+          "p99": 2772.12,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "browse",
+      "users": 10,
+      "seconds": 13.027,
+      "requestsPerSec": 3.8,
+      "all": {
+        "n": 50,
+        "status": {
+          "transport_error": 50
+        },
+        "p50": 2687.88,
+        "p95": 4366.39,
+        "p99": 4370.93,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "product": {
+          "n": 15,
+          "status": {
+            "transport_error": 15
+          },
+          "p50": 2693.4,
+          "p95": 4370.93,
+          "p99": 4370.93,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "catalog": {
+          "n": 25,
+          "status": {
+            "transport_error": 25
+          },
+          "p50": 2687.88,
+          "p95": 4362.9,
+          "p99": 4366.39,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "search": {
+          "n": 5,
+          "status": {
+            "transport_error": 5
+          },
+          "p50": 2691.63,
+          "p95": 4367.1,
+          "p99": 4367.1,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        },
+        "home": {
+          "n": 5,
+          "status": {
+            "transport_error": 5
+          },
+          "p50": 2684.08,
+          "p95": 4347.12,
+          "p99": 4347.12,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    }
+  ],
+  "issue": [
+    {
+      "name": "warm",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "home",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "catalog",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "product",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "home",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "search",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "product",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "home",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "catalog",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "search",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "product",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    },
+    {
+      "name": "product",
+      "status": null,
+      "error": "TypeError: fetch failed: Error: read ECONNRESET"
+    }
+  ]
+}

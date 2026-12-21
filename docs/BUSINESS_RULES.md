@@ -1,5 +1,7 @@
 # Business rules
 
+For order edits, the original and promotional unit prices and any manual merchandise price are distinct from coupon allocations. Exact line subtotals less their allocated discounts, plus net delivery, determine the order total. Manual prices are excluded from merchandise coupons. Released coupons are not silently reapplied on reconfirmation.
+
 Connectivity loss never authorizes offline commercial writes. Checkout refreshes the server quote on reconnect. Public SEO always exposes the retail audience.
 
 - Online sales only. Guests use retail prices; wholesale prices are reserved for approved merchants and enforced server-side.
@@ -42,3 +44,6 @@ Connectivity loss never authorizes offline commercial writes. Checkout refreshes
 - Order submission uses a scoped idempotency key and payload hash. Equivalent retries return the original order; conflicting payload reuse is rejected. The database unique constraint protects concurrent submissions and coupon reservations are created within the same order transaction.
 - Delivery regions are database-backed and configurable. Historical order region snapshots and fees remain unchanged by later region edits.
 - Initial WhatsApp receipt preparation creates a unique `initial_whatsapp_receipt` outbox record after order commit. The provider is not invoked and no delivery success is claimed in this stage.
+
+### F07.1 offers
+The approved monetary methods remain percentage and fixed FINAL price, not fixed subtraction. Discovery placement does not affect discount applicability elsewhere. End instants are exclusive (server now < end). Targets retain existing static-at-save allocation semantics and direct category membership; new broad-scope variants require an explicit campaign update. New offers replace overlapping active slots per variant/audience and pausing does not restore prior allocations. F07 UI requires review of replacements; legacy payload compatibility is retained. Product+offer creation is transactional and replay-protected. Reporting uses immutable offer IDs on order lines; net refunds cannot be attributed to individual campaigns and are not fabricated.

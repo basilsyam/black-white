@@ -13,6 +13,11 @@
 /.zed
 /auth.json
 /node_modules
+/.f01-handoff
+/.f01-testing
+/.f02-handoff
+/.f03-handoff
+/.f05-reference
 /public/build
 /public/hot
 /public/storage

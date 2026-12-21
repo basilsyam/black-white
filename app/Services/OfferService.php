@@ -23,6 +23,11 @@ class OfferService
      */
     public function resolveTargetVariants(array $data): Collection
     {
+        return $this->targetQuery($data)->with('product')->get()->unique('id')->values();
+    }
+
+    public function targetQuery(array $data): Builder
+    {
         $scopeType = $data['scope_type'] ?? 'all';
 
         $query = ProductVariant::query()
@@ -37,7 +42,7 @@ class OfferService
             default => null,
         };
 
-        return $query->with('product')->get()->unique('id')->values();
+        return $query;
     }
 
     /**
@@ -47,7 +52,8 @@ class OfferService
      */
     public function previewTargets(array $data, ?int $excludeOfferId = null): array
     {
-        $variants = $this->resolveTargetVariants($data);
+        $count = $this->targetQuery($data)->count();
+        $variants = $this->targetQuery($data)->with('product')->orderBy('id')->limit(20)->get();
         $variantIds = $variants->pluck('id')->all();
         $conflicts = ['retail' => collect(), 'wholesale' => collect()];
 
@@ -67,6 +73,7 @@ class OfferService
 
         return [
             'variants' => $variants,
+            'variant_count' => $count,
             'conflicts' => $conflicts,
         ];
     }
@@ -75,9 +82,23 @@ class OfferService
     {
         return DB::transaction(function () use ($actor, $data) {
             $variants = $this->resolveTargetVariants($data);
-            $this->validateFixedPricesAgainstVariants($data, $variants);
+            $variants = ProductVariant::whereIn('id', $variants->pluck('id'))->with('product')->orderBy('id')->lockForUpdate()->get();
+            $commandKey = empty($data['command_key']) ? null : hash('sha256', $actor->id.'|'.$data['command_key']);
+            $commandHash = hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
+            if ($commandKey !== null) {
+                $existing = Offer::where('creation_key', $commandKey)->lockForUpdate()->first();
+                if ($existing !== null) {
+                    if (! hash_equals($existing->creation_hash, $commandHash)) {
+                        throw new ConflictHttpException(__('pricing.stale_update'));
+                    }
 
-            $offer = Offer::create($this->extractOfferAttributes($data, $actor));
+                    return $existing;
+                }
+            }
+            $this->validateFixedPricesAgainstVariants($data, $variants);
+            $this->validateReplacementReview($data, $variants);
+
+            $offer = Offer::create([...$this->extractOfferAttributes($data, $actor), 'creation_key' => $commandKey, 'creation_hash' => $commandKey ? $commandHash : null]);
             $this->syncScopeRelations($offer, $data);
             $this->allocateVariants($actor, $offer, $variants, 'offer_created');
 
@@ -96,9 +117,12 @@ class OfferService
             }
 
             $variants = $this->resolveTargetVariants($data);
+            $variants = ProductVariant::whereIn('id', $variants->pluck('id'))->with('product')->orderBy('id')->lockForUpdate()->get();
             $this->validateFixedPricesAgainstVariants($data, $variants);
+            $this->validateReplacementReview($data, $variants, $locked->id);
 
             $attrs = $this->extractOfferAttributes($data, $actor, true);
+            $before = $locked->only(array_keys($attrs));
             $attrs['version'] = $locked->version + 1;
             $locked->update($attrs);
 
@@ -110,16 +134,21 @@ class OfferService
                 ->update(['is_active' => false]);
 
             $this->allocateVariants($actor, $locked, $variants, 'offer_updated');
+            PricingAudit::create(['actor_id' => $actor->id, 'action' => 'offer_configuration_updated', 'offer_id' => $locked->id, 'changes' => ['before' => $before, 'after' => $attrs], 'created_at' => now()]);
 
             return $locked->refresh()->load(['categories', 'brands', 'products', 'variants']);
         });
     }
 
-    public function stopOffer(User $actor, Offer $offer): Offer
+    public function stopOffer(User $actor, Offer $offer, ?int $expectedVersion = null): Offer
     {
-        return DB::transaction(function () use ($actor, $offer) {
+        return DB::transaction(function () use ($actor, $offer, $expectedVersion) {
             /** @var Offer $locked */
             $locked = Offer::withTrashed()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+
+            if ($expectedVersion !== null && $locked->version !== $expectedVersion) {
+                throw new ConflictHttpException(__('pricing.stale_update'));
+            }
 
             $locked->update([
                 'status' => 'stopped',
@@ -261,6 +290,21 @@ class OfferService
     /**
      * @param  Collection<int, ProductVariant>  $variants
      */
+    private function validateReplacementReview(array $data, Collection $variants, ?int $exclude = null): void
+    {
+        if (empty($data['f07_contract']) || ! empty($data['review_replacements']) || ($data['status'] ?? 'active') !== 'active') {
+            return;
+        }
+        foreach (['retail', 'wholesale'] as $audience) {
+            if (empty($data[$audience.'_enabled']) || ! ($data[$audience.'_active'] ?? true)) {
+                continue;
+            }
+            if (OfferVariantAllocation::whereIn('variant_id', $variants->pluck('id'))->where('audience', $audience)->where('is_active', true)->when($exclude, fn ($q) => $q->where('offer_id', '!=', $exclude))->exists()) {
+                throw ValidationException::withMessages(['review_replacements' => __('f07.acknowledge')]);
+            }
+        }
+    }
+
     private function allocateVariants(User $actor, Offer $offer, Collection $variants, string $auditAction): void
     {
         $variantIds = $variants->pluck('id')->all();
@@ -310,9 +354,53 @@ class OfferService
                 'scope_type' => $offer->scope_type,
                 'variant_count' => count($variantIds),
                 'replaced_allocations' => $replacedCount,
+                'configuration' => $offer->only(['status', 'placement', 'retail_enabled', 'retail_method', 'retail_value', 'retail_starts_at', 'retail_ends_at', 'wholesale_enabled', 'wholesale_method', 'wholesale_value', 'wholesale_starts_at', 'wholesale_ends_at']),
             ],
             'created_at' => now(),
         ]);
+    }
+
+    public function copyAsDraft(User $actor, Offer $offer): Offer
+    {
+        $data = $this->configuration($offer);
+        $data['status'] = 'draft';
+        foreach (['retail', 'wholesale'] as $audience) {
+            $data["{$audience}_starts_at"] = null;
+            $data["{$audience}_ends_at"] = null;
+        }
+
+        return DB::transaction(function () use ($actor, $offer, $data) {
+            $copy = $this->createOffer($actor, $data);
+            PricingAudit::create(['actor_id' => $actor->id, 'action' => 'offer_copied_as_draft', 'offer_id' => $copy->id, 'changes' => ['source_offer_id' => $offer->id], 'created_at' => now()]);
+
+            return $copy;
+        });
+    }
+
+    public function resumeOffer(User $actor, Offer $offer, int $version): Offer
+    {
+        if ($offer->status !== 'stopped') {
+            throw ValidationException::withMessages(['status' => __('f07.review_draft')]);
+        }
+        $data = $this->configuration($offer);
+        foreach (['retail', 'wholesale'] as $audience) {
+            if ($offer->{"{$audience}_enabled"} && $offer->{"{$audience}_ends_at"}?->lte(now())) {
+                throw ValidationException::withMessages(['status' => __('f07.reschedule')]);
+            }
+        }
+        $data['status'] = 'active';
+
+        return $this->updateOffer($actor, $offer, $data, $version);
+    }
+
+    private function configuration(Offer $offer): array
+    {
+        $data = $offer->only($offer->getFillable());
+        foreach (['categories' => 'category_ids', 'brands' => 'brand_ids', 'products' => 'product_ids', 'variants' => 'variant_ids'] as $relation => $key) {
+            $data[$key] = $offer->{$relation}()->pluck($relation === 'variants' ? 'product_variants.id' : "{$relation}.id")->all();
+        }
+
+        return $data;
     }
 
     private function extractOfferAttributes(array $data, User $actor, bool $isUpdate = false): array
@@ -337,6 +425,7 @@ class OfferService
             'wholesale_starts_at' => $data['wholesale_starts_at'] ?? null,
             'wholesale_ends_at' => $data['wholesale_ends_at'] ?? null,
             'status' => $data['status'] ?? 'active',
+            'placement' => $data['placement'] ?? 'offers_only',
         ];
 
         if (! $isUpdate) {

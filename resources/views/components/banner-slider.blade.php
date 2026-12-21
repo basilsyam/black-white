@@ -45,10 +45,4 @@
             </div>
         @endif
     </section>
-@else
-    <section class="hero-fallback">
-        <h1>{{ config('app.name') }}</h1>
-        <p>{{ __('ui.coming_soon') }}</p>
-        <a href="{{ route('catalog.index') }}">{{ __('catalog.catalog') }}</a>
-    </section>
 @endif

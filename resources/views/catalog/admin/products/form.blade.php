@@ -1,6 +1,7 @@
 <x-admin-layout>
     <h2>{{ $product ? __('catalog.edit') : __('catalog.create') }} — {{ __('catalog.products') }}</h2>
-    <form method="post" action="{{ $product ? route('admin.products.update', $product) : route('admin.products.store') }}">
+    <div data-async-product-status role="status" aria-live="polite" hidden></div>
+    <form method="post" action="{{ $product ? route('admin.products.update', $product) : route('admin.products.store') }}" data-async-product-form>
         @csrf
         @if ($product)
             @method('PATCH')
@@ -15,6 +16,18 @@
                 </option>
             @endforeach
         </select>
+
+        <div data-perfume-gender-wrap>
+            <label for="perfume_gender">{{ __('f08.perfumes.gender_label') }}</label>
+            <select id="perfume_gender" name="perfume_gender">
+                <option value="">{{ __('f08.perfumes.uncategorized') }}</option>
+                @foreach (\App\Models\Product::PERFUME_GENDERS as $gender)
+                    <option value="{{ $gender }}" @selected(old('perfume_gender', $product?->perfume_gender) === $gender)>
+                        {{ __("f08.perfumes.genders.{$gender}") }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
 
         <label for="brand_id">{{ __('catalog.brand') }}</label>
         <select id="brand_id" name="brand_id">
@@ -75,6 +88,14 @@
             <label for="new_arrival_until">{{ __('catalog.new_arrival_until') }}</label>
             <input id="new_arrival_until" name="new_arrival_until" type="datetime-local" value="{{ old('new_arrival_until', $product?->new_arrival_until?->format('Y-m-d\TH:i')) }}">
             <label><input type="checkbox" name="is_best_seller" value="1" @checked(old('is_best_seller', $product?->is_best_seller))> {{ __('catalog.is_best_seller') }}</label>
+            <label><input type="checkbox" name="is_featured_home" value="1" @checked(old('is_featured_home', $product?->is_featured_home))> {{ __('f03.featured_admin') }}</label>
+            @can('settings.manage_home_picks')
+                <input type="hidden" name="picks_field_present" value="1">
+                <label><input type="checkbox" name="add_to_picks" value="1" @checked(old('add_to_picks', $inPicks ?? false))> {{ __('f08.picks.add_checkbox') }}</label>
+                <small>{{ __('f08.picks.add_hint') }}</small>
+            @endcan
+            <label for="sort_order">{{ __('catalog.sort_order') }}</label>
+            <input id="sort_order" type="number" name="sort_order" min="-9999" max="999999" value="{{ old('sort_order', $product?->sort_order ?? 0) }}">
         </fieldset>
 
         @if (! $product)
@@ -96,6 +117,21 @@
             </fieldset>
         @endif
 
+        @if(! $product)
+            <input type="hidden" name="creation_command" value="{{ old('creation_command', (string) \Illuminate\Support\Str::uuid()) }}">
+            @can('promotions.manage_discounts')
+                <label><input type="checkbox" name="add_offer" value="1" data-new-product-offer>{{ __('f07.add_offer') }}</label>
+                <fieldset data-initial-offer hidden disabled>
+                    <label>{{ __('catalog.variants') }}<select name="initial_offer[variant_selection]" data-draft-variant-selection><option value="all">{{ __('f07.all_variants') }}</option><option value="selected">{{ __('f07.selected_variants') }}</option></select></label>
+                    <div data-draft-variants hidden></div>
+                    <button type="button" data-initial-offer-preview data-url="{{ route('admin.products.offer_preview') }}" data-error="{{ __('ui.common.error') }}">{{ __('f07.preview') }}</button>
+                    <div data-initial-offer-preview-result role="status" aria-live="polite"></div>
+                    @include('catalog.admin.offers.audiences', ['offer' => null, 'fieldPrefix' => 'initial_offer[', 'fieldSuffix' => ']'])
+                    <label>{{ __('f07.placement') }}<select name="initial_offer[placement]"><option value="offers_only">{{ __('f07.offers_only') }}</option><option value="home_and_offers">{{ __('f07.home_and_offers') }}</option></select></label>
+                    <label>{{ __('ui.common.status') }}<select name="initial_offer[status]"><option value="draft">{{ __('f07.draft') }}</option>@can('catalog.publish')<option value="active">{{ __('f07.active') }}</option>@endcan</select></label>
+                </fieldset>
+            @endcan
+        @endif
         <button type="submit">{{ __('catalog.save') }}</button>
     </form>
 </x-admin-layout>

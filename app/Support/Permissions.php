@@ -9,13 +9,13 @@ final class Permissions
     public const INCLUDED = 'orders.view';
 
     public const GROUPS = [
-        'orders' => ['view', 'create_manual', 'edit_customer', 'edit_lines', 'change_tracking', 'confirm', 'cancel', 'reverse_status', 'override_price', 'manage_tracking_labels'],
+        'orders' => ['view', 'create_manual', 'edit_customer', 'edit_lines', 'change_tracking', 'confirm', 'cancel', 'reverse_status', 'override_price', 'manage_tracking_labels', 'export_shipping'],
         'payments' => ['view', 'record', 'edit', 'void', 'manage_accounts'],
         'refunds' => ['request', 'decide', 'execute'],
         'stock' => ['view', 'adjust', 'review_returns', 'view_movements'],
         'catalog' => ['manage_products', 'publish', 'archive_restore', 'manage_brands', 'manage_categories', 'manage_media'],
         'promotions' => ['manage_discounts', 'manage_merchandise_coupons', 'manage_delivery_coupons'],
-        'settings' => ['manage_delivery_fees', 'manage_banners', 'manage_search_suggestions', 'manage_links', 'manage_pending_reminders'],
+        'settings' => ['manage_delivery_fees', 'manage_banners', 'manage_search_suggestions', 'manage_links', 'manage_pending_reminders', 'manage_home_picks', 'manage_price_filters'],
         'merchants' => ['view', 'decide', 'set_activation'],
         'employees' => ['view', 'create', 'edit', 'set_activation', 'manage_permissions'],
         'reports' => ['view', 'export_excel', 'view_audit'],

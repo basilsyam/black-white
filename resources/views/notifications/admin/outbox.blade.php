@@ -7,12 +7,12 @@
     <table>
         <thead>
             <tr>
-                <th>UUID</th>
-                <th>Order</th>
-                <th>Phone</th>
-                <th>Lang</th>
-                <th>Status</th>
-                <th>Attempts</th>
+                <th>{{ __('ui.common.uuid') }}</th>
+                <th>{{ __('ui.common.order') }}</th>
+                <th>{{ __('ui.common.phone') }}</th>
+                <th>{{ __('ui.common.language') }}</th>
+                <th>{{ __('ui.common.status') }}</th>
+                <th>{{ __('ui.common.attempts') }}</th>
                 <th></th>
             </tr>
         </thead>

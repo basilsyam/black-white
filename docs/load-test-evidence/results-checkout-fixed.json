@@ -1,0 +1,534 @@
+{
+  "outcomes": [
+    {
+      "kind": "checkout",
+      "users": 1,
+      "seconds": 8.29,
+      "requestsPerSec": 0.8,
+      "all": {
+        "n": 7,
+        "status": {
+          "200": 4,
+          "201": 3
+        },
+        "successful": 7,
+        "rateLimited": 0,
+        "transportErrors": 0,
+        "applicationErrors": 0,
+        "p50": 922.49,
+        "p95": 3283.28,
+        "p99": 3283.28,
+        "appP95": 1256.89,
+        "sqlP95": 232.22,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 1,
+          "status": {
+            "200": 1
+          },
+          "successful": 1,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 2215.27,
+          "p95": 2215.27,
+          "p99": 2215.27,
+          "appP95": 559.88,
+          "sqlP95": 36.29,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 3,
+          "status": {
+            "200": 3
+          },
+          "successful": 3,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 922.49,
+          "p95": 2792.05,
+          "p99": 2792.05,
+          "appP95": 847.62,
+          "sqlP95": 106.96,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 3,
+          "status": {
+            "201": 3
+          },
+          "successful": 3,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 408.04,
+          "p95": 3283.28,
+          "p99": 3283.28,
+          "appP95": 1256.89,
+          "sqlP95": 232.22,
+          "queriesP50": 39
+        }
+      },
+      "setupMs": 2216,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 4,
+      "seconds": 4.375,
+      "requestsPerSec": 6.4,
+      "all": {
+        "n": 28,
+        "status": {
+          "200": 16,
+          "201": 12
+        },
+        "successful": 28,
+        "rateLimited": 0,
+        "transportErrors": 0,
+        "applicationErrors": 0,
+        "p50": 619.24,
+        "p95": 952.33,
+        "p99": 1000.39,
+        "appP95": 519.16,
+        "sqlP95": 142,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 4,
+          "status": {
+            "200": 4
+          },
+          "successful": 4,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 588.99,
+          "p95": 605.08,
+          "p99": 605.08,
+          "appP95": 199.77,
+          "sqlP95": 22.19,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 12,
+          "status": {
+            "200": 12
+          },
+          "successful": 12,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 537.19,
+          "p95": 644.24,
+          "p99": 644.24,
+          "appP95": 235.96,
+          "sqlP95": 46.37,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 12,
+          "status": {
+            "201": 12
+          },
+          "successful": 12,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 850.68,
+          "p95": 1000.39,
+          "p99": 1000.39,
+          "appP95": 545.83,
+          "sqlP95": 166.56,
+          "queriesP50": 38
+        }
+      },
+      "setupMs": 606,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 8,
+      "seconds": 18.535,
+      "requestsPerSec": 3,
+      "all": {
+        "n": 56,
+        "status": {
+          "200": 32,
+          "201": 24
+        },
+        "successful": 56,
+        "rateLimited": 0,
+        "transportErrors": 0,
+        "applicationErrors": 0,
+        "p50": 2979.45,
+        "p95": 3996.27,
+        "p99": 4009.8,
+        "appP95": 1848.57,
+        "sqlP95": 756.48,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 8,
+          "status": {
+            "200": 8
+          },
+          "successful": 8,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 3651.06,
+          "p95": 4009.8,
+          "p99": 4009.8,
+          "appP95": 765.42,
+          "sqlP95": 79.69,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 24,
+          "status": {
+            "200": 24
+          },
+          "successful": 24,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 2946.38,
+          "p95": 2998.03,
+          "p99": 3005.93,
+          "appP95": 1064.91,
+          "sqlP95": 223.25,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 24,
+          "status": {
+            "201": 24
+          },
+          "successful": 24,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 3173.84,
+          "p95": 3804.4,
+          "p99": 3811.41,
+          "appP95": 1908.11,
+          "sqlP95": 767.93,
+          "queriesP50": 38
+        }
+      },
+      "setupMs": 4033,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 16,
+      "seconds": 35.434,
+      "requestsPerSec": 3.2,
+      "all": {
+        "n": 112,
+        "status": {
+          "200": 64,
+          "201": 48
+        },
+        "successful": 112,
+        "rateLimited": 0,
+        "transportErrors": 0,
+        "applicationErrors": 0,
+        "p50": 5441.14,
+        "p95": 6900.35,
+        "p99": 7205.11,
+        "appP95": 3193.27,
+        "sqlP95": 1602.29,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 16,
+          "status": {
+            "200": 16
+          },
+          "successful": 16,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 5110.68,
+          "p95": 5674.56,
+          "p99": 5674.56,
+          "appP95": 1421.78,
+          "sqlP95": 173.58,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 48,
+          "status": {
+            "200": 48
+          },
+          "successful": 48,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 4980.44,
+          "p95": 5441.14,
+          "p99": 5576.8,
+          "appP95": 1797.19,
+          "sqlP95": 435.31,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 48,
+          "status": {
+            "201": 48
+          },
+          "successful": 48,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 6184.03,
+          "p95": 7191.73,
+          "p99": 7335.18,
+          "appP95": 3319.63,
+          "sqlP95": 1643.84,
+          "queriesP50": 38
+        }
+      },
+      "setupMs": 5691,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 32,
+      "seconds": 66.657,
+      "requestsPerSec": 3.2,
+      "all": {
+        "n": 216,
+        "status": {
+          "200": 120,
+          "201": 86,
+          "transport_error": 10
+        },
+        "successful": 206,
+        "rateLimited": 0,
+        "transportErrors": 10,
+        "applicationErrors": 0,
+        "p50": 10734.55,
+        "p95": 12020.53,
+        "p99": 12183.92,
+        "appP95": 4749.7,
+        "sqlP95": 2226.56,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 32,
+          "status": {
+            "200": 32
+          },
+          "successful": 32,
+          "rateLimited": 0,
+          "transportErrors": 0,
+          "applicationErrors": 0,
+          "p50": 9497.97,
+          "p95": 10774.8,
+          "p99": 10788.29,
+          "appP95": 2421.57,
+          "sqlP95": 282.25,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 96,
+          "status": {
+            "200": 88,
+            "transport_error": 8
+          },
+          "successful": 88,
+          "rateLimited": 0,
+          "transportErrors": 8,
+          "applicationErrors": 0,
+          "p50": 10825.07,
+          "p95": 12170.87,
+          "p99": 12200.15,
+          "appP95": 4247.97,
+          "sqlP95": 1180.31,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 88,
+          "status": {
+            "201": 86,
+            "transport_error": 2
+          },
+          "successful": 86,
+          "rateLimited": 0,
+          "transportErrors": 2,
+          "applicationErrors": 0,
+          "p50": 10824.11,
+          "p95": 11815.44,
+          "p99": 12013.2,
+          "appP95": 4887.43,
+          "sqlP95": 2609.87,
+          "queriesP50": 38
+        }
+      },
+      "setupMs": 10809,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 64,
+      "seconds": 0,
+      "requestsPerSec": 521597.4,
+      "all": {
+        "n": 64,
+        "status": {
+          "transport_error": 64
+        },
+        "successful": 0,
+        "rateLimited": 0,
+        "transportErrors": 64,
+        "applicationErrors": 0,
+        "p50": 12473.7,
+        "p95": 13023.92,
+        "p99": 13050.35,
+        "appP95": null,
+        "sqlP95": null,
+        "queriesP50": null
+      },
+      "by": {
+        "checkout_page": {
+          "n": 64,
+          "status": {
+            "transport_error": 64
+          },
+          "successful": 0,
+          "rateLimited": 0,
+          "transportErrors": 64,
+          "applicationErrors": 0,
+          "p50": 12473.7,
+          "p95": 13023.92,
+          "p99": 13050.35,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      },
+      "setupMs": 13087,
+      "rounds": 3
+    }
+  ],
+  "issue": [
+    {
+      "name": "submit",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "submit",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "quote",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "quote",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "quote",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "quote",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "quote",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "quote",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "quote",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "quote",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "checkout_page",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    },
+    {
+      "name": "checkout_page",
+      "error": "TimeoutError: The operation was aborted due to timeout: undefined"
+    }
+  ],
+  "before": [
+    {
+      "Variable_name": "Innodb_buffer_pool_read_requests",
+      "Value": "2344938"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_reads",
+      "Value": "289"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_time",
+      "Value": "65411"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_waits",
+      "Value": "634"
+    },
+    {
+      "Variable_name": "Max_used_connections",
+      "Value": "34"
+    },
+    {
+      "Variable_name": "Questions",
+      "Value": "24250"
+    },
+    {
+      "Variable_name": "Threads_running",
+      "Value": "6"
+    }
+  ],
+  "after": [
+    {
+      "Variable_name": "Innodb_buffer_pool_read_requests",
+      "Value": "2439480"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_reads",
+      "Value": "289"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_time",
+      "Value": "179768"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_waits",
+      "Value": "836"
+    },
+    {
+      "Variable_name": "Max_used_connections",
+      "Value": "35"
+    },
+    {
+      "Variable_name": "Questions",
+      "Value": "36940"
+    },
+    {
+      "Variable_name": "Threads_running",
+      "Value": "6"
+    }
+  ]
+}

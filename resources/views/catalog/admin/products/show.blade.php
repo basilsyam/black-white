@@ -1,4 +1,7 @@
 <x-admin-layout>
+    @can('promotions.manage_discounts')
+        <a href="{{ route('admin.offers.create', ['product_id' => $product->id]) }}" data-quick-offer data-close="{{ __('f01.close') }}" data-error="{{ __('ui.common.error') }}">{{ __('f07.quick') }}</a>
+    @endcan
     <h2>{{ $product->localized('name') }} ({{ $product->internal_code }})</h2>
     <p>
         <a href="{{ route('admin.products.edit', $product) }}">{{ __('catalog.edit') }}</a>
@@ -92,17 +95,26 @@
                         <option value="{{ $variant->id }}">{{ $variant->localized('label') }}</option>
                     @endforeach
                 </select>
-                <input name="alt_ar" placeholder="Alt (AR)">
-                <input name="alt_en" placeholder="Alt (EN)">
-                <input name="alt_he" placeholder="Alt (HE)">
+                <input name="alt_ar" placeholder="{{ __('ui.common.alt') }} (AR)">
+                <input name="alt_en" placeholder="{{ __('ui.common.alt') }} (EN)">
+                <input name="alt_he" placeholder="{{ __('ui.common.alt') }} (HE)">
                 <button type="submit">{{ __('media.upload_images') }}</button>
             </form>
 
-            <ul>
+            <ul class="admin-media-grid" data-admin-media-order>
                 @foreach ($product->images as $img)
-                    <li>
+                    <li draggable="true" data-image-id="{{ $img->id }}">
                         @if ($img->url('card'))
-                            <img src="{{ $img->url('card') }}" alt="{{ $img->localized('alt') ?? $product->localized('name') }}" width="100" height="100">
+                            <div class="admin-media-preview" data-preview-theme="light">
+                                <img src="{{ $img->url('card') }}" srcset="{{ $img->srcset() }}"
+                                    sizes="(max-width: 640px) 50vw, 12rem"
+                                    alt="{{ $img->localized('alt') ?? $product->localized('name') }}" width="100" height="100">
+                            </div>
+                            <div class="admin-media-preview" data-preview-theme="dark">
+                                <img src="{{ $img->url('card') }}" srcset="{{ $img->srcset() }}"
+                                    sizes="(max-width: 640px) 50vw, 12rem"
+                                    alt="" width="100" height="100">
+                            </div>
                         @endif
                         @if ($img->is_primary)
                             <span>[{{ __('media.primary') }}]</span>
@@ -121,6 +133,12 @@
                     </li>
                 @endforeach
             </ul>
+            <form method="post" action="{{ route('admin.products.images.reorder', $product) }}" data-admin-media-order-form>
+                @csrf
+                @method('PATCH')
+                <div data-admin-media-order-inputs></div>
+                <button type="submit">{{ __('media.save_order') }}</button>
+            </form>
         </section>
     @endcan
 </x-admin-layout>

@@ -13,11 +13,11 @@
 
     <form method="get" action="{{ route('admin.notifications.index') }}">
         <select name="state">
-            <option value="">All</option>
+            <option value=""> {{ __('ui.common.all') }}</option>
             <option value="unread" @selected(request('state') === 'unread')>{{ __('notifications.unread') }}</option>
             <option value="read" @selected(request('state') === 'read')>{{ __('notifications.read') }}</option>
         </select>
-        <input name="type" value="{{ request('type') }}" placeholder="Type">
+        <input name="type" value="{{ request('type') }}" placeholder="{{ __('ui.common.type') }}">
         <button type="submit">{{ __('catalog.filter') }}</button>
     </form>
 

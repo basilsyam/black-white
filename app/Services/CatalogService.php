@@ -4,19 +4,24 @@ namespace App\Services;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Offer;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Support\Money;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class CatalogService
 {
+    private ?bool $hasOfferPlacement = null;
+
     public function __construct(
         private PricingService $pricing,
         private OfferService $offers
@@ -25,6 +30,40 @@ class CatalogService
     public function createBrand(array $data): Brand
     {
         return Brand::create($data);
+    }
+
+    public function homeOfferItems(string $audience): Collection
+    {
+        if (! $this->hasOfferPlacement()) {
+            return collect();
+        }
+
+        return $this->storefrontQuery([], 'home_offers', $audience)->limit(18)->get()
+            ->map(fn (Product $product) => $this->presentProduct($product, $audience))
+            ->filter(fn (array $item) => collect($item['variants'])->contains(fn ($variant) => $variant['has_discount'] && $variant['offer_placement'] === 'home_and_offers'))
+            ->values();
+    }
+
+    public function homeOfferBoundary(string $audience): ?string
+    {
+        if (! $this->hasOfferPlacement()) {
+            return null;
+        }
+        $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
+        $query = Offer::query()->where('status', 'active')->where('placement', 'home_and_offers')
+            ->where($audience.'_enabled', true)->where($audience.'_active', true)
+            ->whereHas('allocations', fn (Builder $q) => $q->where('audience', $audience)->where('is_active', true)
+                ->whereHas('variant.product', fn (Builder $p) => $p->published()));
+        $start = (clone $query)->where($audience.'_starts_at', '>', now())->min($audience.'_starts_at');
+        $end = (clone $query)->where($audience.'_ends_at', '>', now())->min($audience.'_ends_at');
+        $next = collect([$start, $end])->filter()->sort()->first();
+
+        return $next ? Carbon::parse($next)->toIso8601String() : null;
+    }
+
+    private function hasOfferPlacement(): bool
+    {
+        return $this->hasOfferPlacement ??= Schema::hasColumn('offers', 'placement');
     }
 
     public function updateBrand(Brand $brand, array $data): Brand
@@ -334,6 +373,7 @@ class CatalogService
             'coming_soon' => $query->where('is_coming_soon', true),
             'best_sellers' => $query->where('is_best_seller', true),
             'offers' => $this->applyActiveOfferFilter($query, $audience, $now),
+            'home_offers' => $this->applyActiveOfferFilter($query, $audience, $now, null, true),
             'daily_offers' => $this->applyActiveOfferFilter($query, $audience, $now, 'daily_offer'),
             default => null,
         };
@@ -351,8 +391,16 @@ class CatalogService
             $query->where('product_type', $filters['type']);
         }
 
+        if (! empty($filters['perfume_gender']) && in_array($filters['perfume_gender'], Product::PERFUME_GENDERS, true)) {
+            $query->where('perfume_gender', $filters['perfume_gender']);
+        }
+
         if (! empty($filters['brand_id'])) {
             $query->where('brand_id', (int) $filters['brand_id']);
+        }
+
+        if (! empty($filters['brands']) && is_array($filters['brands'])) {
+            $query->whereIn('brand_id', $filters['brands']);
         }
 
         if (! empty($filters['category_id'])) {
@@ -369,30 +417,30 @@ class CatalogService
             };
         }
 
-        if (! empty($filters['variant_label'])) {
-            $label = trim((string) $filters['variant_label']);
-            $query->whereHas('variants', fn (Builder $v) => $v->where('is_active', true)->whereLike("label_{$locale}", "%{$label}%"));
-        }
-
         [$effectiveSql, $effectiveBindings] = $this->effectiveVariantPriceSql($audience, $priceColumn, $now);
-
-        if (isset($filters['min_price']) && $filters['min_price'] !== '' && is_numeric($filters['min_price'])) {
-            $minAgorot = Money::toAgorot((string) $filters['min_price']);
-            $query->whereRaw(
-                "EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1 AND ({$effectiveSql}) >= ?)",
-                [...$effectiveBindings, $minAgorot]
-            );
+        $conditions = [];
+        $bindings = [];
+        if (! empty($filters['variant_label'])) {
+            $conditions[] = "pv.label_{$locale} LIKE ?";
+            $bindings[] = '%'.trim((string) $filters['variant_label']).'%';
         }
-
-        if (isset($filters['max_price']) && $filters['max_price'] !== '' && is_numeric($filters['max_price'])) {
-            $maxAgorot = Money::toAgorot((string) $filters['max_price']);
-            $query->whereRaw(
-                "EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1 AND ({$effectiveSql}) <= ?)",
-                [...$effectiveBindings, $maxAgorot]
-            );
+        foreach (['min_price' => '>=', 'max_price' => '<='] as $key => $operator) {
+            if (isset($filters[$key]) && $filters[$key] !== '' && is_numeric($filters[$key])) {
+                $conditions[] = "({$effectiveSql}) {$operator} ?";
+                $bindings = [...$bindings, ...$effectiveBindings, Money::toAgorot((string) $filters[$key])];
+            }
+        }
+        if (($filters['availability'] ?? null) === 'available' && $conditions !== []) {
+            $conditions[] = 'pv.stock_quantity > 0';
+        }
+        if ($conditions !== []) {
+            $query->whereRaw('EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1 AND '.implode(' AND ', $conditions).')', $bindings);
         }
 
         $sort = $filters['sort'] ?? 'order';
+        if ($sort === 'newest_created') {
+            return $query->latest('created_at')->latest('id');
+        }
         if ($sort === 'newest') {
             return $query->latest('published_at')->latest('id');
         }
@@ -416,6 +464,28 @@ class CatalogService
         }
 
         return $query->orderBy('sort_order')->latest('id');
+    }
+
+    public function priceBracketQuery(int $thresholdAgorot, string $audience = 'retail'): Builder
+    {
+        $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
+        $priceColumn = $audience === 'wholesale' ? 'wholesale_price_agorot' : 'retail_price_agorot';
+        $now = now()->toDateTimeString();
+        [$effectiveSql, $effectiveBindings] = $this->effectiveVariantPriceSql($audience, $priceColumn, $now);
+
+        $stockEligibilitySql = '(pv.stock_quantity > 0 OR NOT EXISTS (SELECT 1 FROM product_variants pv2 WHERE pv2.product_id = products.id AND pv2.deleted_at IS NULL AND pv2.is_active = 1 AND pv2.stock_quantity > 0))';
+
+        return $this->storefrontQuery([], null, $audience)
+            ->whereRaw(
+                "EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1 AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?)",
+                [...$effectiveBindings, $thresholdAgorot]
+            )
+            ->reorder()
+            ->orderByRaw(
+                "(SELECT MIN({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1 AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?) ASC",
+                [...$effectiveBindings, ...$effectiveBindings, $thresholdAgorot]
+            )
+            ->orderBy('products.id');
     }
 
     /**
@@ -473,14 +543,19 @@ class CatalogService
      */
     public function presentProduct(Product $product, string $audience): array
     {
-        $variants = $product->activeVariants->map(function (ProductVariant $variant) use ($product, $audience) {
+        $isDemoBox = $product->product_type === 'gift_box'
+            && str_starts_with((string) $product->internal_code, 'DEMO-BOX-');
+        $visibleVariants = $product->activeVariants->reject(
+            fn (ProductVariant $variant) => $isDemoBox && $variant->sku === $product->internal_code.'-V2'
+        );
+        $variants = $visibleVariants->map(function (ProductVariant $variant) use ($product, $audience, $isDemoBox) {
             $priced = $this->pricing->priceVariant($variant, $audience);
             $stockDisplay = $variant->stockDisplay($product);
 
             return [
                 'id' => $variant->id,
                 'sku' => $variant->sku,
-                'label' => $variant->localized('label'),
+                'label' => $isDemoBox ? __('catalog.box_variant') : $variant->localized('label'),
                 'original_price_agorot' => $priced['original_price_agorot'],
                 'original_price' => $priced['original_price'],
                 'price_agorot' => $priced['final_price_agorot'],
@@ -490,6 +565,8 @@ class CatalogService
                 'discount_percentage' => $priced['discount_percentage'],
                 'has_discount' => $priced['has_discount'],
                 'offer_id' => $priced['offer_id'],
+                'offer_ends_at' => $priced['offer_ends_at'],
+                'offer_placement' => $priced['offer_placement'],
                 'offer_name' => $priced['offer_name'],
                 'collection_type' => $priced['collection_type'],
                 'revision' => $priced['revision'],
@@ -571,18 +648,27 @@ class CatalogService
         return $candidate;
     }
 
-    private function applyActiveOfferFilter(Builder $query, string $audience, string $now, ?string $collectionType = null): void
+    private function applyActiveOfferFilter(Builder $query, string $audience, string $now, ?string $collectionType = null, bool $home = false): void
     {
-        $query->whereHas('activeVariants.offerAllocations', function (Builder $alloc) use ($audience, $now, $collectionType) {
+        $query->whereHas('activeVariants.offerAllocations', function (Builder $alloc) use ($audience, $now, $collectionType, $home) {
             $alloc->where('audience', $audience)
                 ->where('is_active', true)
-                ->whereHas('offer', function (Builder $offer) use ($audience, $now, $collectionType) {
+                ->whereHas('offer', function (Builder $offer) use ($audience, $now, $collectionType, $home) {
                     $offer->whereNull('deleted_at')
                         ->where('status', 'active')
                         ->where("{$audience}_enabled", true)
                         ->where("{$audience}_active", true)
                         ->where(fn (Builder $s) => $s->whereNull("{$audience}_starts_at")->orWhere("{$audience}_starts_at", '<=', $now))
-                        ->where(fn (Builder $e) => $e->whereNull("{$audience}_ends_at")->orWhere("{$audience}_ends_at", '>=', $now));
+                        ->where(fn (Builder $e) => $e->whereNull("{$audience}_ends_at")->orWhere("{$audience}_ends_at", '>', $now));
+
+                    if ($home) {
+                        $offer->where('placement', 'home_and_offers');
+                    }
+                    $priceColumn = $audience === 'wholesale' ? 'wholesale_price_agorot' : 'retail_price_agorot';
+                    $offer->where(function (Builder $discount) use ($audience, $priceColumn) {
+                        $discount->where(fn (Builder $percentage) => $percentage->where("{$audience}_method", 'percentage')->where("{$audience}_value", '>', 0))
+                            ->orWhere(fn (Builder $fixed) => $fixed->where("{$audience}_method", 'fixed_price')->whereColumn("offers.{$audience}_value", '<', "product_variants.{$priceColumn}"));
+                    });
 
                     if ($collectionType !== null) {
                         $offer->where('collection_type', $collectionType);
@@ -614,7 +700,7 @@ class CatalogService
               AND o.{$audience}_enabled = 1
               AND o.{$audience}_active = 1
               AND (o.{$audience}_starts_at IS NULL OR o.{$audience}_starts_at <= ?)
-              AND (o.{$audience}_ends_at IS NULL OR o.{$audience}_ends_at >= ?)
+              AND (o.{$audience}_ends_at IS NULL OR o.{$audience}_ends_at > ?)
             LIMIT 1
         ), pv.{$priceColumn})";
 

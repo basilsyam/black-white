@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Events\OrderSubmitted;
 use App\Exceptions\OrderQuoteChangedException;
-use App\Models\Coupon;
 use App\Models\DeliveryRegion;
 use App\Models\NotificationOutbox;
 use App\Models\Order;
@@ -250,6 +249,17 @@ class OrderService
             'submitted_at' => now(),
         ]);
 
+        $region->refresh();
+        if ((int) $region->delivery_fee_agorot !== (int) $quote['delivery_fee_agorot']) {
+            throw new OrderQuoteChangedException($this->quote(
+                $data['lines'],
+                $data['codes'],
+                $user,
+                $data['delivery_region_id'],
+                $phone,
+            ));
+        }
+
         $this->createItems($order, $quote);
 
         $couponCodes = collect($quote['applied'])->pluck('code')->all();
@@ -288,70 +298,7 @@ class OrderService
 
     private function createItems(Order $order, array $quote): void
     {
-        $couponAllocations = collect($quote['applied'])
-            ->flatMap(fn (array $applied) => collect($applied['allocation'] ?? [])
-                ->map(fn (array $allocation) => [
-                    'coupon_id' => $applied['coupon_id'] ?? null,
-                    'code' => $applied['code'],
-                    'product_id' => $allocation['product_id'] ?? null,
-                    'discount_agorot' => (int) ($allocation['discount_agorot'] ?? 0),
-                ]))
-            ->whereNotNull('product_id')
-            ->groupBy('product_id');
-
-        $couponModels = Coupon::query()
-            ->whereIn('id', $couponAllocations->flatten(1)->pluck('coupon_id')->filter()->unique()->all())
-            ->get()->keyBy('id');
-
-        $lineGroups = collect($quote['lines'])->groupBy('product_id');
-        $couponDiscountByVariant = [];
-        foreach ($lineGroups as $productId => $lines) {
-            $allocation = $couponAllocations->get($productId);
-            if ($allocation === null || $allocation->isEmpty()) {
-                continue;
-            }
-
-            $allocationItem = $allocation->first();
-            $remaining = (int) $allocationItem['discount_agorot'];
-            $productSubtotal = $lines->sum('line_subtotal_agorot');
-            foreach ($lines->values() as $index => $line) {
-                $isLast = $index === $lines->count() - 1;
-                $discount = $isLast
-                    ? $remaining
-                    : intdiv(
-                        $remaining * (int) $line['line_subtotal_agorot'] + intdiv($productSubtotal, 2),
-                        $productSubtotal,
-                    );
-                $discount = min($remaining, (int) $line['line_subtotal_agorot'], max(0, $discount));
-                $couponDiscountByVariant[$line['variant_id']] = $discount;
-                $remaining -= $discount;
-            }
-        }
-
         foreach ($quote['lines'] as $line) {
-            $allocation = $couponAllocations->get($line['product_id']);
-            $couponDiscount = 0;
-            $couponId = null;
-            $couponSnapshot = null;
-
-            if ($allocation !== null && $allocation->isNotEmpty()) {
-                $allocationItem = $allocation->first();
-                $couponId = $allocationItem['coupon_id'];
-                $couponDiscount = $couponDiscountByVariant[$line['variant_id']] ?? 0;
-                $couponModel = $couponModels->get($couponId);
-                $couponSnapshot = $couponModel === null ? null : [
-                    'coupon_id' => $couponModel->id,
-                    'code' => $couponModel->code,
-                    'type' => $couponModel->type,
-                    'method' => $couponModel->methodForAudience($quote['audience']),
-                    'value' => $couponModel->valueForAudience($quote['audience']),
-                    'scope_type' => $couponModel->scope_type,
-                ];
-            }
-
-            $lineTotal = max(0, (int) $line['line_subtotal_agorot'] - $couponDiscount);
-            $finalUnit = intdiv($lineTotal, (int) $line['quantity']);
-
             OrderItem::create([
                 'order_id' => $order->id,
                 'product_id' => $line['product_id'],
@@ -363,7 +310,7 @@ class OrderService
                 'quantity' => $line['quantity'],
                 'original_unit_price_agorot' => $line['original_unit_price_agorot'],
                 'promotional_unit_price_agorot' => $line['promotional_unit_price_agorot'],
-                'final_unit_price_agorot' => $finalUnit,
+                'final_unit_price_agorot' => $line['promotional_unit_price_agorot'],
                 'line_subtotal_agorot' => $line['line_subtotal_agorot'],
                 'offer_id' => $line['offer_id'],
                 'offer_snapshot' => $line['offer_id'] === null ? null : [
@@ -372,13 +319,12 @@ class OrderService
                     'version' => $line['offer_version'],
                     'collection_type' => $line['offer_collection_type'],
                 ],
-                'coupon_id' => $couponId,
-                'coupon_snapshot' => $couponSnapshot,
-                'coupon_discount_agorot' => $couponDiscount,
-                'final_line_total_agorot' => $lineTotal,
+                'coupon_discount_agorot' => 0,
+                'final_line_total_agorot' => $line['line_subtotal_agorot'],
                 'currency' => 'ILS',
             ]);
         }
+        $this->coupons->applyOrderAllocations($order, $quote['applied']);
     }
 
     private function originalMerchandise(array $quote): int

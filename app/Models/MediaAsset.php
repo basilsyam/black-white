@@ -47,6 +47,12 @@ class MediaAsset extends Model
             return rtrim($cdn, '/').'/'.ltrim($variant['path'], '/');
         }
 
+        // Public local media should follow the current request host. APP_URL may
+        // differ from the host/port used by the local preview or a reverse proxy.
+        if ($this->disk === 'public') {
+            return '/storage/'.ltrim($variant['path'], '/');
+        }
+
         return Storage::disk($this->disk)->url($variant['path']);
     }
 

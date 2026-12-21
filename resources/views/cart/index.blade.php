@@ -3,6 +3,8 @@
         data-quote-url="{{ route('cart.quote') }}"
         data-csrf="{{ csrf_token() }}"
         data-checkout-url="{{ route('checkout.index') }}"
+        data-error-text="{{ __('ui.common.error') }}"
+        data-remove-text="{{ __('ui.common.remove') }}"
     >
         <h1>{{ __('order.cart') }}</h1>
         <div data-cart-empty hidden>{{ __('order.cart_empty') }}</div>

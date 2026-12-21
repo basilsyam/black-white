@@ -11,6 +11,7 @@ use App\Models\OrderHistory;
 use App\Models\OrderItem;
 use App\Models\OrderPayment;
 use App\Models\OrderRefund;
+use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\RefundReview;
 use App\Models\TransferAccount;
@@ -137,6 +138,39 @@ class ReportingService
 
         $activeMerchants = User::where('account_type', 'merchant')->where('merchant_status', 'approved')->where('active', true)->count();
         $pendingMerchants = User::where('account_type', 'merchant')->where('merchant_status', 'pending')->count();
+        $customerCount = (clone $ordersInPeriod)
+            ->whereNotNull('phone_normalized')
+            ->distinct()
+            ->count('phone_normalized');
+        $publishedProducts = Product::where('publication_status', 'published')->count();
+        $lowStockProducts = Product::whereNotNull('stock_display_quantity')
+            ->whereHas('variants', fn (Builder $variant) => $variant
+                ->where('is_active', true)
+                ->whereColumn('stock_quantity', '<=', 'products.stock_display_quantity'))
+            ->count();
+        $pendingOrders = Order::whereIn('status', ['new', 'awaiting_response'])->count();
+        $recentOrders = Order::whereBetween('submitted_at', [$from, $to])
+            ->latest('submitted_at')
+            ->limit(5)
+            ->get(['id', 'order_number', 'status', 'submitted_at']);
+        $recentMerchants = User::where('account_type', 'merchant')
+            ->whereBetween('created_at', [$from, $to])
+            ->latest('created_at')
+            ->limit(5)
+            ->get(['id', 'name', 'merchant_status', 'created_at']);
+        $recentActivities = $recentOrders->map(fn (Order $order) => [
+            'type' => 'order',
+            'title' => $order->order_number,
+            'status' => $order->status,
+            'at' => $order->submitted_at,
+            'url' => route('admin.orders.show', $order),
+        ])->concat($recentMerchants->map(fn (User $merchant) => [
+            'type' => 'merchant',
+            'title' => $merchant->name,
+            'status' => $merchant->merchant_status,
+            'at' => $merchant->created_at,
+            'url' => route('admin.merchants.show', $merchant),
+        ]))->sortByDesc('at')->take(8)->values()->all();
 
         return [
             'range' => $range,
@@ -165,6 +199,13 @@ class ReportingService
             'merchants' => [
                 'active' => $activeMerchants,
                 'pending' => $pendingMerchants,
+            ],
+            'overview' => [
+                'customers' => $customerCount,
+                'published_products' => $publishedProducts,
+                'low_stock_products' => $lowStockProducts,
+                'pending_orders' => $pendingOrders,
+                'recent_activities' => $recentActivities,
             ],
         ];
     }

@@ -5,6 +5,7 @@ return [
     'search_suggestions' => 'הצעות חיפוש',
     'product_images' => 'תמונות מוצר',
     'upload_images' => 'העלאת תמונות',
+    'save_order' => 'שמירת סדר תמונות',
     'primary' => 'ראשית',
     'set_primary' => 'הגדר כראשית',
     'replace' => 'החלף',

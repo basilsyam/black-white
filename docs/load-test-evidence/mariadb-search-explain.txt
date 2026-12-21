@@ -1,0 +1,30 @@
+﻿Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment
+products	0	PRIMARY	1	id	A	500	NULL	NULL		BTREE		
+products	0	products_internal_code_unique	1	internal_code	A	500	NULL	NULL		BTREE		
+products	0	products_slug_ar_unique	1	slug_ar	A	500	NULL	NULL		BTREE		
+products	0	products_slug_en_unique	1	slug_en	A	500	NULL	NULL		BTREE		
+products	0	products_slug_he_unique	1	slug_he	A	500	NULL	NULL		BTREE		
+products	1	products_brand_id_foreign	1	brand_id	A	2	NULL	NULL	YES	BTREE		
+products	1	products_product_type_index	1	product_type	A	2	NULL	NULL		BTREE		
+products	1	products_publication_status_index	1	publication_status	A	2	NULL	NULL		BTREE		
+products	1	products_published_at_index	1	published_at	A	2	NULL	NULL	YES	BTREE		
+products	1	products_sort_order_index	1	sort_order	A	500	NULL	NULL		BTREE		
+products	1	products_is_coming_soon_index	1	is_coming_soon	A	2	NULL	NULL		BTREE		
+products	1	products_is_new_arrival_index	1	is_new_arrival	A	2	NULL	NULL		BTREE		
+products	1	products_new_arrival_until_index	1	new_arrival_until	A	2	NULL	NULL	YES	BTREE		
+products	1	products_is_best_seller_index	1	is_best_seller	A	2	NULL	NULL		BTREE		
+products	1	products_name_ar_index	1	name_ar	A	500	NULL	NULL		BTREE		
+products	1	products_name_en_index	1	name_en	A	500	NULL	NULL		BTREE		
+products	1	products_name_he_index	1	name_he	A	500	NULL	NULL		BTREE		
+Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment
+product_variants	0	PRIMARY	1	id	A	1500	NULL	NULL		BTREE		
+product_variants	0	product_variants_sku_unique	1	sku	A	1500	NULL	NULL		BTREE		
+product_variants	1	product_variants_product_id_foreign	1	product_id	A	1500	NULL	NULL		BTREE		
+product_variants	1	product_variants_is_active_index	1	is_active	A	2	NULL	NULL		BTREE		
+product_variants	1	product_variants_sort_order_index	1	sort_order	A	6	NULL	NULL		BTREE		
+id	select_type	table	type	possible_keys	key	key_len	ref	rows	Extra
+1	SIMPLE	products	index	NULL	products_name_en_index	802	NULL	500	Using where; Using index
+id	select_type	table	type	possible_keys	key	key_len	ref	rows	Extra
+1	PRIMARY	p	ALL	PRIMARY,products_publication_status_index	NULL	NULL	NULL	500	Using where
+1	PRIMARY	<subquery2>	eq_ref	distinct_key	distinct_key	8	func	1	
+2	MATERIALIZED	pv	ALL	product_variants_product_id_foreign,product_variants_is_active_index	NULL	NULL	NULL	1500	Using where

@@ -5,6 +5,7 @@ return [
     'search_suggestions' => 'اقتراحات البحث',
     'product_images' => 'صور المنتج',
     'upload_images' => 'رفع صور',
+    'save_order' => 'حفظ ترتيب الصور',
     'primary' => 'رئيسية',
     'set_primary' => 'تعيين كصورة رئيسية',
     'replace' => 'استبدال',

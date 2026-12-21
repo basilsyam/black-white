@@ -1,4 +1,29 @@
 @import 'tailwindcss';
+@import './f01-fonts.css';
+@import './cairo.css';
+@import './f01.css';
+@import './f02.css';
+@import './f05.css';
+@import './f08.css';
+@import './store-select.css';
+@import './pagination.css';
+@import './scrollbar.css';
+@import './error-page.css';
+
+.f01-hero { position: relative; width: 100%; color: #fff; }
+.f01-hero > picture { position: absolute; inset: 0; }
+.f01-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.f01-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; opacity: 0; pointer-events: none; }
+@media (orientation: portrait) and (max-width: 599px) { .f01-video { aspect-ratio: 9 / 16; } }
+@media (orientation: portrait) and (min-width: 600px) { .f01-video { aspect-ratio: 3 / 4; } }
+@media (orientation: landscape) and (min-aspect-ratio: 2/1) { .f01-video { aspect-ratio: 64 / 27; } }
+.f01-video.is-playing { opacity: 1; }
+.f01-hero:has(.f01-video.is-playing) > picture { visibility: hidden; }
+.f01-video-control { position: absolute; z-index: 2; inset-inline-end: 1rem; bottom: 1rem; width: 44px; height: 44px; border: 1px solid white; border-radius: 50%; color: white; background: #0008; }
+.f01-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.45) 0%, rgba(0,0,0,.15) 55%, rgba(0,0,0,.08) 100%); pointer-events: none; }
+.f01-hero-copy { position: absolute; inset-inline: 0; bottom: 0; z-index: 1; text-align: center; padding: 1rem 1.5rem; }
+.f01-hero-copy h1 { font-size: clamp(1.85rem, 4.2vw, 4.2rem); font-weight: 700; line-height: 1.2; margin-bottom: 1rem; }
+.f01-hero-cta { display: inline-block; min-width: 12rem; padding: .8rem 2rem; background: #fff; color: #111; text-decoration: none; font-weight: 700; }
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -11,10 +36,15 @@
 }
 
 body { padding: 1rem; }
+.skip-link { position: absolute; inset-inline-start: -9999px; }
+.skip-link:focus { position: static; display: inline-block; padding: 0.5rem 0.75rem; }
 main { max-inline-size: 72rem; margin-block: 1rem; }
 nav, nav form { display: inline-flex; flex-wrap: wrap; gap: 0.75rem; }
 main a, nav a { text-decoration: underline; }
-button, input, select { border: 1px solid currentColor; padding: 0.25rem 0.5rem; }
+nav a, button, input:not([type="checkbox"]):not([type="radio"]), select, textarea { min-block-size: 2.75rem; padding: 0.5rem 0.75rem; }
+button, input, select, textarea { border: 1px solid currentColor; }
+input[type="checkbox"], input[type="radio"] { inline-size: 1.25rem; block-size: 1.25rem; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 button:disabled { opacity: 0.55; }
 input:not([type="checkbox"]), select { max-inline-size: 100%; }
 .account-form, .permission-form { display: grid; gap: 0.75rem; margin-block: 1rem; }
@@ -32,3 +62,32 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .gallery-thumbs img { inline-size: 4rem; block-size: 4rem; object-fit: cover; }
 .search-box { position: relative; display: inline-block; max-inline-size: 100%; }
 .search-panel { position: relative; border: 1px solid currentColor; padding: 0.5rem; margin-block-start: 0.25rem; }
+
+/* Public account and order forms share the storefront's neutral and gold palette. */
+.f01-body > main:has(> .account-form) { max-inline-size: 34rem; }
+.f01-body > main:has(> .account-form) > h1,
+.f01-body :is([data-cart-page], [data-wishlist-page], [data-checkout]) > h1 {
+    margin-block: 0 1.25rem; font-size: clamp(1.45rem, 2.4vw, 2rem); font-weight: 700; line-height: 1.4;
+}
+.f01-body :is(.account-form, [data-checkout-form]) { display: grid; gap: 1rem; max-inline-size: 38rem; }
+.f01-body :is(.account-form, [data-checkout-form]) > label,
+.f01-body [data-cart-page] > label { display: grid; gap: .4rem; font-weight: 600; }
+.f01-body :is(.account-form, [data-checkout-form], [data-cart-page]) :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, select) {
+    box-sizing: border-box; width: 100%; min-width: 0; min-height: 46px; padding: .65rem .8rem;
+    border: 1px solid var(--f01-border); border-radius: 8px; background-color: var(--f01-bg); color: var(--f01-text); font: inherit;
+}
+.f01-body :is(.account-form, [data-checkout-form], [data-cart-page]) textarea { min-height: 6rem; resize: vertical; }
+.f01-body :is(.account-form, [data-checkout-form], [data-cart-page]) :is(input, textarea, select):focus-visible { border-color: var(--f01-gold); outline: 2px solid var(--f01-gold); outline-offset: 2px; }
+.f01-body :is(.account-form, [data-checkout-form]) > button[type=submit] {
+    min-height: 48px; padding: .7rem 1.2rem; border: 1px solid var(--f01-text); border-radius: 8px;
+    background: var(--f01-text); color: var(--f01-bg); font: inherit; font-weight: 700; cursor: pointer;
+}
+.f01-body :is(.account-form, [data-checkout-form]) > button[type=submit]:not(:disabled):hover { border-color: var(--f01-gold); background: var(--f01-gold); color: #fff; }
+.f01-body [data-cart-page] { max-inline-size: 52rem; }
+.f01-body [data-cart-page] > label { max-inline-size: 30rem; margin-block: 1rem .5rem; }
+.f01-body [data-cart-page] > button, .f01-body [data-cart-page] > a[data-cart-checkout] {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .6rem 1rem;
+    border: 1px solid var(--f01-gold); border-radius: 8px; background: transparent; color: var(--f01-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.f01-body [data-cart-page] > a[data-cart-checkout][hidden] { display: none; }
+.f01-body [data-cart-page] > :is(button, a[data-cart-checkout]):hover { background: color-mix(in srgb, var(--f01-gold) 12%, transparent); }

@@ -1,0 +1,11 @@
+# Banner layout and Arabic typography correction
+
+Featured banners now use the intrinsic ratio of the selected picture source rather than a shared 4:1 box and background. Default desktop assets are 1920×480 for perfume and 1920×640 for bakhoor and gifts; tablet assets are 1200×400, mobile 1080×540. Admin media uses stored image variant dimensions when present. Responsive source width/height attributes reserve the matching ratio; image height is automatic and no cover/crop/background is applied. Titles, CTA, banner and rails continue to share the same section container.
+
+Tajawal 400, 500 and 700 WOFF2 subsets are locally hosted from Google Fonts (https://github.com/google/fonts/tree/main/ofl/tajawal), with the SIL Open Font License in resources/fonts/tajawal-OFL.txt. Arabic body uses a centralized font variable, while English and Hebrew remain unchanged. No remote runtime font requests were added.
+
+Repeated banner images in bakhoor and gift cards were intentional local-only demo placeholders added during the earlier presentation request. Those cards now use a neutral no-image placeholder. Actual cards still use the first ordered product image via Product::images / ProductImage::mediaAsset and the card URL, without changing product records.
+
+Verification: npm run build, node --test tests/pwa-cache.test.cjs (1 passed), isolated SQLite CatalogTest/LocaleTest/LocalizationAuditTest (13 passed, 131 assertions) and Pint passed. Built CSS 17.08 kB gzip and JS 31.67 kB gzip. In the in-app browser, requested 390×844 showed 375 CSS px content width, no horizontal overflow, Arabic computed Tajawal, and 343.2×171.6 reserved banner dimensions. Requested 1440×900 showed 1425 CSS px content width, no overflow, perfume banner 1367.2×341.8 and bakhoor/gifts 1367.2×455.7. Offscreen lazy images had not loaded in the mobile measurement, so these values verify reserved layout, not downloaded media. The complete viewport/theme/language matrix, production data image mapping, before/after screenshots, network waterfall and performance metrics remain unverified.
+
+Changed resources/css/{app,f01,f02,tajawal}.css, resources/fonts/tajawal-*.woff2 and tajawal-OFL.txt, resources/views/components/featured-perfumes.blade.php, and this report. No backend or product data changes.

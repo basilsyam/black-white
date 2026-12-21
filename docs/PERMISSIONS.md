@@ -4,7 +4,7 @@ The canonical registry and dependencies are in app/Support/Permissions.php. Keys
 
 | Group | Exact abilities |
 | --- | --- |
-| orders | orders.view, orders.create_manual, orders.edit_customer, orders.edit_lines, orders.change_tracking, orders.confirm, orders.cancel, orders.reverse_status, orders.override_price, orders.manage_tracking_labels |
+| orders | orders.view, orders.create_manual, orders.edit_customer, orders.edit_lines, orders.change_tracking, orders.confirm, orders.cancel, orders.reverse_status, orders.override_price, orders.manage_tracking_labels, orders.export_shipping |
 | payments | payments.view, payments.record, payments.edit, payments.void, payments.manage_accounts |
 | refunds | refunds.request, refunds.decide, refunds.execute |
 | stock | stock.view, stock.adjust, stock.review_returns, stock.view_movements |
@@ -16,6 +16,8 @@ The canonical registry and dependencies are in app/Support/Permissions.php. Keys
 | reports | reports.view, reports.export_excel, reports.view_audit |
 | notifications | notifications.read_own, notifications.manage_settings |
 | backups | backups.view, backups.create, backups.download, backups.restore |
+
+Grant `orders.export_shipping` for the shipping workbook available from the order list. It does not grant financial report access and the workbook contains only order identifiers, customer contact and address fields, and delivery status.
 
 Actions in employees, merchants, payments, stock and backups require their group's view grant. reports.export_excel requires reports.view. Other actions have no registry dependency. The owner alone can delegate backup keys; delegated staff cannot change owner accounts, their own grants, or a target holding privileges they lack. Employee edits and grants are checked again under row locks. A version field rejects stale grant changes.
 

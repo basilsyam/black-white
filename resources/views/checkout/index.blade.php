@@ -3,6 +3,8 @@
         data-quote-url="{{ route('cart.quote') }}"
         data-submit-url="{{ route('checkout.store') }}"
         data-csrf="{{ csrf_token() }}"
+        data-error-text="{{ __('ui.common.error') }}"
+        data-network-error-text="{{ __('ui.common.network_error') }}"
     >
         <h1>{{ __('order.checkout') }}</h1>
         <div data-checkout-summary aria-live="polite"></div>

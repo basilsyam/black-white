@@ -13,9 +13,9 @@
         @foreach (['ar', 'en', 'he'] as $loc)
             <fieldset>
                 <legend>{{ strtoupper($loc) }}</legend>
-                <input name="title_{{ $loc }}" value="{{ old("title_{$loc}", $banner?->{"title_{$loc}"}) }}" placeholder="Title ({{ $loc }})">
-                <textarea name="description_{{ $loc }}" placeholder="Description ({{ $loc }})">{{ old("description_{$loc}", $banner?->{"description_{$loc}"}) }}</textarea>
-                <input name="button_text_{{ $loc }}" value="{{ old("button_text_{$loc}", $banner?->{"button_text_{$loc}"}) }}" placeholder="Button ({{ $loc }})">
+                <input name="title_{{ $loc }}" value="{{ old("title_{$loc}", $banner?->{"title_{$loc}"}) }}" placeholder="{{ __('ui.common.title') }} ({{ $loc }})">
+                <textarea name="description_{{ $loc }}" placeholder="{{ __('ui.common.description') }} ({{ $loc }})">{{ old("description_{$loc}", $banner?->{"description_{$loc}"}) }}</textarea>
+                <input name="button_text_{{ $loc }}" value="{{ old("button_text_{$loc}", $banner?->{"button_text_{$loc}"}) }}" placeholder="{{ __('ui.common.button') }} ({{ $loc }})">
             </fieldset>
         @endforeach
 

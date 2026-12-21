@@ -1,91 +1,40 @@
 <x-layout :title="__('catalog.catalog')" :seo-metadata="$seoMetadata ?? []">
-    <nav aria-label="{{ __('catalog.catalog') }}">
-        <a href="{{ route('catalog.index') }}">{{ __('catalog.all_products') }}</a>
-        <a href="{{ route('catalog.perfumes') }}">{{ __('catalog.perfumes') }}</a>
-        <a href="{{ route('catalog.bakhoor') }}">{{ __('catalog.bakhoor') }}</a>
-        <a href="{{ route('catalog.gift_boxes') }}">{{ __('catalog.gift_boxes') }}</a>
-        <a href="{{ route('catalog.new_arrivals') }}">{{ __('catalog.new_arrivals') }}</a>
-        <a href="{{ route('catalog.coming_soon') }}">{{ __('catalog.coming_soon') }}</a>
-        <a href="{{ route('catalog.best_sellers') }}">{{ __('catalog.best_sellers') }}</a>
-        <a href="{{ route('catalog.offers') }}">{{ __('catalog.offers') }}</a>
-        <a href="{{ route('catalog.daily_offers') }}">{{ __('catalog.daily_offers') }}</a>
-        <a href="{{ route('catalog.brands') }}">{{ __('catalog.brands') }}</a>
+@php
+    $labels = [
+      'ar' => ['filters'=>'تصفية حسب','clear'=>'مسح الكل','type'=>'نوع المنتج','brand'=>'الماركة','brand_search'=>'ابحث عن ماركة','category'=>'الأقسام','price'=>'السعر','size'=>'الحجم','sort'=>'ترتيب حسب','results'=>'المنتجات','empty'=>'لا توجد منتجات مطابقة للفلاتر.','apply'=>'عرض النتائج','close'=>'إغلاق','error'=>'تعذّر تحديث النتائج. حاول مجددًا.','more'=>'عرض المزيد'],
+      'en' => ['filters'=>'Filter by','clear'=>'Clear all','type'=>'Product type','brand'=>'Brand','brand_search'=>'Search brands','category'=>'Categories','price'=>'Price','size'=>'Size','sort'=>'Sort by','results'=>'products','empty'=>'No products match these filters.','apply'=>'Show results','close'=>'Close','error'=>'Could not update results. Please try again.','more'=>'Load more'],
+      'he' => ['filters'=>'סינון לפי','clear'=>'נקה הכל','type'=>'סוג מוצר','brand'=>'מותג','brand_search'=>'חיפוש מותג','category'=>'קטגוריות','price'=>'מחיר','size'=>'גודל','sort'=>'מיון לפי','results'=>'מוצרים','empty'=>'לא נמצאו מוצרים התואמים לסינון.','apply'=>'הצגת תוצאות','close'=>'סגירה','error'=>'לא ניתן לעדכן את התוצאות. נסו שוב.','more'=>'הצג עוד'],
+    ][app()->getLocale()];
+    $heading = $collection === 'all' ? __('catalog.all_products') : ($collection === 'brand' ? $brand->localized('name') : __('catalog.'.$collection));
+@endphp
+<div class="f05" data-catalog data-error="{{ $labels['error'] }}">
+  <nav class="f05-breadcrumb"><a href="{{ route('home') }}">{{ __('ui.home') }}</a> / <span>{{ $heading }}</span></nav>
+  <div class="f05-heading"><h1>{{ $heading }}</h1><button class="f05-mobile-filter" type="button" data-open-filters>{{ $labels['filters'] }}</button></div>
+  @if($collection === 'all')
+    <nav class="f05-collections" aria-label="{{ $labels['type'] }}">
+      <a href="{{ route('catalog.index') }}" aria-current="page">{{ __('catalog.all_products') }}</a>
+      <a href="{{ route('catalog.offers') }}">{{ __('catalog.offers') }}</a>
+      <a href="{{ route('catalog.perfumes') }}">{{ __('catalog.perfumes') }}</a>
+      <a href="{{ route('catalog.gift_boxes') }}">{{ __('catalog.gift_boxes') }}</a>
+      <a href="{{ route('catalog.bakhoor') }}">{{ __('catalog.bakhoor') }}</a>
     </nav>
-
-    <div
-        class="search-box"
-        data-live-search
-        data-suggestions-url="{{ route('search.suggestions') }}"
-        data-autocomplete-url="{{ route('search.autocomplete') }}"
-        data-debounce="{{ config('media.search.debounce_ms', 300) }}"
-        data-loading-text="{{ __('media.search_loading') }}"
-        data-empty-text="{{ __('media.search_empty') }}"
-        data-error-text="{{ __('media.search_error') }}"
-    >
-        <form method="get" action="{{ url()->current() }}">
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('media.search_placeholder') }}" data-search-input autocomplete="off">
-            <button type="button" data-search-clear>{{ __('media.clear_search') }}</button>
-            <select name="type">
-                <option value="">{{ __('catalog.product_type') }}</option>
-                @foreach (\App\Models\Product::TYPES as $type)
-                    <option value="{{ $type }}" @selected(request('type') === $type)>{{ __("catalog.types.{$type}") }}</option>
-                @endforeach
-            </select>
-            <select name="availability">
-                <option value="">{{ __('catalog.available') }} / {{ __('catalog.sold_out') }}</option>
-                <option value="available" @selected(request('availability') === 'available')>{{ __('catalog.available') }}</option>
-                <option value="sold_out" @selected(request('availability') === 'sold_out')>{{ __('catalog.sold_out') }}</option>
-                <option value="coming_soon" @selected(request('availability') === 'coming_soon')>{{ __('catalog.coming_soon') }}</option>
-            </select>
-            <input type="number" step="0.01" min="0" name="min_price" value="{{ request('min_price') }}" placeholder="Min ₪">
-            <input type="number" step="0.01" min="0" name="max_price" value="{{ request('max_price') }}" placeholder="Max ₪">
-            <select name="sort">
-                <option value="order" @selected(request('sort', 'order') === 'order')>{{ __('catalog.sort_order') }}</option>
-                <option value="newest" @selected(request('sort') === 'newest')>Newest</option>
-                <option value="price_asc" @selected(request('sort') === 'price_asc')>Price ↑</option>
-                <option value="price_desc" @selected(request('sort') === 'price_desc')>Price ↓</option>
-                <option value="discount_desc" @selected(request('sort') === 'discount_desc')>{{ __('pricing.highest_discount') }}</option>
-            </select>
-            <button type="submit">{{ __('catalog.filter') }}</button>
-            <a href="{{ url()->current() }}">{{ __('media.reset_filters') }}</a>
-        </form>
-        <div class="search-panel" data-search-panel hidden></div>
-    </div>
-
-    <ul>
-        @foreach ($products as $product)
-            @php
-                $item = $catalogService->presentProduct($product, $audience);
-                $thumb = $item['images'][0] ?? null;
-            @endphp
-            <li>
-                @if ($thumb && $thumb['card_url'])
-                    <img
-                        src="{{ $thumb['card_url'] }}"
-                        alt="{{ $thumb['alt'] }}"
-                        loading="lazy"
-                        decoding="async"
-                        width="{{ $thumb['width'] ?? 400 }}"
-                        height="{{ $thumb['height'] ?? 400 }}"
-                    >
-                @endif
-                <a href="{{ route('catalog.product', $product) }}">{{ $item['name'] }}</a>
-                @if ($item['is_new_arrival'])<span>[{{ __('catalog.new_badge') }}]</span>@endif
-                @if ($item['availability'] === 'sold_out')<span>[{{ __('catalog.sold_out') }}]</span>@endif
-                @if ($item['availability'] === 'coming_soon')<span>[{{ __('catalog.coming_soon_badge') }}]</span>@endif
-                @if (! empty($item['variants']))
-                    @php $v0 = $item['variants'][0]; @endphp
-                    @if ($v0['has_discount'])
-                        <del>{{ $v0['original_price'] }} {{ __('catalog.currency_ils') }}</del>
-                        <strong>{{ $v0['price'] }} {{ __('catalog.currency_ils') }}</strong>
-                        <span>[-{{ $v0['discount_percentage'] }}%]</span>
-                    @else
-                        <span>{{ $v0['price'] }} {{ __('catalog.currency_ils') }}</span>
-                    @endif
-                @endif
-            </li>
-        @endforeach
-    </ul>
-
-    {{ $products->links() }}
+  @endif
+  <div class="f05-layout">
+    <aside class="f05-sidebar" data-filter-container>
+      <div class="f05-filter-title"><strong>{{ $labels['filters'] }}</strong><a href="{{ url()->current() }}">{{ $labels['clear'] }}</a><button class="f05-close" type="button" data-close-filters aria-label="{{ $labels['close'] }}"><x-f01-icon name="close" /></button></div>
+      <form method="get" action="{{ url()->current() }}" data-filter-form>
+        @if(request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
+        @if($collection === 'all')<details open><summary>{{ $labels['type'] }}</summary><select name="type" aria-label="{{ $labels['type'] }}"><option value="">{{ __('catalog.all_products') }}</option><option value="perfume" @selected(request('type') === 'perfume')>{{ __('catalog.perfumes') }}</option><option value="gift_box" @selected(request('type') === 'gift_box')>{{ __('catalog.gift_boxes') }}</option><option value="bakhoor" @selected(request('type') === 'bakhoor')>{{ __('catalog.bakhoor') }}</option></select></details>@endif
+        <details open><summary>{{ $labels['sort'] }}</summary><select name="sort"><option value="order">{{ __('catalog.sort_order') }}</option><option value="newest" @selected(request('sort') === 'newest')>{{ __('ui.common.newest') }}</option><option value="price_asc" @selected(request('sort') === 'price_asc')>{{ __('ui.common.price_asc') }}</option><option value="price_desc" @selected(request('sort') === 'price_desc')>{{ __('ui.common.price_desc') }}</option></select></details>
+        <details open><summary>{{ $labels['brand'] }}</summary><input type="search" data-brand-search placeholder="{{ $labels['brand_search'] }}" aria-label="{{ $labels['brand_search'] }}"><div class="f05-options">@foreach($brands as $option)<label data-brand-option><input type="checkbox" name="brands[]" value="{{ $option->id }}" @checked(in_array((string)$option->id, array_map('strval', (array)request('brands', [])), true))><bdi>{{ $option->localized('name') }}</bdi></label>@endforeach</div></details>
+        <details><summary>{{ $labels['category'] }}</summary><select name="category_id"><option value="">{{ __('catalog.all_products') }}</option>@foreach($categories as $option)<option value="{{ $option->id }}" @selected(request('category_id') == $option->id)>{{ $option->localized('name') }}</option>@endforeach</select></details>
+        <details><summary>{{ $labels['price'] }}</summary><div class="f05-prices"><input type="number" min="0" max="10000000" step="0.01" name="min_price" value="{{ request('min_price') }}" placeholder="{{ __('ui.common.min') }}" aria-label="{{ __('ui.common.min') }}"><input type="number" min="0" max="10000000" step="0.01" name="max_price" value="{{ request('max_price') }}" placeholder="{{ __('ui.common.max') }}" aria-label="{{ __('ui.common.max') }}"></div></details>
+        <details><summary>{{ $labels['size'] }}</summary><input name="variant_label" value="{{ request('variant_label') }}" aria-label="{{ $labels['size'] }}"></details>
+        <details><summary>{{ __('catalog.available') }}</summary><select name="availability"><option value="">—</option><option value="available" @selected(request('availability') === 'available')>{{ __('catalog.available') }}</option><option value="sold_out" @selected(request('availability') === 'sold_out')>{{ __('catalog.sold_out') }}</option></select></details>
+        <button type="submit">{{ $labels['apply'] }}</button>
+      </form>
+    </aside>
+    <section class="f05-content"><div data-filter-message role="status" aria-live="polite"></div><div data-catalog-results>@include('catalog.storefront.results')</div></section>
+  </div>
+</div>
 </x-layout>

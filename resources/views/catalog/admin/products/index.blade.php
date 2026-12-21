@@ -16,6 +16,13 @@
                 <option value="{{ $status }}" @selected(request('status') === $status)>{{ __("catalog.statuses.{$status}") }}</option>
             @endforeach
         </select>
+        <select name="gender">
+            <option value="">{{ __('f08.perfumes.gender_label') }}</option>
+            @foreach (\App\Models\Product::PERFUME_GENDERS as $gender)
+                <option value="{{ $gender }}" @selected(request('gender') === $gender)>{{ __("f08.perfumes.genders.{$gender}") }}</option>
+            @endforeach
+            <option value="uncategorized" @selected(request('gender') === 'uncategorized')>{{ __('f08.perfumes.uncategorized') }}</option>
+        </select>
         <button type="submit">{{ __('catalog.filter') }}</button>
     </form>
 
@@ -51,6 +58,17 @@
                         @else
                             <a href="{{ route('admin.products.show', $product) }}">{{ __('catalog.view') }}</a>
                             <a href="{{ route('admin.products.edit', $product) }}">{{ __('catalog.edit') }}</a>
+                            @can('promotions.manage_discounts')
+                                <a href="{{ route('admin.offers.create', ['product_id' => $product->id]) }}" data-quick-offer data-close="{{ __('f01.close') }}" data-error="{{ __('ui.common.error') }}">{{ __('f07.quick') }}</a>
+                            @endcan
+                            @can('settings.manage_home_picks')
+                                @php($isPicked = in_array($product->id, $pickedIds ?? [], true))
+                                <form method="post" action="{{ route('admin.picks.membership', $product) }}" style="display:inline" data-picks-toggle-form>
+                                    @csrf
+                                    <input type="hidden" name="selected" value="{{ $isPicked ? '0' : '1' }}">
+                                    <button type="submit" data-picks-toggle data-selected="{{ $isPicked ? '1' : '0' }}">{{ $isPicked ? __('f08.picks.remove_action') : __('f08.picks.add_action') }}</button>
+                                </form>
+                            @endcan
                         @endif
                     </td>
                 </tr>

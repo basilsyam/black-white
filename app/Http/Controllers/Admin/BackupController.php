@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\BackupRecord;
 use App\Models\RestoreAudit;
 use App\Services\BackupService;
-use App\Services\RestoreService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -14,7 +13,6 @@ class BackupController extends Controller
 {
     public function __construct(
         private BackupService $backups,
-        private RestoreService $restores,
     ) {}
 
     public function index()
@@ -65,9 +63,7 @@ class BackupController extends Controller
 
     public function restore(Request $request, BackupRecord $backup)
     {
-        $request->validate(['confirm_restore' => ['required', 'accepted']]);
-        $this->restores->restore($request->user(), $backup);
-
-        return redirect()->route('admin.backups.index')->with('notice', __('reports.restore_completed'));
+        Gate::authorize('backups.restore');
+        abort(503, __('corrections.live_restore_disabled'));
     }
 }

@@ -5,6 +5,7 @@ return [
     'search_suggestions' => 'Search Suggestions',
     'product_images' => 'Product Images',
     'upload_images' => 'Upload Images',
+    'save_order' => 'Save image order',
     'primary' => 'Primary',
     'set_primary' => 'Set as Primary',
     'replace' => 'Replace',

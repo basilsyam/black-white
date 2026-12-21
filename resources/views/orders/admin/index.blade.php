@@ -7,49 +7,52 @@
         @can('orders.manage_tracking_labels')
             | <a href="{{ route('admin.order-statuses.index') }}">{{ __('order.workflow.order_statuses') }}</a>
         @endcan
+        @can('orders.export_shipping')
+            <a href="{{ route('admin.reports.shipping.export', request()->only(['q', 'status', 'delivery_region_id', 'date_from', 'date_to'])) }}">{{ __('shipping.export') }}</a>
+        @endcan
     </p>
 
     <form method="get" action="{{ route('admin.orders.index') }}">
-        <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('order.search_orders') }}">
-        <select name="status">
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('order.search_orders') }}" aria-label="{{ __('order.search_orders') }}">
+        <select name="status" aria-label="{{ __('order.status') }}">
             <option value="">{{ __('order.status') }}</option>
             @foreach ($statuses as $st)
                 <option value="{{ $st->code }}" @selected(request('status') === $st->code)>{{ $st->localized('name') }}</option>
             @endforeach
         </select>
-        <select name="payment_status">
-            <option value="">Payment</option>
+        <select name="payment_status" aria-label="{{ __('ui.common.payment') }}">
+            <option value=""> {{ __('ui.common.payment') }}</option>
             @foreach (['unpaid', 'partial', 'paid'] as $ps)
                 <option value="{{ $ps }}" @selected(request('payment_status') === $ps)>{{ $ps }}</option>
             @endforeach
         </select>
-        <select name="delivery_region_id">
+        <select name="delivery_region_id" aria-label="{{ __('order.delivery_region') }}">
             <option value="">{{ __('order.delivery_region') }}</option>
             @foreach ($regions as $region)
                 <option value="{{ $region->id }}" @selected((int) request('delivery_region_id') === $region->id)>{{ $region->localized('name') }}</option>
             @endforeach
         </select>
-        <select name="customer_audience">
-            <option value="">Audience</option>
-            <option value="retail" @selected(request('customer_audience') === 'retail')>retail</option>
-            <option value="wholesale" @selected(request('customer_audience') === 'wholesale')>wholesale</option>
+        <select name="customer_audience" aria-label="{{ __('ui.common.audience') }}">
+            <option value=""> {{ __('ui.common.audience') }}</option>
+            <option value="retail" @selected(request('customer_audience') === 'retail')>{{ __('ui.common.retail') }}</option>
+            <option value="wholesale" @selected(request('customer_audience') === 'wholesale')>{{ __('ui.common.wholesale') }}</option>
         </select>
-        <select name="source">
-            <option value="">Source</option>
+        <select name="source" aria-label="{{ __('ui.common.source') }}">
+            <option value=""> {{ __('ui.common.source') }}</option>
             @foreach (['website', 'whatsapp', 'phone', 'manual_online'] as $src)
                 <option value="{{ $src }}" @selected(request('source') === $src)>{{ $src }}</option>
             @endforeach
         </select>
-        <select name="responsible_employee_id">
-            <option value="">Employee</option>
+        <select name="responsible_employee_id" aria-label="{{ __('ui.common.employee') }}">
+            <option value=""> {{ __('ui.common.employee') }}</option>
             @foreach ($employees as $emp)
                 <option value="{{ $emp->id }}" @selected((int) request('responsible_employee_id') === $emp->id)>{{ $emp->name }}</option>
             @endforeach
         </select>
-        <input type="date" name="date_from" value="{{ request('date_from') }}">
-        <input type="date" name="date_to" value="{{ request('date_to') }}">
-        <label><input type="checkbox" name="needs_attention" value="1" @checked(request()->boolean('needs_attention'))> Attention</label>
-        <label><input type="checkbox" name="requires_financial_review" value="1" @checked(request()->boolean('requires_financial_review'))> Financial Review</label>
+        <input type="date" name="date_from" value="{{ request('date_from') }}" aria-label="{{ __('order.created_at') }} ({{ __('ui.common.min') }})" dir="ltr">
+        <input type="date" name="date_to" value="{{ request('date_to') }}" aria-label="{{ __('order.created_at') }} ({{ __('ui.common.max') }})" dir="ltr">
+        <label><input type="checkbox" name="needs_attention" value="1" @checked(request()->boolean('needs_attention'))> {{ __('ui.common.attention') }}</label>
+        <label><input type="checkbox" name="requires_financial_review" value="1" @checked(request()->boolean('requires_financial_review'))> {{ __('ui.common.financial_review') }}</label>
         <button type="submit">{{ __('order.search') }}</button>
     </form>
 
@@ -59,14 +62,14 @@
                 <th>{{ __('order.order_number') }}</th>
                 <th>{{ __('order.full_name') }}</th>
                 <th>{{ __('order.phone') }}</th>
-                <th>Audience</th>
+                <th>{{ __('ui.common.audience') }}</th>
                 <th>{{ __('order.delivery_region') }}</th>
                 <th>{{ __('order.total') }}</th>
                 <th>{{ __('order.status') }}</th>
-                <th>Payment</th>
-                <th>Source</th>
-                <th>Employee</th>
-                <th>Flags</th>
+                <th>{{ __('ui.common.payment') }}</th>
+                <th>{{ __('ui.common.source') }}</th>
+                <th>{{ __('ui.common.employee') }}</th>
+                <th>{{ __('ui.common.flags') }}</th>
                 <th>{{ __('order.created_at') }}</th>
             </tr>
         </thead>
@@ -87,7 +90,7 @@
                         @if ($order->needs_attention)[!]@endif
                         @if ($order->requires_financial_review)[$Review]@endif
                     </td>
-                    <td>{{ $order->created_at }}</td>
+                    <td><bdi dir="ltr">{{ $order->created_at }}</bdi></td>
                 </tr>
             @endforeach
         </tbody>

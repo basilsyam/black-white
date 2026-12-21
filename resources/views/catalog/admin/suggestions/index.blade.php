@@ -11,7 +11,7 @@
                 <option value="{{ $type }}">{{ $type }}</option>
             @endforeach
         </select>
-        <input type="number" name="target_id" placeholder="Target ID">
+        <input type="number" name="target_id" placeholder="{{ __('ui.common.target_id') }}">
         <input type="number" name="sort_order" value="0">
         <input type="hidden" name="is_active" value="1">
         <button type="submit">{{ __('catalog.create') }}</button>
@@ -23,7 +23,7 @@
                 <th>{{ __('catalog.name_ar') }}</th>
                 <th>{{ __('catalog.name_en') }}</th>
                 <th>{{ __('catalog.name_he') }}</th>
-                <th>Type</th>
+                <th>{{ __('ui.common.type') }}</th>
                 <th>{{ __('catalog.is_active') }}</th>
                 <th></th>
             </tr>

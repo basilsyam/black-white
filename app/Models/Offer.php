@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasLocalizedAttributes;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -43,6 +44,9 @@ class Offer extends Model
         'status',
         'created_by',
         'version',
+        'placement',
+        'creation_key',
+        'creation_hash',
     ];
 
     protected function casts(): array
@@ -113,10 +117,65 @@ class Offer extends Model
             return false;
         }
 
-        if ($endsAt !== null && $endsAt->lt($at)) {
+        if ($endsAt !== null && $endsAt->lte($at)) {
             return false;
         }
 
         return true;
+    }
+
+    public function displayStatus(): string
+    {
+        if ($this->status !== 'active') {
+            return $this->status;
+        }
+        foreach (['retail', 'wholesale'] as $audience) {
+            if ($this->isEligibleForAudience($audience)) {
+                return 'active';
+            }
+        }
+        foreach (['retail', 'wholesale'] as $audience) {
+            if ($this->{"{$audience}_enabled"} && $this->{"{$audience}_active"} && $this->{"{$audience}_starts_at"}?->gt(now())) {
+                return 'scheduled';
+            }
+        }
+
+        return 'expired';
+    }
+
+    public function scopeEligibleNow(Builder $query): void
+    {
+        $query->where('status', 'active')->where(function (Builder $any) {
+            foreach (['retail', 'wholesale'] as $audience) {
+                $any->orWhere(fn (Builder $q) => $q->where($audience.'_enabled', true)->where($audience.'_active', true)
+                    ->where(fn (Builder $s) => $s->whereNull($audience.'_starts_at')->orWhere($audience.'_starts_at', '<=', now()))
+                    ->where(fn (Builder $e) => $e->whereNull($audience.'_ends_at')->orWhere($audience.'_ends_at', '>', now())));
+            }
+        });
+    }
+
+    public function scopeDiscoveryState(Builder $query, string $state): void
+    {
+        if (in_array($state, ['draft', 'stopped'], true)) {
+            $query->where('status', $state);
+
+            return;
+        }
+        if ($state === 'active') {
+            $query->eligibleNow();
+
+            return;
+        }
+        $query->where('status', 'active')->whereNot(fn (Builder $q) => $q->eligibleNow());
+        $future = function (Builder $q) {
+            foreach (['retail', 'wholesale'] as $audience) {
+                $q->orWhere(fn (Builder $s) => $s->where($audience.'_enabled', true)->where($audience.'_active', true)->where($audience.'_starts_at', '>', now()));
+            }
+        };
+        if ($state === 'scheduled') {
+            $query->where($future);
+        } else {
+            $query->whereNot($future);
+        }
     }
 }

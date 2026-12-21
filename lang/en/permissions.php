@@ -27,6 +27,7 @@ return [
             'reverse_status' => 'Reverse status',
             'override_price' => 'Override price with reason',
             'manage_tracking_labels' => 'Manage tracking labels',
+            'export_shipping' => 'Export shipping list (Excel)',
         ],
         'payments' => [
             'view' => 'View payments',
@@ -65,6 +66,8 @@ return [
             'manage_search_suggestions' => 'Manage search suggestions',
             'manage_links' => 'Manage store links',
             'manage_pending_reminders' => 'Manage pending-order reminders',
+            'manage_home_picks' => 'Manage Black & White Picks',
+            'manage_price_filters' => 'Manage Shop by Price filters',
         ],
         'merchants' => [
             'view' => 'View merchants',

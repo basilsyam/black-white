@@ -40,6 +40,9 @@ class ReportController extends Controller
             'customer_audience', 'source', 'responsible_employee_id', 'product_id',
             'brand_id', 'category_id', 'coupon_id', 'refund_review_status',
         ]);
+        if (! $request->user()->can('payments.view')) {
+            unset($filters['payment_status'], $filters['refund_review_status']);
+        }
 
         $orders = $this->reports->ordersQuery($filters)->paginate(25)->withQueryString();
         $statuses = OrderStatus::visible()->orderBy('sort_order')->get();
@@ -121,19 +124,69 @@ class ReportController extends Controller
         return view('reports.admin.employees', compact('rows'));
     }
 
+    public function exportShipping(Request $request)
+    {
+        Gate::authorize('orders.export_shipping');
+
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:160'],
+            'status' => ['nullable', 'string', 'max:64'],
+            'delivery_region_id' => ['nullable', 'integer', 'min:1'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $limit = (int) config('backup.max_sync_export_rows', 2000);
+        $orders = $this->reports->ordersQuery($filters)->withoutEagerLoads()->limit($limit + 1)->get([
+            'id', 'order_number', 'customer_name', 'phone_normalized', 'delivery_region_snapshot',
+            'governorate', 'street', 'building_identifier', 'additional_address', 'status',
+        ]);
+        abort_if($orders->count() > $limit, 422, __('corrections.export_limit', ['limit' => $limit]));
+
+        $statuses = OrderStatus::withTrashed()->whereIn('code', $orders->pluck('status')->unique())->get()->keyBy('code');
+        $locale = app()->getLocale();
+        $rows = $orders->map(fn (Order $order) => array_map(
+            fn ($value) => ['type' => 'text', 'value' => $value ?? ''],
+            [
+                $order->order_number, $order->customer_name, $order->phone_normalized,
+                $order->delivery_region_snapshot["name_{$locale}"] ?? $order->delivery_region_snapshot['name_ar'] ?? '',
+                $order->governorate, $order->street, $order->building_identifier, $order->additional_address,
+                $statuses->get($order->status)?->localized('name') ?? __("order.statuses.{$order->status}"),
+            ]
+        ))->all();
+        $path = $this->xlsx->generate([[
+            'title' => __('shipping.sheet'),
+            'headers' => [
+                __('order.order_number'), __('order.full_name'), __('order.phone'), __('order.delivery_region'),
+                __('corrections.xlsx.governorate'), __('corrections.xlsx.street'), __('corrections.xlsx.building'),
+                __('order.additional_address'), __('shipping.delivery_status'),
+            ],
+            'rows' => $rows,
+        ]], in_array($locale, ['ar', 'he'], true));
+
+        return response()->download($path, 'shipping-'.now()->format('Ymd-His').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'private, no-store',
+        ])->deleteFileAfterSend(true);
+    }
+
     public function exportOrders(Request $request)
     {
         Gate::authorize('reports.export_excel');
+        Gate::authorize('payments.view');
 
         $filters = $request->only([
             'selected_ids', 'q', 'date_from', 'date_to', 'status', 'payment_status',
             'delivery_region_id', 'customer_audience', 'source', 'responsible_employee_id',
+            'product_id', 'brand_id', 'category_id', 'coupon_id', 'refund_review_status',
         ]);
 
+        $limit = (int) config('backup.max_sync_export_rows', 2000);
         $orders = $this->reports->ordersQuery($filters)
-            ->with(['items', 'payments.transferAccount', 'payments.recorder', 'refundReviews.refund', 'notes'])
-            ->limit((int) config('backup.max_sync_export_rows', 2000))
+            ->limit($limit + 1)
             ->get();
+        abort_if($orders->count() > $limit, 422, __('corrections.export_limit', ['limit' => $limit]));
+        $orders->load(['items', 'payments.transferAccount', 'payments.recorder', 'refundReviews.refund', 'notes.author', 'responsibleEmployee']);
+        $statusSemantics = OrderStatus::withTrashed()->pluck('fulfillment_semantics', 'code');
 
         $isRtl = in_array(app()->getLocale(), ['ar', 'he'], true);
 
@@ -143,6 +196,9 @@ class ReportController extends Controller
         $refundRows = [];
 
         foreach ($orders as $order) {
+            $gross = (int) $order->payments->where('status', 'valid')->sum('amount_agorot');
+            $net = max(0, $gross - $order->refunded_amount_agorot);
+            $collectible = in_array($statusSemantics->get($order->status), ['canceled', 'no_agreement'], true) ? 0 : $order->final_total_agorot;
             $summaryRows[] = [
                 ['type' => 'text', 'value' => $order->order_number],
                 ['type' => 'text', 'value' => $order->customer_name],
@@ -157,11 +213,17 @@ class ReportController extends Controller
                 ['type' => 'text', 'value' => $order->source],
                 ['type' => 'number', 'value' => Money::fromAgorot($order->original_merchandise_agorot)],
                 ['type' => 'number', 'value' => Money::fromAgorot($order->offer_discount_agorot)],
-                ['type' => 'number', 'value' => Money::fromAgorot($order->merchandise_coupon_discount_agorot + $order->delivery_coupon_discount_agorot)],
+                ['type' => 'number', 'value' => Money::fromAgorot($order->merchandise_coupon_discount_agorot)],
+                ['type' => 'number', 'value' => Money::fromAgorot($order->delivery_coupon_discount_agorot)],
                 ['type' => 'number', 'value' => Money::fromAgorot($order->delivery_fee_agorot)],
                 ['type' => 'number', 'value' => Money::fromAgorot($order->final_total_agorot)],
-                ['type' => 'number', 'value' => Money::fromAgorot($order->paid_amount_agorot)],
+                ['type' => 'number', 'value' => Money::fromAgorot($gross)],
                 ['type' => 'number', 'value' => Money::fromAgorot($order->refunded_amount_agorot)],
+                ['type' => 'number', 'value' => Money::fromAgorot($net)],
+                ['type' => 'number', 'value' => Money::fromAgorot(max(0, $collectible - $net))],
+                ['type' => 'number', 'value' => Money::fromAgorot(max(0, $net - $collectible))],
+                ['type' => 'text', 'value' => $order->responsibleEmployee?->name ?? ''],
+                ['type' => 'text', 'value' => $order->notes->map(fn ($note) => trim(($note->author?->name ?? '').' '.$note->note))->implode("\n")],
                 ['type' => 'text', 'value' => $order->submitted_at?->setTimezone(ReportingService::BUSINESS_TZ)->format('Y-m-d H:i')],
             ];
 
@@ -206,11 +268,11 @@ class ReportController extends Controller
         }
 
         $infoRows = [
-            [['type' => 'text', 'value' => 'Generated At'], ['type' => 'text', 'value' => now()->setTimezone(ReportingService::BUSINESS_TZ)->toIso8601String()]],
-            [['type' => 'text', 'value' => 'Timezone'], ['type' => 'text', 'value' => ReportingService::BUSINESS_TZ]],
-            [['type' => 'text', 'value' => 'Currency'], ['type' => 'text', 'value' => 'ILS']],
-            [['type' => 'text', 'value' => 'Exported By'], ['type' => 'text', 'value' => $request->user()->name]],
-            [['type' => 'text', 'value' => 'Order Count'], ['type' => 'number', 'value' => $orders->count()]],
+            [['type' => 'text', 'value' => __('corrections.xlsx.generated_at')], ['type' => 'text', 'value' => now()->setTimezone(ReportingService::BUSINESS_TZ)->toIso8601String()]],
+            [['type' => 'text', 'value' => __('corrections.xlsx.timezone')], ['type' => 'text', 'value' => ReportingService::BUSINESS_TZ]],
+            [['type' => 'text', 'value' => __('corrections.xlsx.currency')], ['type' => 'text', 'value' => 'ILS']],
+            [['type' => 'text', 'value' => __('corrections.xlsx.exported_by')], ['type' => 'text', 'value' => $request->user()->name]],
+            [['type' => 'text', 'value' => __('corrections.xlsx.order_count')], ['type' => 'number', 'value' => $orders->count()]],
         ];
 
         $sheets = [
@@ -218,30 +280,31 @@ class ReportController extends Controller
                 'title' => __('reports.sheet_orders'),
                 'headers' => [
                     __('order.order_number'), __('order.full_name'), __('order.phone'), __('order.delivery_region'),
-                    'Governorate', 'Street', 'Building', __('order.status'), 'Payment Status',
-                    'Audience', 'Source', 'Merchandise', 'Offer Discount', 'Coupon Discount',
-                    __('order.delivery_fee'), __('order.total'), 'Net Received', 'Refunded', __('order.created_at'),
+                    __('corrections.xlsx.governorate'), __('corrections.xlsx.street'), __('corrections.xlsx.building'), __('order.status'), __('corrections.xlsx.payment_status'),
+                    __('corrections.xlsx.audience'), __('corrections.xlsx.source'), __('corrections.xlsx.merchandise'), __('corrections.xlsx.offer_discount'), __('corrections.merchandise_coupon'), __('corrections.delivery_coupon'),
+                    __('order.delivery_fee'), __('order.total'), __('corrections.gross'), __('corrections.refunded'), __('corrections.net'),
+                    __('corrections.outstanding'), __('corrections.excess'), __('corrections.employee'), __('corrections.notes'), __('order.created_at'),
                 ],
                 'rows' => $summaryRows,
             ],
             [
                 'title' => __('reports.sheet_items'),
-                'headers' => [__('order.order_number'), __('order.product'), __('order.variant'), 'SKU', __('order.quantity'), 'Original Unit', 'Promo Discount', 'Coupon Discount', __('order.total')],
+                'headers' => [__('order.order_number'), __('order.product'), __('order.variant'), 'SKU', __('order.quantity'), __('corrections.xlsx.original_unit'), __('corrections.xlsx.promo_discount'), __('corrections.xlsx.coupon_discount'), __('order.total')],
                 'rows' => $itemRows,
             ],
             [
                 'title' => __('reports.sheet_payments'),
-                'headers' => [__('order.order_number'), 'Method', 'Transfer Account', 'Amount', 'Date', 'Employee', 'Status', 'Notes'],
+                'headers' => [__('order.order_number'), __('corrections.xlsx.method'), __('corrections.xlsx.transfer_account'), __('corrections.xlsx.amount'), __('corrections.xlsx.date'), __('corrections.xlsx.employee'), __('corrections.xlsx.status'), __('corrections.xlsx.notes')],
                 'rows' => $paymentRows,
             ],
             [
                 'title' => __('reports.sheet_refunds'),
-                'headers' => [__('order.order_number'), 'Requested', 'Approved', 'Refunded', 'Status', 'Reason', 'Requested At'],
+                'headers' => [__('order.order_number'), __('corrections.xlsx.requested'), __('corrections.xlsx.approved'), __('corrections.xlsx.refunded'), __('corrections.xlsx.status'), __('corrections.xlsx.reason'), __('corrections.xlsx.requested_at')],
                 'rows' => $refundRows,
             ],
             [
                 'title' => __('reports.sheet_info'),
-                'headers' => ['Key', 'Value'],
+                'headers' => [__('corrections.xlsx.key'), __('corrections.xlsx.value')],
                 'rows' => $infoRows,
             ],
         ];
@@ -259,7 +322,9 @@ class ReportController extends Controller
         Gate::authorize('payments.view');
 
         $filters = $request->only(['status', 'method', 'transfer_account_id', 'recorded_by', 'date_from', 'date_to']);
-        $payments = $this->reports->paymentsQuery($filters)->limit(2000)->get();
+        $limit = (int) config('backup.max_sync_export_rows', 2000);
+        $payments = $this->reports->paymentsQuery($filters)->limit($limit + 1)->get();
+        abort_if($payments->count() > $limit, 422, __('corrections.export_limit', ['limit' => $limit]));
         $isRtl = in_array(app()->getLocale(), ['ar', 'he'], true);
 
         $rows = $payments->map(fn (OrderPayment $p) => [
@@ -277,7 +342,7 @@ class ReportController extends Controller
 
         $path = $this->xlsx->generate([[
             'title' => __('reports.sheet_payments'),
-            'headers' => ['Reference', __('order.order_number'), __('order.full_name'), 'Method', 'Account', 'Amount (ILS)', 'Paid At', 'Employee', 'Status', 'Notes'],
+            'headers' => [__('corrections.xlsx.reference'), __('order.order_number'), __('order.full_name'), __('corrections.xlsx.method'), __('corrections.xlsx.account'), __('corrections.xlsx.amount_ils'), __('corrections.xlsx.paid_at'), __('corrections.xlsx.employee'), __('corrections.xlsx.status'), __('corrections.xlsx.notes')],
             'rows' => $rows,
         ]], $isRtl);
 

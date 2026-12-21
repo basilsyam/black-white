@@ -300,6 +300,16 @@ class OrderWorkflowTest extends TestCase
 
         $this->assertSame(2000, $order->merchandise_coupon_discount_agorot);
 
+        $originalTotal = $order->final_total_agorot;
+        $this->actingAs($owner)->patch("/admin/orders/{$order->id}/lines", [
+            'version' => $order->version,
+            'lines' => [['variant_id' => $v1->id, 'quantity' => 2, 'price_mode' => 'keep_historical']],
+        ])->assertRedirect();
+        $order->refresh();
+        $this->assertSame($originalTotal, $order->final_total_agorot);
+        $this->assertSame(20000, $order->items()->firstOrFail()->line_subtotal_agorot);
+        $this->assertSame(18000, $order->items()->firstOrFail()->final_line_total_agorot);
+
         // Confirm order (deducts 2 of v1 -> 8 left)
         $this->actingAs($owner)->post("/admin/orders/{$order->id}/confirm", [
             'version' => $order->version,
@@ -307,7 +317,7 @@ class OrderWorkflowTest extends TestCase
         $this->assertSame(8, $v1->fresh()->stock_quantity);
 
         // Edit confirmed order: increase v1 to 3 (+1), add v2 qty 1, apply manual price on v1 (removes coupon from v1)
-        $this->actingAs($owner)->patch("/admin/orders/{$order->id}/lines", [
+        $this->actingAs($owner)->confirmOrderPatch("/admin/orders/{$order->id}/lines", [
             'version' => $order->fresh()->version,
             'reason' => 'VIP adjustment',
             'lines' => [
@@ -324,7 +334,7 @@ class OrderWorkflowTest extends TestCase
                     'price_mode' => 'use_current',
                 ],
             ],
-        ])->assertRedirect();
+        ])->assertOk();
 
         $this->assertSame(7, $v1->fresh()->stock_quantity);
         $this->assertSame(9, $v2->fresh()->stock_quantity);
@@ -333,6 +343,7 @@ class OrderWorkflowTest extends TestCase
         $this->assertTrue($item1->is_manual_price);
         $this->assertSame(8000, $item1->final_unit_price_agorot);
         $this->assertSame(0, $item1->coupon_discount_agorot);
+        $this->assertEquals($order->fresh()->final_total_agorot, $order->items()->sum('final_line_total_agorot') + $order->delivery_fee_agorot);
 
         // Verify delta movement was logged
         $this->assertTrue(
@@ -428,7 +439,7 @@ class OrderWorkflowTest extends TestCase
         $this->assertSame($initialFee, $order->fresh()->delivery_fee_agorot);
 
         // Changing region to jerusalem applies jerusalem's 3000 agorot fee
-        $this->actingAs($owner)->patch("/admin/orders/{$order->id}/customer", [
+        $this->actingAs($owner)->confirmOrderPatch("/admin/orders/{$order->id}/customer", [
             'version' => $order->fresh()->version,
             'customer_name' => 'Updated Name',
             'country_calling_code' => '+970',
@@ -437,8 +448,105 @@ class OrderWorkflowTest extends TestCase
             'governorate' => 'Jerusalem',
             'street' => 'New Street',
             'building_identifier' => 'Bldg 9',
-        ])->assertRedirect();
+        ])->assertOk();
 
         $this->assertSame(3000, $order->fresh()->delivery_fee_agorot);
+    }
+
+    public function test_manual_coupon_allocation_and_idempotent_confirmation(): void
+    {
+        $owner = $this->makeOwner();
+        $variant = $this->makeProduct($owner)->variants->first();
+        $other = $this->makeProduct($owner)->variants->first();
+        foreach ([
+            ['code' => 'MANUAL10', 'type' => 'merchandise', 'retail_method' => 'percentage', 'retail_value' => 1000],
+            ['code' => 'SHIPFREE', 'type' => 'delivery', 'retail_method' => 'free'],
+        ] as $coupon) {
+            app(CouponService::class)->createCoupon($owner, $coupon + [
+                'name' => $coupon['code'], 'audience' => 'retail', 'scope_type' => 'all', 'status' => 'active',
+            ]);
+        }
+        $payload = [
+            'source' => 'phone', 'language' => 'en', 'full_name' => 'Customer',
+            'country_calling_code' => '+970', 'phone' => '599111222', 'delivery_region_id' => 'west_bank',
+            'governorate' => 'Ramallah', 'street' => 'Main', 'building_identifier' => '1',
+            'idempotency_key' => 'manual-replay', 'confirm_now' => true, 'codes' => ['MANUAL10', 'SHIPFREE'],
+            'lines' => [
+                ['variant_id' => $variant->id, 'quantity' => 2],
+                ['variant_id' => $other->id, 'quantity' => 1, 'manual_price' => '75.00', 'manual_price_reason' => 'Agreed price'],
+            ],
+        ];
+        $this->actingAs($owner)->post('/admin/orders', $payload)->assertRedirect();
+        $this->post('/admin/orders', $payload)->assertRedirect();
+        $order = Order::sole();
+        $this->assertSame(25500, $order->final_total_agorot);
+        $this->assertSame(2000, $order->merchandise_coupon_discount_agorot);
+        $this->assertSame(2000, $order->delivery_coupon_discount_agorot);
+        $this->assertEquals($order->final_total_agorot, $order->items()->sum('final_line_total_agorot'));
+        $this->assertSame(0, $order->items()->where('variant_id', $other->id)->firstOrFail()->coupon_discount_agorot);
+        $this->assertSame(8, $variant->fresh()->stock_quantity);
+        $this->assertDatabaseCount('coupon_reservations', 2);
+        $this->postJson('/admin/orders', [...$payload, 'full_name' => 'Different payload'])->assertConflict();
+    }
+
+    public function test_edits_revalidate_reserved_scope_minimum_delivery_region_and_phone(): void
+    {
+        $owner = $this->makeOwner();
+        $eligible = $this->makeProduct($owner)->variants->first();
+        $other = $this->makeProduct($owner)->variants->first();
+        app(CouponService::class)->createCoupon($owner, [
+            'code' => 'SCOPED', 'name' => 'Scoped', 'type' => 'merchandise', 'audience' => 'retail',
+            'scope_type' => 'products', 'product_ids' => [$eligible->product_id], 'retail_method' => 'percentage',
+            'retail_value' => 1000, 'minimum_merchandise_agorot' => 15000, 'status' => 'active',
+        ]);
+        $delivery = app(CouponService::class)->createCoupon($owner, [
+            'code' => 'REGION', 'name' => 'Region', 'type' => 'delivery', 'audience' => 'retail',
+            'scope_type' => 'regions', 'scope_regions' => ['west_bank'], 'retail_method' => 'free',
+            'per_phone_limit' => 1, 'status' => 'active',
+        ]);
+        $lines = [['variant_id' => $eligible->id, 'quantity' => 1], ['variant_id' => $other->id, 'quantity' => 1]];
+        $order = $this->submitWebsiteOrder($lines, ['SCOPED', 'REGION']);
+        $this->submitWebsiteOrder($lines, ['REGION'], '599111222');
+        $delivery->update(['ends_at' => now()->subDay()]);
+        $this->actingAs($owner)->confirmOrderPatch("/admin/orders/{$order->id}/lines", [
+            'version' => $order->version, 'lines' => [$lines[1]],
+        ])->assertOk();
+        $order->refresh();
+        $this->assertSame(0, $order->merchandise_coupon_discount_agorot);
+        $this->assertSame(2000, $order->delivery_coupon_discount_agorot);
+        $this->assertSame(10000, $order->final_total_agorot);
+        $this->confirmOrderPatch("/admin/orders/{$order->id}/customer", [
+            'version' => $order->version, 'customer_name' => 'Customer', 'country_calling_code' => '+970',
+            'phone' => '599111222', 'delivery_region_id' => 'west_bank', 'governorate' => 'Ramallah',
+            'street' => 'Main', 'building_identifier' => '1',
+        ])->assertOk();
+        $this->assertSame(0, $order->fresh()->delivery_coupon_discount_agorot);
+        $this->assertDatabaseHas('coupon_reservations', [
+            'coupon_id' => $delivery->id, 'order_reference' => $order->order_number, 'state' => 'released',
+        ]);
+    }
+
+    public function test_discounted_canceled_order_requires_explicit_reconfirmation_without_released_coupon(): void
+    {
+        $owner = $this->makeOwner();
+        $variant = $this->makeProduct($owner)->variants->first();
+        app(CouponService::class)->createCoupon($owner, [
+            'code' => 'RECONFIRM', 'name' => 'Reconfirm', 'type' => 'merchandise',
+            'audience' => 'retail', 'scope_type' => 'all', 'retail_method' => 'percentage',
+            'retail_value' => 1000, 'status' => 'active',
+        ]);
+        $order = $this->submitWebsiteOrder([['variant_id' => $variant->id, 'quantity' => 1]], ['RECONFIRM']);
+        $this->actingAs($owner)->post("/admin/orders/{$order->id}/cancel", [
+            'version' => $order->version, 'reason' => 'Canceled before confirmation',
+        ])->assertRedirect();
+        $order->refresh();
+        $payload = ['version' => $order->version, 'reason' => 'Customer returned'];
+        $this->postJson("/admin/orders/{$order->id}/reconfirm", $payload)->assertUnprocessable();
+        $this->assertSame('canceled', $order->fresh()->status);
+        $this->assertSame(10, $variant->fresh()->stock_quantity);
+        $this->postJson("/admin/orders/{$order->id}/reconfirm", [...$payload, 'drop_released_coupons' => true])->assertOk();
+        $this->assertSame(12000, $order->fresh()->final_total_agorot);
+        $this->assertSame(0, $order->items()->firstOrFail()->coupon_discount_agorot);
+        $this->assertSame(9, $variant->fresh()->stock_quantity);
     }
 }

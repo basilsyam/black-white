@@ -347,7 +347,8 @@ class OrderWorkflowService
         Order $order,
         string $reason,
         int $expectedVersion,
-        ?string $idempotencyKey = null
+        ?string $idempotencyKey = null,
+        bool $dropReleasedCoupons = false
     ): Order {
         Gate::forUser($actor)->authorize('orders.reverse_status');
         Gate::forUser($actor)->authorize('orders.confirm');
@@ -356,9 +357,9 @@ class OrderWorkflowService
             throw ValidationException::withMessages(['reason' => __('order.workflow.reason_required')]);
         }
 
-        $payloadHash = hash('sha256', json_encode(['op' => 'reconfirm', 'reason' => trim($reason)], JSON_THROW_ON_ERROR));
+        $payloadHash = hash('sha256', json_encode(['op' => 'reconfirm', 'reason' => trim($reason), 'drop_released_coupons' => $dropReleasedCoupons], JSON_THROW_ON_ERROR));
 
-        return $this->runIdempotent($order->id, 'reconfirm', $idempotencyKey, $payloadHash, $actor, function () use ($actor, $order, $reason, $expectedVersion) {
+        return $this->runIdempotent($order->id, 'reconfirm', $idempotencyKey, $payloadHash, $actor, function () use ($actor, $order, $reason, $expectedVersion, $dropReleasedCoupons) {
             /** @var Order $locked */
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             $this->assertVersion($locked, $expectedVersion);
@@ -368,7 +369,21 @@ class OrderWorkflowService
                 throw ValidationException::withMessages(['status' => __('order.workflow.not_canceled')]);
             }
 
-            // Do not silently reclaim expired/exhausted released coupons; require explicit edit if re-applying.
+            $previousTotal = $locked->final_total_agorot;
+            if ($locked->merchandise_coupon_discount_agorot + $locked->delivery_coupon_discount_agorot > 0) {
+                if (! $dropReleasedCoupons) {
+                    throw ValidationException::withMessages(['status' => __('corrections.review_reconfirmation')]);
+                }
+                Gate::forUser($actor)->authorize('orders.edit_lines');
+                [$merchandise, $delivery] = $this->coupons->recalculateReserved(
+                    $locked, $actor, $locked->phone_normalized, $locked->delivery_fee_agorot, $locked->delivery_region_snapshot['identifier']
+                );
+                $locked->update([
+                    'merchandise_coupon_discount_agorot' => $merchandise,
+                    'delivery_coupon_discount_agorot' => $delivery,
+                    'final_total_agorot' => $locked->items()->sum('final_line_total_agorot') + $locked->delivery_fee_agorot - $delivery,
+                ]);
+            }
             $items = $locked->items()->orderBy('id')->lockForUpdate()->get();
             $variants = $this->lockVariantsForItems($items);
 
@@ -408,8 +423,11 @@ class OrderWorkflowService
                 'from_status' => $previousStatus,
                 'to_status' => 'confirmed',
                 'deductions' => $deductedSummary,
+                'previous_total_agorot' => $previousTotal,
+                'new_total_agorot' => $locked->final_total_agorot,
             ], $reason, $newVersion, "reconfirm:{$locked->id}:v{$newVersion}");
 
+            $this->financials->syncOrderFinancials($locked, $actor);
             DB::afterCommit(fn () => OrderWorkflowUpdated::dispatch($locked->id, 'order_reconfirmed', $actor->id));
 
             return $locked->fresh(['items', 'histories.actor']);

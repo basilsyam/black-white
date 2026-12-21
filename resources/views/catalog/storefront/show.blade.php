@@ -1,6 +1,6 @@
 <x-layout :title="$presented['name']" :structured="$structured" :seo-metadata="$seoMetadata">
     <article>
-        <h1>{{ $presented['name'] }}</h1>
+        <h1><bdi dir="auto">{{ $presented['name'] }}</bdi></h1>
         <x-product-gallery :images="$presented['images']" :title="$presented['name']" />
         @if ($presented['is_new_arrival'])
             <span>{{ __('catalog.new_badge') }}</span>
@@ -12,7 +12,7 @@
         @endif
 
         @if ($presented['brand'])
-            <p>{{ $presented['brand']['name'] }}</p>
+            <p><bdi dir="auto">{{ $presented['brand']['name'] }}</bdi></p>
         @endif
 
         @if ($presented['description'])
@@ -23,7 +23,7 @@
             <dl>
                 @foreach ($presented['specifications'] as $key => $value)
                     <dt>{{ __("catalog.spec_labels.{$key}") }}</dt>
-                    <dd>{{ $value }}</dd>
+                    <dd><bdi dir="auto">{{ $value }}</bdi></dd>
                 @endforeach
             </dl>
         @endif
@@ -76,7 +76,7 @@
                     @foreach ($recommendations as $rec)
                         @php $recItem = $catalogService->presentProduct($rec, $audience); @endphp
                         <li>
-                            <a href="{{ route('catalog.product', $rec) }}">{{ $recItem['name'] }}</a>
+                            <a href="{{ route('catalog.product', $rec) }}"><bdi dir="auto">{{ $recItem['name'] }}</bdi></a>
                             @if (! empty($recItem['variants']))
                                 <span>{{ $recItem['variants'][0]['price'] }} {{ __('catalog.currency_ils') }}</span>
                             @endif

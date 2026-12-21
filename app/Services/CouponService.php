@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Coupon;
 use App\Models\CouponAudit;
 use App\Models\CouponReservation;
+use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Support\Money;
@@ -235,7 +236,7 @@ class CouponService
 
                 $activeCount = CouponReservation::where('coupon_id', $coupon->id)
                     ->whereIn('state', ['reserved', 'consumed'])
-                    ->count();
+                    ->lockForUpdate()->pluck('id')->count();
 
                 if ($coupon->max_uses !== null && $activeCount >= $coupon->max_uses) {
                     throw ValidationException::withMessages(['coupon' => "Coupon {$coupon->code} has reached its usage limit."]);
@@ -249,22 +250,29 @@ class CouponService
                     $phoneCount = CouponReservation::where('coupon_id', $coupon->id)
                         ->where('phone_normalized', $phoneNormalized)
                         ->whereIn('state', ['reserved', 'consumed'])
-                        ->count();
+                        ->lockForUpdate()->pluck('id')->count();
 
                     if ($phoneCount >= $coupon->per_phone_limit) {
                         throw ValidationException::withMessages(['phone' => "Coupon {$coupon->code} has reached its phone usage limit."]);
                     }
                 }
 
-                $applied = collect($snapshot['applied'] ?? [])
-                    ->first(fn (array $item) => ($item['code'] ?? null) === $coupon->code);
+                $matches = collect($snapshot['applied'] ?? [])
+                    ->filter(fn (array $item) => ($item['code'] ?? null) === $coupon->code);
+                if ($matches->contains(fn ($item) => isset($item['coupon_version']) && (int) $item['coupon_version'] !== $coupon->version)) {
+                    throw ValidationException::withMessages(['coupon' => __('accounts.conflict')]);
+                }
+                $applied = $matches->isEmpty() ? $snapshot : [
+                    'allocation' => $matches->flatMap(fn (array $item) => $item['allocation'])->values()->all(),
+                    'discount_agorot' => $matches->sum('discount_agorot'),
+                ];
                 $reservation = CouponReservation::create([
                     'coupon_id' => $coupon->id,
                     'order_reference' => $orderReference,
                     'phone_normalized' => $phoneNormalized,
                     'account_id' => $account?->id,
                     'state' => 'reserved',
-                    'snapshot' => $this->couponSnapshot($coupon, $applied ?? $snapshot, $audience, $at),
+                    'snapshot' => $this->couponSnapshot($coupon, $applied, $audience, $at),
                     'reserved_at' => $at,
                 ]);
 
@@ -606,7 +614,7 @@ class CouponService
             foreach ($groups as $productId => $group) {
                 if ($group->contains(fn ($line) => $line['coupon_eligible'])
                     && $coupon->matchesMerchandiseLine($group->first()['product'])) {
-                    $eligibleSubtotal += $group->sum('line_subtotal_agorot');
+                    $eligibleSubtotal += $group->where('coupon_eligible', true)->sum('line_subtotal_agorot');
                 }
             }
 
@@ -650,9 +658,13 @@ class CouponService
                     continue;
                 }
 
+                $subtotal = $group->where('coupon_eligible', true)->sum('line_subtotal_agorot');
+                if ($subtotal <= 0) {
+                    continue;
+                }
                 $eligibleGroups->push([
                     'product_id' => (int) $productId,
-                    'subtotal' => $group->sum('line_subtotal_agorot'),
+                    'subtotal' => $subtotal,
                 ]);
             }
 
@@ -662,11 +674,12 @@ class CouponService
                 $discount = $isLast
                     ? $remaining
                     : intdiv(
-                        $fixedCandidate['discount'] * $eligibleGroup['subtotal'] + intdiv($eligibleSubtotal, 2),
+                        $remaining * $eligibleGroup['subtotal'],
                         $eligibleSubtotal,
                     );
                 $discount = min($remaining, $eligibleGroup['subtotal'], max(0, $discount));
                 $remaining -= $discount;
+                $eligibleSubtotal -= $eligibleGroup['subtotal'];
                 if ($discount > 0) {
                     $allocation[] = [
                         'product_id' => $eligibleGroup['product_id'],
@@ -679,6 +692,7 @@ class CouponService
             $applied->push([
                 'code' => $fixedCandidate['code'],
                 'coupon_id' => $fixedCandidate['coupon']->id,
+                'coupon_version' => $fixedCandidate['coupon']->version,
                 'type' => 'merchandise',
                 'discount_agorot' => $discountTotal,
                 'allocation' => $allocation,
@@ -689,6 +703,7 @@ class CouponService
                 $applied->push([
                     'code' => $choice['code'],
                     'coupon_id' => $choice['coupon']->id,
+                    'coupon_version' => $choice['coupon']->version,
                     'type' => 'merchandise',
                     'discount_agorot' => $choice['discount'],
                     'allocation' => [['product_id' => (int) $productId, 'discount_agorot' => $choice['discount']]],
@@ -783,6 +798,7 @@ class CouponService
             $applied->push([
                 'code' => $best['code'],
                 'coupon_id' => $best['coupon']->id,
+                'coupon_version' => $best['coupon']->version,
                 'type' => 'delivery',
                 'discount_agorot' => $best['discount'],
                 'allocation' => [['delivery_fee_agorot' => $best['discount']]],
@@ -809,6 +825,111 @@ class CouponService
         ];
     }
 
+    /**
+     * Reprice active reservations within the caller's locked order transaction.
+     * Historical scoped reservations without recorded scope IDs cannot be
+     * expanded to products that were not known to be eligible.
+     */
+    public function recalculateReserved(Order $order, User $actor, string $phone, int $fee, string $region): array
+    {
+        $items = $order->items()->with(['product' => fn ($query) => $query->withTrashed()->with('categories')])->orderBy('id')->get();
+        $subtotal = $items->sum('line_subtotal_agorot');
+        $reservations = CouponReservation::where('order_reference', $order->order_number)
+            ->whereIn('state', ['reserved', 'consumed'])->orderBy('coupon_id')->get();
+        $coupons = Coupon::whereIn('id', $reservations->pluck('coupon_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $eligible = collect();
+        $audience = $order->customer_audience;
+        foreach ($reservations as $reservation) {
+            $terms = $reservation->snapshot;
+            $limit = array_key_exists('per_phone_limit', $terms) ? $terms['per_phone_limit'] : $coupons->get($reservation->coupon_id)?->per_phone_limit;
+            if ($reservation->phone_normalized !== $phone && $limit !== null) {
+                $occupied = CouponReservation::where('coupon_id', $reservation->coupon_id)
+                    ->where('phone_normalized', $phone)->whereIn('state', ['reserved', 'consumed'])
+                    ->whereKeyNot($reservation->id)->lockForUpdate()->pluck('id')->count();
+                if ($occupied >= $limit) {
+                    continue;
+                }
+            }
+            if ($subtotal < ($terms['minimum_merchandise_agorot'] ?? 0)) {
+                continue;
+            }
+            $coupon = new Coupon;
+            $coupon->forceFill([
+                'id' => $reservation->coupon_id, 'status' => 'active', 'audience' => $audience,
+                'code' => $terms['code'], 'type' => $terms['type'], 'scope_type' => $terms['scope_type'],
+                'scope_regions' => $terms['scope_regions'] ?? [], 'scope_product_types' => $terms['scope_product_types'] ?? [],
+                "{$audience}_method" => $terms['method'], "{$audience}_value" => $terms['value'],
+            ]);
+            $knownProducts = collect($terms['original_allocation'] ?? $terms['allocation'] ?? [])->pluck('product_id')
+                ->merge($items->where('coupon_id', $reservation->coupon_id)->pluck('product_id'))->filter()->unique();
+            if (in_array($coupon->scope_type, ['products', 'categories'], true)
+                && ! array_key_exists('scope_product_ids', $terms)) {
+                $coupon->scope_type = 'products';
+            }
+            $coupon->setRelation('products', collect($terms['scope_product_ids'] ?? $knownProducts)->map(fn ($id) => (object) ['id' => $id]));
+            $coupon->setRelation('categories', collect($terms['scope_category_ids'] ?? [])->map(fn ($id) => (object) ['id' => $id]));
+            $eligible->push($coupon);
+        }
+
+        $lines = $items->filter(fn ($item) => $item->product !== null)->map(fn ($item) => [
+            'variant_id' => $item->variant_id, 'product_id' => $item->product_id, 'product' => $item->product,
+            'line_subtotal_agorot' => $item->line_subtotal_agorot, 'quantity' => $item->quantity, 'coupon_eligible' => ! $item->is_manual_price,
+        ])->all();
+        $merchandise = $this->allocateMerchandise($eligible, $lines, $audience, now());
+        $delivery = $this->allocateDelivery($eligible, $fee, $region, $audience, now());
+        $applied = $merchandise['applied']->concat($delivery['applied']);
+        $noBenefit = $merchandise['no_benefit']->concat($delivery['no_benefit'])->pluck('code');
+        foreach ($reservations as $reservation) {
+            $matches = $applied->where('coupon_id', $reservation->coupon_id);
+            if ($matches->isEmpty() && (! $eligible->contains('id', $reservation->coupon_id)
+                || $noBenefit->contains($reservation->snapshot['code']))) {
+                if ($reservation->state === 'consumed') {
+                    $reservation = $this->returnToReserved($reservation, $actor);
+                }
+                $this->release($reservation, 'Order edit invalidated coupon eligibility', $actor);
+
+                continue;
+            }
+            $reservation->update([
+                'phone_normalized' => $phone,
+                'snapshot' => [...$reservation->snapshot,
+                    'original_allocation' => $reservation->snapshot['original_allocation'] ?? $reservation->snapshot['allocation'] ?? [],
+                    'allocation' => $matches->flatMap(fn ($entry) => $entry['allocation'])->values()->all(),
+                    'total_discount_agorot' => $matches->sum('discount_agorot'),
+                ],
+            ]);
+        }
+        $this->applyOrderAllocations($order, $applied->all());
+
+        return [$merchandise['discount_agorot'], $delivery['discount_agorot']];
+    }
+
+    public function applyOrderAllocations(Order $order, array $applied): void
+    {
+        $allocations = collect($applied)->where('type', 'merchandise')->flatMap(
+            fn ($entry) => array_map(fn ($allocation) => [...$allocation, 'coupon_id' => $entry['coupon_id'], 'code' => $entry['code']], $entry['allocation'])
+        )->keyBy('product_id');
+        foreach ($order->items()->orderBy('id')->get()->groupBy('product_id') as $productId => $items) {
+            $allocation = $allocations->get($productId);
+            $remaining = (int) ($allocation['discount_agorot'] ?? 0);
+            $subtotal = $items->where('is_manual_price', false)->sum('line_subtotal_agorot');
+            foreach ($items as $item) {
+                $discount = 0;
+                if (! $item->is_manual_price && $subtotal > 0) {
+                    $discount = intdiv($remaining * $item->line_subtotal_agorot, $subtotal);
+                    $subtotal -= $item->line_subtotal_agorot;
+                    $remaining -= $discount;
+                }
+                $item->update([
+                    'coupon_id' => $discount > 0 ? $allocation['coupon_id'] : null,
+                    'coupon_snapshot' => $discount > 0 ? ['code' => $allocation['code'], 'coupon_id' => $allocation['coupon_id']] : null,
+                    'coupon_discount_agorot' => $discount,
+                    'final_line_total_agorot' => $item->line_subtotal_agorot - $discount,
+                ]);
+            }
+        }
+    }
+
     private function couponSnapshot(Coupon $coupon, array $snapshot, string $audience, CarbonInterface $at): array
     {
         $couponSnapshot = [
@@ -821,6 +942,9 @@ class CouponService
             'scope_type' => $coupon->scope_type,
             'scope_product_types' => $coupon->scope_product_types,
             'scope_regions' => $coupon->scope_regions,
+            'scope_product_ids' => $coupon->scope_type === 'products' ? $coupon->products()->pluck('products.id')->all() : [],
+            'scope_category_ids' => $coupon->scope_type === 'categories' ? $coupon->categories()->pluck('categories.id')->all() : [],
+            'per_phone_limit' => $coupon->per_phone_limit,
             'minimum_merchandise_agorot' => $coupon->minimum_merchandise_agorot,
             'starts_at' => $coupon->starts_at?->toIso8601String(),
             'ends_at' => $coupon->ends_at?->toIso8601String(),

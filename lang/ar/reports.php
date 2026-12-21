@@ -2,6 +2,17 @@
 
 return [
     'dashboard' => 'لوحة التحكم',
+    'periods' => ['today' => 'اليوم', 'yesterday' => 'أمس', 'this_week' => 'هذا الأسبوع', 'this_month' => 'هذا الشهر', 'this_year' => 'هذا العام', 'custom' => 'فترة محددة'],
+    'storefront_controls' => 'إدارة واجهة المتجر',
+    'storefront_controls_hint' => 'روابط مباشرة لأقسام العرض؛ تظهر حسب صلاحيات حسابك.',
+    'preview_storefront' => 'معاينة المتجر',
+    'preview_storefront_hint' => 'شاهد الصفحة كما تظهر للزبائن',
+    'picks_hint' => 'ترتيب مختارات بلاك أند وايت',
+    'offers_hint' => 'تحديد العروض الظاهرة وأسعارها',
+    'price_hint' => 'إدارة أقسام التسوق حسب السعر',
+    'products_hint' => 'المنتجات وتصنيف عطور الرجال والنساء والجنسين',
+    'submitted_value' => 'قيمة الطلبات المستلمة',
+    'submitted_value_hint' => 'قيمة الطلبات المقدمة، وليست دفعات محصلة',
     'reports' => 'التقارير',
     'backups' => 'النسخ الاحتياطي',
     'create_backup' => 'إنشاء نسخة احتياطية الآن',

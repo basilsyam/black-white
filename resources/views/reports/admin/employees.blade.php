@@ -1,7 +1,7 @@
 <x-admin-layout>
-    <h2>Employee Activity Report</h2>
+    <h2>{{ __('ui.common.employee_activity') }}</h2>
     <table>
-        <thead><tr><th>Employee</th><th>Manual</th><th>Confirmed</th><th>Contacts</th><th>Modified</th><th>Canceled</th><th>Payments</th></tr></thead>
+        <thead><tr><th>{{ __('ui.common.employee') }}</th><th>{{ __('ui.common.manual') }}</th><th>{{ __('ui.common.confirmed') }}</th><th>{{ __('ui.common.contacts') }}</th><th>{{ __('ui.common.modified') }}</th><th>{{ __('ui.common.canceled') }}</th><th>{{ __('ui.common.payments') }}</th></tr></thead>
         <tbody>
             @foreach ($rows as $r)
                 <tr>

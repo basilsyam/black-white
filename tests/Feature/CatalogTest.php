@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\CatalogService;
 use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CatalogTest extends TestCase
@@ -99,6 +100,50 @@ class CatalogTest extends TestCase
         $this->actingAs($catalogManager)->get('/admin/products')->assertOk();
         $this->actingAs($catalogManager)->get('/admin/brands')->assertOk();
         $this->actingAs($catalogManager)->get('/admin/categories')->assertOk();
+    }
+
+    public function test_home_featured_perfumes_respect_publication_and_audience(): void
+    {
+        $catalog = app(CatalogService::class);
+        $catalog->createProduct($this->productPayload([
+            'name_en' => 'Men published perfume',
+            'publication_status' => 'published',
+            'perfume_gender' => 'men',
+        ]));
+        $catalog->createProduct($this->productPayload([
+            'name_en' => 'Hidden draft perfume',
+            'publication_status' => 'draft',
+            'perfume_gender' => 'men',
+        ]));
+        $catalog->createProduct($this->productPayload([
+            'name_en' => 'Unclassified perfume',
+            'publication_status' => 'published',
+            'perfume_gender' => null,
+        ]));
+
+        $this->get('/?lang=en')->assertOk()
+            ->assertSee('Men published perfume')
+            ->assertDontSee('Hidden draft perfume')
+            ->assertDontSee('Unclassified perfume')
+            ->assertSee('199.90')
+            ->assertDontSee('140.50');
+    }
+
+    public function test_featured_sections_use_matching_published_product_types(): void
+    {
+        $catalog = app(CatalogService::class);
+        foreach (['perfume' => 'Featured Perfume Test', 'bakhoor' => 'Featured Bakhoor Test', 'gift_box' => 'Featured Gift Test'] as $type => $name) {
+            $catalog->createProduct($this->productPayload([
+                'name_en' => $name,
+                'product_type' => $type,
+                'perfume_gender' => $type === 'perfume' ? 'men' : null,
+                'publication_status' => 'published',
+                'is_featured_home' => true,
+            ]));
+        }
+        $this->get('/?lang=en')->assertOk()
+            ->assertSeeInOrder(['Perfumes', 'Featured Perfume Test', 'Selected gift boxes', 'Featured Gift Test', 'Selected bakhoor', 'Featured Bakhoor Test'])
+            ->assertDontSee('140.50');
     }
 
     public function test_brand_and_category_crud_archive_and_restore(): void
@@ -270,6 +315,20 @@ class CatalogTest extends TestCase
             'new_arrival_until' => now()->subMinute(),
         ]));
         $this->assertFalse($expiredNew->isNewArrivalActive());
+    }
+
+    public function test_availability_state_uses_loaded_active_variants_without_a_query(): void
+    {
+        $owner = $this->makeOwner();
+        $product = app(CatalogService::class)->createProduct($this->productPayload());
+        app(InventoryService::class)->adjust($owner, $product->variants->first(), 'addition', 3, 'Initial stock');
+
+        $product->load('activeVariants');
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $this->assertSame('available', $product->availabilityState());
+        $this->assertCount(0, DB::getQueryLog());
     }
 
     public function test_stale_product_update_returns_409_conflict(): void

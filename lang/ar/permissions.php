@@ -27,6 +27,7 @@ return [
             'reverse_status' => 'عكس الحالة',
             'override_price' => 'تجاوز السعر مع ذكر السبب',
             'manage_tracking_labels' => 'إدارة مسميات التتبع',
+            'export_shipping' => 'تصدير كشف الشحن (Excel)',
         ],
         'payments' => [
             'view' => 'عرض المدفوعات',
@@ -65,6 +66,8 @@ return [
             'manage_search_suggestions' => 'إدارة اقتراحات البحث',
             'manage_links' => 'إدارة روابط المتجر',
             'manage_pending_reminders' => 'إدارة تذكيرات الطلبات المعلقة',
+            'manage_home_picks' => 'إدارة مختارات Black & White',
+            'manage_price_filters' => 'إدارة شرائح التسوق حسب السعر',
         ],
         'merchants' => [
             'view' => 'عرض التجار',

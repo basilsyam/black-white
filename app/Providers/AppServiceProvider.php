@@ -14,6 +14,7 @@ use App\Services\WhatsApp\UnconfiguredWhatsAppProvider;
 use App\Support\Permissions;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::defaultView('vendor.pagination.site');
+        Paginator::defaultSimpleView('vendor.pagination.simple-site');
         Gate::policy(User::class, AccountPolicy::class);
         foreach (Permissions::keys() as $key) {
             Gate::define($key, fn ($user) => Permissions::allows($user, $key));

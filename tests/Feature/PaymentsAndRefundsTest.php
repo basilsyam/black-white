@@ -368,7 +368,7 @@ class PaymentsAndRefundsTest extends TestCase
         ])->assertRedirect();
 
         // Increase delivery fee by changing region to inside_israel (70.00 vs 20.00 -> total 250.00)
-        $this->actingAs($owner)->patch("/admin/orders/{$order->id}/customer", [
+        $this->actingAs($owner)->confirmOrderPatch("/admin/orders/{$order->id}/customer", [
             'version' => $order->fresh()->version,
             'customer_name' => $order->customer_name,
             'country_calling_code' => '+970',
@@ -377,7 +377,7 @@ class PaymentsAndRefundsTest extends TestCase
             'governorate' => 'Haifa',
             'street' => 'St 1',
             'building_identifier' => 'B1',
-        ])->assertRedirect();
+        ])->assertOk();
 
         $order->refresh();
         $this->assertSame('partial', $order->payment_status);

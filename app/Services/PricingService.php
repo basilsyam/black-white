@@ -43,11 +43,7 @@ class PricingService
             $method = $offer->{"{$audience}_method"};
             $value = (int) $offer->{"{$audience}_value"};
 
-            $candidate = match ($method) {
-                'percentage' => Money::applyPercentageDiscount($baseAgorot, $value),
-                'fixed_price' => $value <= $baseAgorot ? max(0, $value) : $baseAgorot,
-                default => $baseAgorot,
-            };
+            $candidate = $this->promotionalPrice($baseAgorot, $method, $value);
 
             if ($candidate < $baseAgorot) {
                 $finalAgorot = $candidate;
@@ -86,6 +82,8 @@ class PricingService
             'offer_name' => $offerName,
             'collection_type' => $collectionType,
             'offer_version' => $offerVersion,
+            'offer_ends_at' => $appliedOfferId ? $offer->{"{$audience}_ends_at"}?->toIso8601String() : null,
+            'offer_placement' => $appliedOfferId ? $offer->placement : null,
             'currency' => 'ILS',
             'revision' => $revision,
         ];
@@ -161,6 +159,15 @@ class PricingService
             ->map(fn (ProductVariant $v) => $this->priceVariant($v, $audience))
             ->sortBy('final_price_agorot')
             ->first();
+    }
+
+    public function promotionalPrice(int $baseAgorot, ?string $method, int $value): int
+    {
+        return match ($method) {
+            'percentage' => Money::applyPercentageDiscount($baseAgorot, $value),
+            'fixed_price' => $value <= $baseAgorot ? max(0, $value) : $baseAgorot,
+            default => $baseAgorot,
+        };
     }
 
     private function findActiveAllocation(ProductVariant $variant, string $audience): ?OfferVariantAllocation

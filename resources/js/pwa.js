@@ -1,21 +1,21 @@
-const install = document.querySelector('[data-install-pwa]');
+const installButtons = [...document.querySelectorAll('[data-install-pwa]')];
 const indicator = document.querySelector('[data-offline]');
 let prompt;
 
 window.addEventListener('beforeinstallprompt', event => {
-    if (!install) return;
+    if (!installButtons.length) return;
     event.preventDefault();
     prompt = event;
-    install.hidden = false;
+    installButtons.forEach(button => { button.hidden = false; });
 });
-install?.addEventListener('click', async () => {
+installButtons.forEach(button => button.addEventListener('click', async () => {
     if (!prompt) return;
     const current = prompt;
     prompt = null;
-    install.hidden = true;
+    installButtons.forEach(item => { item.hidden = true; });
     await current.prompt();
-});
-window.addEventListener('appinstalled', () => { if (install) install.hidden = true; });
+}));
+window.addEventListener('appinstalled', () => { installButtons.forEach(button => { button.hidden = true; }); });
 
 function updateConnection() {
     if (indicator) indicator.hidden = navigator.onLine;

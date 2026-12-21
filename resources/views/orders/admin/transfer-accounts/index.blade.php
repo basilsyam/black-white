@@ -5,11 +5,11 @@
     <table>
         <thead>
             <tr>
-                <th>Internal Name</th>
-                <th>Bank</th>
-                <th>Holder</th>
-                <th>Account #</th>
-                <th>Active</th>
+                <th>{{ __('ui.common.internal_name') }}</th>
+                <th>{{ __('ui.common.bank') }}</th>
+                <th>{{ __('ui.common.holder') }}</th>
+                <th>{{ __('ui.common.account_number') }}</th>
+                <th>{{ __('ui.common.active') }}</th>
                 <th></th>
             </tr>
         </thead>

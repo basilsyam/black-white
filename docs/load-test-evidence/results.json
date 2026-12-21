@@ -1,0 +1,548 @@
+{
+  "outcomes": [
+    {
+      "kind": "browse",
+      "users": 1,
+      "seconds": 11.55,
+      "requestsPerSec": 1,
+      "all": {
+        "n": 11,
+        "status": {
+          "200": 10,
+          "transport_error": 1
+        },
+        "p50": 374.85,
+        "p95": 4628.36,
+        "p99": 4628.36,
+        "appP95": 1455.74,
+        "sqlP95": 158.26,
+        "queriesP50": 28
+      },
+      "by": {
+        "catalog": {
+          "n": 6,
+          "status": {
+            "200": 6
+          },
+          "p50": 273.64,
+          "p95": 4628.36,
+          "p99": 4628.36,
+          "appP95": 1455.74,
+          "sqlP95": 158.26,
+          "queriesP50": 28
+        },
+        "product": {
+          "n": 3,
+          "status": {
+            "200": 3
+          },
+          "p50": 468.31,
+          "p95": 1561,
+          "p99": 1561,
+          "appP95": 1362.83,
+          "sqlP95": 80.21,
+          "queriesP50": 12
+        },
+        "search": {
+          "n": 1,
+          "status": {
+            "200": 1
+          },
+          "p50": 305.34,
+          "p95": 305.34,
+          "p99": 305.34,
+          "appP95": 128.68,
+          "sqlP95": 60.75,
+          "queriesP50": 24
+        },
+        "home": {
+          "n": 1,
+          "status": {
+            "transport_error": 1
+          },
+          "p50": 42.09,
+          "p95": 42.09,
+          "p99": 42.09,
+          "appP95": null,
+          "sqlP95": null,
+          "queriesP50": null
+        }
+      }
+    },
+    {
+      "kind": "checkout",
+      "users": 1,
+      "seconds": 1.631,
+      "requestsPerSec": 4.3,
+      "all": {
+        "n": 7,
+        "status": {
+          "200": 4,
+          "201": 3
+        },
+        "p50": 284.27,
+        "p95": 739.44,
+        "p99": 739.44,
+        "appP95": 528.14,
+        "sqlP95": 129.43,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 1,
+          "status": {
+            "200": 1
+          },
+          "p50": 739.44,
+          "p95": 739.44,
+          "p99": 739.44,
+          "appP95": 528.14,
+          "sqlP95": 12.95,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 3,
+          "status": {
+            "200": 3
+          },
+          "p50": 149.3,
+          "p95": 284.27,
+          "p99": 284.27,
+          "appP95": 171.26,
+          "sqlP95": 27.79,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 3,
+          "status": {
+            "201": 3
+          },
+          "p50": 396.86,
+          "p95": 432.25,
+          "p99": 432.25,
+          "appP95": 275.34,
+          "sqlP95": 129.43,
+          "queriesP50": 37
+        }
+      },
+      "setupMs": 740,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 4,
+      "seconds": 1.582,
+      "requestsPerSec": 17.7,
+      "all": {
+        "n": 28,
+        "status": {
+          "200": 16,
+          "201": 12
+        },
+        "p50": 225.57,
+        "p95": 364.92,
+        "p99": 409.05,
+        "appP95": 212.14,
+        "sqlP95": 144.61,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 4,
+          "status": {
+            "200": 4
+          },
+          "p50": 361.63,
+          "p95": 364.92,
+          "p99": 364.92,
+          "appP95": 72.78,
+          "sqlP95": 30.89,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 12,
+          "status": {
+            "200": 12
+          },
+          "p50": 189.78,
+          "p95": 250.49,
+          "p99": 250.49,
+          "appP95": 77.78,
+          "sqlP95": 49.66,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 12,
+          "status": {
+            "201": 12
+          },
+          "p50": 234.86,
+          "p95": 409.05,
+          "p99": 409.05,
+          "appP95": 285.53,
+          "sqlP95": 165.68,
+          "queriesP50": 37
+        }
+      },
+      "setupMs": 367,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 8,
+      "seconds": 2.535,
+      "requestsPerSec": 22.1,
+      "all": {
+        "n": 56,
+        "status": {
+          "200": 32,
+          "201": 24
+        },
+        "p50": 350.31,
+        "p95": 499.97,
+        "p99": 589.7,
+        "appP95": 283.33,
+        "sqlP95": 230.35,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 8,
+          "status": {
+            "200": 8
+          },
+          "p50": 264.73,
+          "p95": 293.07,
+          "p99": 293.07,
+          "appP95": 56.79,
+          "sqlP95": 37.78,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 24,
+          "status": {
+            "200": 24
+          },
+          "p50": 306.01,
+          "p95": 388.96,
+          "p99": 415.51,
+          "appP95": 110.32,
+          "sqlP95": 78.98,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 24,
+          "status": {
+            "201": 24
+          },
+          "p50": 402.36,
+          "p95": 526.37,
+          "p99": 589.7,
+          "appP95": 340.77,
+          "sqlP95": 274.99,
+          "queriesP50": 37
+        }
+      },
+      "setupMs": 297,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 16,
+      "seconds": 2.122,
+      "requestsPerSec": 52.8,
+      "all": {
+        "n": 112,
+        "status": {
+          "200": 64,
+          "201": 48
+        },
+        "p50": 333.15,
+        "p95": 568.63,
+        "p99": 611.41,
+        "appP95": 206.92,
+        "sqlP95": 158.64,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 16,
+          "status": {
+            "200": 16
+          },
+          "p50": 490.08,
+          "p95": 612.44,
+          "p99": 612.44,
+          "appP95": 114.8,
+          "sqlP95": 68.32,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 48,
+          "status": {
+            "200": 48
+          },
+          "p50": 251.68,
+          "p95": 357.99,
+          "p99": 377.94,
+          "appP95": 54.48,
+          "sqlP95": 36.22,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 48,
+          "status": {
+            "201": 48
+          },
+          "p50": 345.22,
+          "p95": 440.4,
+          "p99": 455.79,
+          "appP95": 213.13,
+          "sqlP95": 170.77,
+          "queriesP50": 37
+        }
+      },
+      "setupMs": 621,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 32,
+      "seconds": 3.413,
+      "requestsPerSec": 65.6,
+      "all": {
+        "n": 224,
+        "status": {
+          "200": 128,
+          "201": 96
+        },
+        "p50": 456.64,
+        "p95": 638.26,
+        "p99": 708.65,
+        "appP95": 260.47,
+        "sqlP95": 214.52,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 32,
+          "status": {
+            "200": 32
+          },
+          "p50": 418.81,
+          "p95": 479.32,
+          "p99": 479.53,
+          "appP95": 37.28,
+          "sqlP95": 19.05,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 96,
+          "status": {
+            "200": 96
+          },
+          "p50": 425.2,
+          "p95": 660.8,
+          "p99": 700.63,
+          "appP95": 192.4,
+          "sqlP95": 115.95,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 96,
+          "status": {
+            "201": 96
+          },
+          "p50": 543.22,
+          "p95": 664.77,
+          "p99": 789.76,
+          "appP95": 279.54,
+          "sqlP95": 237.8,
+          "queriesP50": 37
+        }
+      },
+      "setupMs": 482,
+      "rounds": 3
+    },
+    {
+      "kind": "checkout",
+      "users": 64,
+      "seconds": 7.163,
+      "requestsPerSec": 62.5,
+      "all": {
+        "n": 448,
+        "status": {
+          "200": 256,
+          "201": 192
+        },
+        "p50": 937.51,
+        "p95": 1475.05,
+        "p99": 1747.82,
+        "appP95": 518.58,
+        "sqlP95": 454.49,
+        "queriesP50": 17
+      },
+      "by": {
+        "checkout_page": {
+          "n": 64,
+          "status": {
+            "200": 64
+          },
+          "p50": 725.79,
+          "p95": 859.35,
+          "p99": 865.56,
+          "appP95": 55.9,
+          "sqlP95": 31.22,
+          "queriesP50": 4
+        },
+        "quote": {
+          "n": 192,
+          "status": {
+            "200": 192
+          },
+          "p50": 854.58,
+          "p95": 1090.66,
+          "p99": 1136.36,
+          "appP95": 314.61,
+          "sqlP95": 221.01,
+          "queriesP50": 15
+        },
+        "submit": {
+          "n": 192,
+          "status": {
+            "201": 192
+          },
+          "p50": 1129.6,
+          "p95": 1571.08,
+          "p99": 1784.02,
+          "appP95": 657.64,
+          "sqlP95": 592,
+          "queriesP50": 37
+        }
+      },
+      "setupMs": 868,
+      "rounds": 3
+    }
+  ],
+  "issue": [
+    {
+      "name": "home",
+      "status": null,
+      "error": "TypeError: fetch failed"
+    }
+  ],
+  "before": [
+    {
+      "Variable_name": "Created_tmp_disk_tables",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Handler_read_rnd_next",
+      "Value": "7646"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_read_requests",
+      "Value": "243417"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_reads",
+      "Value": "177"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_time",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_waits",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Max_used_connections",
+      "Value": "1"
+    },
+    {
+      "Variable_name": "Questions",
+      "Value": "4891"
+    },
+    {
+      "Variable_name": "Threads_running",
+      "Value": "6"
+    }
+  ],
+  "afterBrowse": [
+    {
+      "Variable_name": "Created_tmp_disk_tables",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Handler_read_rnd_next",
+      "Value": "33705"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_read_requests",
+      "Value": "257076"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_reads",
+      "Value": "177"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_time",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_waits",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Max_used_connections",
+      "Value": "1"
+    },
+    {
+      "Variable_name": "Questions",
+      "Value": "5157"
+    },
+    {
+      "Variable_name": "Threads_running",
+      "Value": "6"
+    }
+  ],
+  "after": [
+    {
+      "Variable_name": "Created_tmp_disk_tables",
+      "Value": "0"
+    },
+    {
+      "Variable_name": "Handler_read_rnd_next",
+      "Value": "35715"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_read_requests",
+      "Value": "412888"
+    },
+    {
+      "Variable_name": "Innodb_buffer_pool_reads",
+      "Value": "177"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_time",
+      "Value": "52116"
+    },
+    {
+      "Variable_name": "Innodb_row_lock_waits",
+      "Value": "383"
+    },
+    {
+      "Variable_name": "Max_used_connections",
+      "Value": "54"
+    },
+    {
+      "Variable_name": "Questions",
+      "Value": "30590"
+    },
+    {
+      "Variable_name": "Threads_running",
+      "Value": "6"
+    }
+  ]
+}

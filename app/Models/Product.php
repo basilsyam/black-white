@@ -17,6 +17,8 @@ class Product extends Model
 
     public const TYPES = ['perfume', 'bakhoor', 'gift_box'];
 
+    public const PERFUME_GENDERS = ['men', 'women', 'unisex'];
+
     public const PUBLICATION_STATUSES = ['draft', 'published', 'scheduled'];
 
     public const STOCK_DISPLAY_MODES = ['actual', 'custom', 'available_label', 'limited', 'hidden'];
@@ -48,6 +50,7 @@ class Product extends Model
     protected $fillable = [
         'internal_code',
         'product_type',
+        'perfume_gender',
         'brand_id',
         'name_ar',
         'name_en',
@@ -74,6 +77,7 @@ class Product extends Model
         'is_new_arrival',
         'new_arrival_until',
         'is_best_seller',
+        'is_featured_home',
         'stock_display_mode',
         'stock_display_quantity',
         'version',
@@ -91,6 +95,7 @@ class Product extends Model
             'is_new_arrival' => 'boolean',
             'new_arrival_until' => 'datetime',
             'is_best_seller' => 'boolean',
+            'is_featured_home' => 'boolean',
             'stock_display_quantity' => 'integer',
             'version' => 'integer',
         ];
@@ -174,7 +179,14 @@ class Product extends Model
             return 'coming_soon';
         }
 
-        $variants = $this->relationLoaded('variants') ? $this->variants : $this->variants()->get();
+        if ($this->relationLoaded('activeVariants')) {
+            $variants = $this->activeVariants;
+        } elseif ($this->relationLoaded('variants')) {
+            $variants = $this->variants;
+        } else {
+            $variants = $this->activeVariants()->get();
+        }
+
         $hasStock = $variants->contains(fn (ProductVariant $v) => $v->is_active && $v->stock_quantity > 0);
 
         return $hasStock ? 'available' : 'sold_out';

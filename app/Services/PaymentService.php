@@ -77,6 +77,15 @@ class PaymentService
 
                 /** @var Order $lockedOrder */
                 $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+                if ($idempotencyKey !== null) {
+                    $existing = OrderPayment::where('order_id', $lockedOrder->id)
+                        ->where('idempotency_key', $idempotencyKey)
+                        ->lockForUpdate()
+                        ->first();
+                    if ($existing !== null) {
+                        return $existing;
+                    }
+                }
                 if (($lockedOrder->financial_version ?? 1) !== $expectedFinancialVersion) {
                     throw new ConflictHttpException(__('financial.stale_financial_state'));
                 }
@@ -145,7 +154,7 @@ class PaymentService
                 });
 
                 return $payment;
-            });
+            }, 5);
         } catch (QueryException $e) {
             if ($idempotencyKey !== null && str_contains((string) $e->getCode(), '23000')) {
                 return OrderPayment::where('order_id', $order->id)->where('idempotency_key', $idempotencyKey)->firstOrFail();

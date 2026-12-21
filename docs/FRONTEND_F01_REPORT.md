@@ -1,0 +1,18 @@
+# Frontend F01 implementation and verification
+
+All 20 supplied reference boards and the written contract were reviewed. The shared public Blade layout contains the fixed two-row desktop and compact mobile header, original logo, full-screen hero, light/dark theme, search, navigation, account, cart, wishlist, language and country panels. The existing banner slider remains below the hero. Panels use existing named routes, server-defined permissions and localized text across Arabic, English and Hebrew. No commercial backend logic or migration was changed.
+
+The hero selects one responsive URL before setting its video source and respects reduced motion, data saver, visibility and user pause. FFmpeg 4.1 produced muted H.264 fast-start derivatives from the owner footage, preserving originals, aspect ratio and duration.
+
+| Asset | Original | Optimized | WebP poster |
+| --- | ---: | ---: | ---: |
+| Desktop (15.04 s, 1920×1080 → 1280×720) | 19,428,119 B | 2,527,760 B | 14,516 B |
+| Mobile (15 s, 1080×1920 → 720×1280) | 15,065,423 B | 2,220,954 B | 19,352 B |
+
+Fonts are self-hosted WOFF2 subsets from official Google Fonts distributions: IBM Plex Sans Arabic v15, Manrope v23, Noto Sans Hebrew v50. Exact license notices are in resources/fonts/*-OFL.txt, with source families at https://github.com/google/fonts/tree/main/ofl/ibmplexsansarabic, https://github.com/google/fonts/tree/main/ofl/manrope and https://github.com/google/fonts/tree/main/ofl/notosanshebrew. No remote runtime fonts. The cart quote requires a selected delivery region. When absent, the preview displays current server product prices and directs the customer to the cart for the subtotal. The cart preserves quantity controls and removal even after quote failure. Wishlist checks current purchasability. Account and merchant status rely on the existing server-side authorization.
+
+Baseline: 74 PHPUnit tests / 728 assertions, Pint and PWA test passed, Vite JS 27.87 kB gzip and CSS 11.53 kB gzip. First post-change run passed 73 with one localization audit regex failure on new Blade syntax. The flagged expressions were rewritten and Pint formatting fixed. Final `php artisan test`: 74 passed, 730 assertions (69.22 s), including the localization audit, current SEO and commercial tests. Final `php vendor/bin/pint --test`: passed. `node --test tests/pwa-cache.test.cjs`: 1 passed. Final `npm run build`: Vite 7.3.8 succeeded, 30.38 kB gzip main JS, 14.86 kB gzip CSS, 0.11 kB gzip pre-paint script. Both bundle budgets are within the requested limits.
+
+Browser verification attempted on an isolated synthetic SQLite database in ignored .f01-testing. Chrome DevTools failed with Windows socket access error 0x271D; direct screenshot attempt timed out on the loopback PHP request after 15 seconds. No screenshots, browser interaction matrix, Lighthouse/Web Vitals, physical device, video waterfall/range requests or before/after mixed-load measurement are certified. Existing LOAD_TEST_REPORT.md limits still apply. Real interactive browser verification of populated carts and account roles remains open.
+
+Changed files: resources/views/components/layout.blade.php and f01-* components, resources/views/home.blade.php, resources/css/{app,f01,f01-fonts}.css, resources/js/{app,f01-header,f01-hero,theme-init,pwa}.js, resources/fonts/ WOFF2 and OFL notices, resources/images/bw-logo.webp, public/media/hero/ original and derived videos/posters, public/sw.js, vite.config.js, lang/{ar,en,he}/f01.php, .gitignore and the F01/implementation handover docs. Reference boards and temporary tooling remain in ignored .f01-handoff and .f01-testing, respectively.
