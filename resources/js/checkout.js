@@ -188,6 +188,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
         }
         isSubmitting = true;
         submit.disabled = true;
+        submit.classList.add('is-pending');
         submit.setAttribute('aria-busy', 'true');
         error.textContent = '';
         let submittedLines = [];
@@ -215,6 +216,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 if (policyAck) { policyAck.checked = false; policyAck.focus(); }
                 error.textContent = payload.message;
                 isSubmitting = false;
+                submit.classList.remove('is-pending');
                 submit.removeAttribute('aria-busy');
                 submit.disabled = !navigator.onLine;
                 return;
@@ -231,13 +233,15 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 requireReconfirmation();
                 error.textContent = payload.message;
                 isSubmitting = false;
+                submit.classList.remove('is-pending');
                 submit.removeAttribute('aria-busy');
                 submit.disabled = !navigator.onLine;
                 return;
             }
             if (!response.ok) {
-                error.textContent = payload.errors?.lines?.[0] || payload.errors?.phone?.[0] || payload.message || section.dataset.errorText;
+                error.textContent = payload.errors?.lines?.[0] || payload.errors?.wholesale_minimum?.[0] || payload.errors?.phone?.[0] || payload.message || section.dataset.errorText;
                 isSubmitting = false;
+                submit.classList.remove('is-pending');
                 submit.removeAttribute('aria-busy');
                 submit.disabled = !navigator.onLine;
                 return;
@@ -255,8 +259,9 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
             localStorage.removeItem(ATTEMPT_KEY);
             window.location.href = payload.success_url;
         } catch {
-            error.textContent = section.dataset.networkErrorText;
+            error.textContent = section.dataset.uncertainText || section.dataset.networkErrorText;
             isSubmitting = false;
+            submit.classList.remove('is-pending');
             submit.removeAttribute('aria-busy');
             submit.disabled = !navigator.onLine;
         }

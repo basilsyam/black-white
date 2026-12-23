@@ -418,6 +418,9 @@ class CatalogService
         }
 
         [$effectiveSql, $effectiveBindings] = $this->effectiveVariantPriceSql($audience, $priceColumn, $now);
+        $pricedGuard = $audience === 'wholesale'
+            ? ' AND pv.wholesale_price_agorot IS NOT NULL AND pv.wholesale_price_agorot > 0'
+            : '';
         $conditions = [];
         $bindings = [];
         if (! empty($filters['variant_label'])) {
@@ -426,6 +429,9 @@ class CatalogService
         }
         foreach (['min_price' => '>=', 'max_price' => '<='] as $key => $operator) {
             if (isset($filters[$key]) && $filters[$key] !== '' && is_numeric($filters[$key])) {
+                if ($audience === 'wholesale') {
+                    $conditions[] = 'pv.wholesale_price_agorot IS NOT NULL AND pv.wholesale_price_agorot > 0';
+                }
                 $conditions[] = "({$effectiveSql}) {$operator} ?";
                 $bindings = [...$bindings, ...$effectiveBindings, Money::toAgorot((string) $filters[$key])];
             }
@@ -446,19 +452,19 @@ class CatalogService
         }
         if ($sort === 'price_asc') {
             return $query->orderByRaw(
-                "(SELECT MIN({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1) ASC",
+                "(SELECT MIN({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard}) ASC",
                 $effectiveBindings
             )->latest('id');
         }
         if ($sort === 'price_desc') {
             return $query->orderByRaw(
-                "(SELECT MAX({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1) DESC",
+                "(SELECT MAX({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard}) DESC",
                 $effectiveBindings
             )->latest('id');
         }
         if ($sort === 'discount_desc') {
             return $query->orderByRaw(
-                "(SELECT MAX(pv.{$priceColumn} - ({$effectiveSql})) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1) DESC",
+                "(SELECT MAX(pv.{$priceColumn} - ({$effectiveSql})) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard}) DESC",
                 $effectiveBindings
             )->latest('id');
         }
@@ -472,17 +478,20 @@ class CatalogService
         $priceColumn = $audience === 'wholesale' ? 'wholesale_price_agorot' : 'retail_price_agorot';
         $now = now()->toDateTimeString();
         [$effectiveSql, $effectiveBindings] = $this->effectiveVariantPriceSql($audience, $priceColumn, $now);
+        $pricedGuard = $audience === 'wholesale'
+            ? ' AND pv.wholesale_price_agorot IS NOT NULL AND pv.wholesale_price_agorot > 0'
+            : '';
 
         $stockEligibilitySql = '(pv.stock_quantity > 0 OR NOT EXISTS (SELECT 1 FROM product_variants pv2 WHERE pv2.product_id = products.id AND pv2.deleted_at IS NULL AND pv2.is_active = 1 AND pv2.stock_quantity > 0))';
 
         return $this->storefrontQuery([], null, $audience)
             ->whereRaw(
-                "EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1 AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?)",
+                "EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard} AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?)",
                 [...$effectiveBindings, $thresholdAgorot]
             )
             ->reorder()
             ->orderByRaw(
-                "(SELECT MIN({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1 AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?) ASC",
+                "(SELECT MIN({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard} AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?) ASC",
                 [...$effectiveBindings, ...$effectiveBindings, $thresholdAgorot]
             )
             ->orderBy('products.id');

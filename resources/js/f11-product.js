@@ -9,16 +9,19 @@ document.querySelectorAll('[data-product-detail]').forEach((detail) => {
     mobileAdd?.addEventListener('click', () => add?.click());
     variants.forEach((variant) => variant.addEventListener('click', () => {
         if (variant.disabled) return;
+        const wsUnavailable = variant.dataset.wholesaleUnavailable === '1';
+        const cur = detail.dataset.currency || '₪';
+        const priceText = wsUnavailable ? (detail.dataset.wholesaleUnavailable || '—') : `${variant.dataset.price} ${cur}`;
         variants.forEach((item) => item.setAttribute('aria-pressed', String(item === variant)));
-        price.querySelector('strong').textContent = `${variant.dataset.price} ₪`;
+        price.querySelector('strong').textContent = priceText;
         const old = price.querySelector('del');
-        if (old) { old.hidden = variant.dataset.discount !== '1'; old.textContent = `${variant.dataset.original} ₪`; }
+        if (old) { old.hidden = wsUnavailable || variant.dataset.discount !== '1'; old.textContent = `${variant.dataset.original} ${cur}`; }
         add.dataset.variantId = variant.dataset.id;
-        add.disabled = variant.dataset.available !== '1';
-        if (mobilePrice) mobilePrice.textContent = `${variant.dataset.price} ₪`;
+        add.disabled = wsUnavailable || variant.dataset.available !== '1';
+        if (mobilePrice) mobilePrice.textContent = priceText;
         if (mobileAdd) mobileAdd.disabled = add.disabled;
         if (wish) wish.dataset.variantId = variant.dataset.id;
-        status.textContent = '';
+        status.textContent = wsUnavailable ? (detail.dataset.wholesaleUnavailable || '') : '';
     }));
 });
 

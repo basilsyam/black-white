@@ -181,6 +181,43 @@ class F17F18MerchantWholesaleTest extends TestCase
         $this->assertFalse($wsPresented['variants'][1]['purchasable']);
         $this->assertSame(0, $wsPresented['variants'][1]['price_agorot']);
 
+        // Storefront product detail & product card render wholesale unavailable label (never 0.00) when unpriced variant is selected
+        $unpricedOnlyProduct = Product::create([
+            'internal_code' => 'F18-ONLY-UNPRICED',
+            'product_type' => 'perfume',
+            'perfume_gender' => 'unisex',
+            'name_ar' => 'عطر بلا جملة',
+            'name_en' => 'No Wholesale',
+            'name_he' => 'ללא סיטונאות',
+            'slug_ar' => 'no-ws-ar',
+            'slug_en' => 'no-ws-en',
+            'slug_he' => 'no-ws-he',
+            'publication_status' => 'published',
+            'published_at' => now(),
+        ]);
+        ProductVariant::create([
+            'product_id' => $unpricedOnlyProduct->id,
+            'sku' => 'WS-NONE-100',
+            'label_ar' => '100 مل',
+            'label_en' => '100 ml',
+            'label_he' => '100 מ"ל',
+            'retail_price_agorot' => 20000,
+            'wholesale_price_agorot' => null,
+            'stock_quantity' => 10,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($customer)->get(route('catalog.product', $unpricedOnlyProduct))
+            ->assertOk()
+            ->assertSee(__('f18.wholesale_unavailable'));
+
+        // Numeric wholesale price filter excludes products without any wholesale-priced variant
+        $filteredIds = $catalog->storefrontQuery(['min_price' => '1', 'max_price' => '500'], null, 'wholesale')
+            ->pluck('id')
+            ->all();
+        $this->assertContains($product->id, $filteredIds);
+        $this->assertNotContains($unpricedOnlyProduct->id, $filteredIds);
+
         // Unpriced variant cannot be checked out by wholesale merchant (no retail fallback!)
         $orders = app(OrderService::class);
         $badQuote = $orders->quote([['variant_id' => $unpricedVariant->id, 'quantity' => 1]], [], $customer, 'west_bank');

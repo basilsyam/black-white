@@ -54,5 +54,12 @@ return [
         'outbound_messages',
         'notification_audits',
         'storefront_links',
+        'customer_addresses',
+        'customer_wishlist_items',
+        'customer_cart_items',
+        'customer_password_recovery_tokens',
+        'merchant_applications',
+        'merchant_profile_changes',
+        'wholesale_settings',
     ],
 ];

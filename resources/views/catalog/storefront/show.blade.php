@@ -4,7 +4,7 @@
         $brandUrl = $presented['brand'] ? route('catalog.index', ['brands' => [$presented['brand']['id']]]) : null;
         $businessPhone = app(\App\Support\StorefrontLinks::class)->get('whatsapp');
     @endphp
-    <article class="f11-product" data-product-detail data-product-type="{{ $presented['product_type'] }}">
+    <article class="f11-product" data-product-detail data-product-type="{{ $presented['product_type'] }}" data-wholesale-unavailable="{{ __('f18.wholesale_unavailable') }}" data-currency="{{ __('catalog.currency_ils') }}">
         <nav class="f11-breadcrumb" aria-label="{{ __('ui.navigation') }}"><a href="{{ route('home') }}">{{ __('ui.home') }}</a> / <a href="{{ route('catalog.index') }}">{{ __('catalog.all_products') }}</a> / <span>{{ $presented['name'] }}</span></nav>
         <div class="f11-main">
             <div class="f11-gallery"><x-product-gallery :images="$presented['images']" :title="$presented['name']" /></div>
@@ -14,21 +14,22 @@
                 @if ($presented['is_original'])<span class="f11-original">{{ __('f11.original') }}</span>@endif
                 @if ($presented['availability'] !== 'available')<p role="status">{{ __('catalog.'.$presented['availability']) }}</p>@endif
                 @if ($selected)
+                    @php($selectedWsUnavailable = (bool) ($selected['wholesale_unavailable'] ?? false))
                     <div class="f11-price" data-detail-price>
-                        @if ($selected['has_discount'])<del>{{ $selected['original_price'] }} {{ __('catalog.currency_ils') }}</del>@endif
-                        <strong>{{ $selected['price'] }} {{ __('catalog.currency_ils') }}</strong>
+                        @if (! $selectedWsUnavailable && $selected['has_discount'])<del>{{ $selected['original_price'] }} {{ __('catalog.currency_ils') }}</del>@endif
+                        <strong>{{ $selectedWsUnavailable ? __('f18.wholesale_unavailable') : $selected['price'].' '.__('catalog.currency_ils') }}</strong>
                     </div>
                     <fieldset class="f11-variants">
                         <legend>{{ __('catalog.variants') }}</legend>
                         @foreach ($presented['variants'] as $variant)
-                            <button type="button" data-detail-variant data-id="{{ $variant['id'] }}" data-price="{{ $variant['price'] }}" data-original="{{ $variant['original_price'] }}" data-discount="{{ $variant['has_discount'] ? '1' : '0' }}" data-available="{{ $variant['purchasable'] ? '1' : '0' }}" aria-pressed="{{ $selected['id'] === $variant['id'] ? 'true' : 'false' }}" @disabled(! $variant['purchasable'])>{{ $variant['label'] }}</button>
+                            <button type="button" data-detail-variant data-id="{{ $variant['id'] }}" data-price="{{ $variant['price'] }}" data-original="{{ $variant['original_price'] }}" data-discount="{{ $variant['has_discount'] ? '1' : '0' }}" data-available="{{ $variant['purchasable'] ? '1' : '0' }}" data-wholesale-unavailable="{{ ! empty($variant['wholesale_unavailable']) ? '1' : '0' }}" aria-pressed="{{ $selected['id'] === $variant['id'] ? 'true' : 'false' }}" @disabled(! $variant['purchasable'])>{{ $variant['label'] }}</button>
                         @endforeach
                     </fieldset>
                     <label class="f11-quantity">{{ __('order.quantity') }} <input type="number" min="1" max="{{ $presented['product_type'] === 'perfume' && $audience !== 'wholesale' ? 2 : 99 }}" value="1" data-detail-quantity></label>
-                    <button type="button" class="f11-add" data-add-to-cart data-variant-id="{{ $selected['id'] }}" data-product-id="{{ $presented['id'] }}" data-max="{{ $presented['product_type'] === 'perfume' && $audience !== 'wholesale' ? 2 : 99 }}" data-limit-text="{{ __('catalog.perfume_limit') }}" @disabled(! $selected['purchasable'])>{{ __('order.add_to_cart') }}</button>
+                    <button type="button" class="f11-add" data-add-to-cart data-variant-id="{{ $selected['id'] }}" data-product-id="{{ $presented['id'] }}" data-max="{{ $presented['product_type'] === 'perfume' && $audience !== 'wholesale' ? 2 : 99 }}" data-limit-text="{{ __('catalog.perfume_limit') }}" @disabled($selectedWsUnavailable || ! $selected['purchasable'])>{{ __('order.add_to_cart') }}</button>
                     <div class="f11-mobile-buy" data-mobile-buy>
-                        <strong data-mobile-price>{{ $selected['price'] }} {{ __('catalog.currency_ils') }}</strong>
-                        <button type="button" data-mobile-add @disabled(! $selected['purchasable'])>{{ __('order.add_to_cart') }}</button>
+                        <strong data-mobile-price>{{ $selectedWsUnavailable ? __('f18.wholesale_unavailable') : $selected['price'].' '.__('catalog.currency_ils') }}</strong>
+                        <button type="button" data-mobile-add @disabled($selectedWsUnavailable || ! $selected['purchasable'])>{{ __('order.add_to_cart') }}</button>
                     </div>
                     <p data-detail-status role="status" aria-live="polite"></p>
                     <div class="f11-actions">

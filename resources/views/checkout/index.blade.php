@@ -5,6 +5,7 @@
         data-csrf="{{ csrf_token() }}"
         data-error-text="{{ __('ui.common.error') }}"
         data-network-error-text="{{ __('ui.common.network_error') }}"
+        data-uncertain-text="{{ __('f19.errors.uncertain_checkout') }}"
         data-subtotal-label="{{ __('phone.subtotal') }}"
         data-delivery-label="{{ __('phone.delivery') }}"
         data-discount-label="{{ __('phone.discount') }}"

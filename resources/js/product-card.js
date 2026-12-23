@@ -68,14 +68,15 @@ document.addEventListener('click', event => {
         const countdown = card.querySelector('[data-offer-countdown]');
         if (countdown) { countdown.dataset.end = size.dataset.offerEnd || ''; countdown.hidden = !size.dataset.offerEnd; }
         card.querySelectorAll('[data-card-size]').forEach(button => button.setAttribute('aria-pressed', String(button === size)));
-        card.querySelector('[data-card-price]').textContent = size.dataset.price + ' ₪';
+        const wsUnavailable = size.dataset.wholesaleUnavailable === '1';
+        card.querySelector('[data-card-price]').textContent = wsUnavailable ? (card.dataset.wholesaleUnavailable || '—') : (size.dataset.price + ' ₪');
         const old = card.querySelector('[data-card-old]');
         const discount = card.querySelector('[data-card-discount]');
-        old.hidden = discount.hidden = !size.dataset.discount;
+        old.hidden = discount.hidden = wsUnavailable || !size.dataset.discount;
         old.querySelector('bdi').textContent = size.dataset.original + ' ₪';
         discount.textContent = size.dataset.discount + '%';
-        card.querySelector('[data-card-add]').disabled = size.dataset.available !== '1';
-        status.textContent = size.dataset.available === '1' ? '' : card.dataset.soldOut;
+        card.querySelector('[data-card-add]').disabled = wsUnavailable || size.dataset.available !== '1';
+        status.textContent = wsUnavailable ? (card.dataset.wholesaleUnavailable || '') : (size.dataset.available === '1' ? '' : card.dataset.soldOut);
         const variantImage = [...card.querySelectorAll('[data-card-image]')].find(dot => dot.dataset.imageVariant === size.dataset.id);
         if (variantImage) changeImage(card, variantImage);
     } else if (event.target.closest('[data-card-wish]')) {
