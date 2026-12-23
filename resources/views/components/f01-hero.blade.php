@@ -16,10 +16,9 @@
             <img class="f01-poster" src="{{ $heroMedia['desktop']['webp'] }}" alt="" width="1920" height="1080" fetchpriority="high">
         </picture>
     @endif
-    <video class="f01-video" width="1920" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-media="{{ json_encode($heroMedia) }}"></video>
+    <video class="f01-video" width="1920" height="1080" autoplay muted loop playsinline preload="metadata" aria-hidden="true" data-media="{{ json_encode($heroMedia) }}"></video>
     <div class="f01-hero-copy">
         <h1 id="f01-hero-title">{{ __('f01.hero') }}</h1>
         <a class="f01-hero-cta" href="{{ route('catalog.index') }}">{{ __('f01.shop_now') }}</a>
     </div>
-    <button class="f01-video-control" type="button" data-f01-video-toggle data-play="{{ __('f01.play') }}" data-pause="{{ __('f01.pause') }}" aria-label="{{ __('f01.play') }}" hidden><span aria-hidden="true">▶</span></button>
 </section>

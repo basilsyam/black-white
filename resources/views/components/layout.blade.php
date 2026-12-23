@@ -37,7 +37,11 @@
     <script src="{{ Vite::asset('resources/js/theme-init.js') }}"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="f01-body {{ request()->routeIs('home') ? 'f01-home' : '' }}" data-account-loading="{{ __('accounts.loading') }}">
+<body class="f01-body {{ request()->routeIs('home') ? 'f01-home' : '' }}"
+    data-account-loading="{{ __('accounts.loading') }}"
+    data-f19-offline="{{ __('f19.offline.title') }}"
+    data-f19-reconnected="{{ __('f19.offline.reconnected') }}"
+    data-f19-dismiss="{{ __('f19.actions.dismiss') }}">
 <a href="#main-content" class="skip-link">{{ __('ui.skip_to_content') }}</a>
 <x-f01-header :seo="$seo" />
 <x-demo-notice />

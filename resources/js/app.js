@@ -18,6 +18,7 @@ import './order-tracking';
 import './offer-countdown';
 import './f08-home';
 import './f15-f16';
+import './f19-resilience';
 import.meta.glob('../images/**', { eager: true, query: '?url', import: 'default' });
 
 import './f05';

@@ -1,0 +1,180 @@
+/* F19 — Resilient UX: skeletons, toasts, offline banner, empty states, image fallback, inline spinner */
+.f19-toast-region {
+    position: fixed;
+    inset-block-end: 1rem;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    z-index: 900;
+    max-inline-size: min(26rem, calc(100vw - 2rem));
+    pointer-events: none;
+}
+
+[dir="rtl"] .f19-toast-region {
+    transform: translateX(50%);
+}
+
+.f19-toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .7rem 1rem;
+    border-radius: 10px;
+    border: 1px solid var(--f01-gold, #b89552);
+    background: var(--f01-bg, #fff);
+    color: var(--f01-text, #151515);
+    box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .14);
+    font-size: .9rem;
+    font-weight: 600;
+    pointer-events: auto;
+}
+
+.f19-toast.is-success { border-color: #15803d; }
+.f19-toast.is-warning { border-color: #d97706; }
+.f19-toast.is-error { border-color: #dc2626; }
+
+.f19-toast-close {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    min-block-size: 32px;
+    min-inline-size: 32px;
+    padding: 0;
+    font-size: 1.15rem;
+    cursor: pointer;
+}
+
+[data-offline] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    margin: 0;
+    padding: .5rem 1rem;
+    background: #fef3c7;
+    color: #92400e;
+    border-block-end: 1px solid #f59e0b;
+    font-size: .88rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+[data-offline][hidden] { display: none; }
+
+/* Reusable empty state */
+.f19-empty {
+    display: grid;
+    justify-items: center;
+    gap: .75rem;
+    padding: 2.5rem 1.25rem;
+    text-align: center;
+    border: 1px dashed var(--f01-border, #e0ddd4);
+    border-radius: 14px;
+}
+
+.f19-empty-icon {
+    color: var(--f01-gold, #b89552);
+    line-height: 1;
+}
+
+.f19-empty h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.f19-empty p {
+    margin: 0;
+    max-inline-size: 28rem;
+    color: var(--f01-muted, #666);
+    font-size: .92rem;
+}
+
+/* Skeleton grid matching product cards */
+.f19-skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+@media (min-width: 768px) {
+    .f19-skeleton-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1280px) {
+    .f19-skeleton-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+.f19-skeleton-card {
+    display: grid;
+    gap: .55rem;
+    padding: .65rem;
+    border: 1px solid var(--f01-border, #eceae2);
+    border-radius: 10px;
+}
+
+.f19-sk {
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--f01-text, #151515) 8%, transparent);
+}
+
+.f19-sk-img { aspect-ratio: 1 / 1; inline-size: 100%; }
+.f19-sk-line { block-size: .85rem; inline-size: 85%; }
+.f19-sk-line.is-short { inline-size: 55%; }
+.f19-sk-btn { block-size: 2.5rem; inline-size: 100%; margin-block-start: .25rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-reduce-motion="1"]) .f19-sk {
+        animation: f19-pulse 1.4s ease-in-out infinite;
+    }
+}
+
+@keyframes f19-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+}
+
+/* Lightweight BW monogram fallback for broken/missing product images */
+.f19-img-fallback {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: 1 / 1;
+    background: color-mix(in srgb, var(--f01-text, #151515) 5%, var(--f01-bg, #fff));
+    color: var(--f01-text, #151515);
+    font-weight: 800;
+    font-size: clamp(1.25rem, 3vw, 2rem);
+    letter-spacing: .1em;
+    border-radius: inherit;
+    user-select: none;
+}
+
+/* Inline button pending spinner */
+.is-pending {
+    position: relative;
+    pointer-events: none;
+    opacity: .8;
+}
+
+.is-pending::after {
+    content: '';
+    display: inline-block;
+    inline-size: 1em;
+    block-size: 1em;
+    margin-inline-start: .45rem;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.15em;
+    animation: f19-spin .7s linear infinite;
+}
+
+@keyframes f19-spin {
+    to { transform: rotate(360deg); }
+}
+
+html[data-reduce-motion="1"] .is-pending::after,
+html[data-reduce-motion="1"] .f19-sk {
+    animation: none;
+}

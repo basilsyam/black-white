@@ -4,6 +4,7 @@
 @import './scrollbar.css';
 @import './phone-field.css';
 @import './f15-f16.css';
+@import './f19.css';
 
 .offer-editor-dialog { margin: auto; width: min(42rem, calc(100vw - 2rem)); max-height: 85dvh; overflow: auto; padding: 1.5rem; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); color: var(--admin-text); }
 .offer-editor-dialog::backdrop { background: #0008; }

@@ -57,6 +57,7 @@
             <details><summary>{{ __('ui.language') }}</summary><x-f01-languages :seo="$seo" /></details>
             <details><summary>{{ __('storefront.country') }}</summary><x-f01-country /></details>
             <button type="button" data-f01-theme aria-pressed="false"><x-f01-icon name="theme" />{{ __('f01.theme') }}</button>
+            <button type="button" data-reduce-motion-toggle aria-pressed="false" data-on-label="{{ __('f19.motion.on') }}" data-off-label="{{ __('f19.motion.off') }}">{{ __('f19.motion.toggle') }}</button>
             @if($seo)<button type="button" data-install-pwa hidden>{{ __('storefront.install') }}</button><details><summary>{{ __('storefront.install_help') }}</summary><p>{{ __('storefront.install_instructions') }}</p></details>@endif
         </div>
     </dialog>
@@ -71,6 +72,7 @@
         <div class="f01-list f01-scroll"><x-f01-account />
             <a href="{{ route('orders.track') }}">{{ __('phone.track_title') }}</a>
             @guest<a href="{{ route('merchant.register') }}">{{ __('accounts.register') }}</a>@endguest
+            <button type="button" data-reduce-motion-toggle aria-pressed="false" data-on-label="{{ __('f19.motion.on') }}" data-off-label="{{ __('f19.motion.off') }}">{{ __('f19.motion.toggle') }}</button>
             @auth<a href="{{ route('wishlist.index') }}">{{ __('order.wishlist') }}</a>@endauth
             @if($seo)<button type="button" data-install-pwa hidden>{{ __('storefront.install') }}</button><details><summary>{{ __('storefront.install_help') }}</summary><p>{{ __('storefront.install_instructions') }}</p></details>@endif
         </div>

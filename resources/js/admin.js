@@ -2,6 +2,7 @@ import './offer-admin';
 import './phone-field';
 import './f08-admin';
 import './f16-staff';
+import './f19-resilience';
 const root = document.documentElement;
 
 const setTheme = (theme) => {
