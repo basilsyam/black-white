@@ -1,5 +1,6 @@
 <x-admin-layout>
     <h2>{{ __('order.order') }} <bdi dir="ltr">{{ $order->order_number }}</bdi> (v{{ $order->version }})</h2>
+    <p>{{ __('phone.reference') }}: <bdi dir="ltr">{{ $order->public_reference }}</bdi></p>
 
     @if ($order->needs_attention)
         <p role="alert">[!] {{ $order->attention_reason }}</p>
@@ -12,8 +13,9 @@
         <p>{{ __('order.full_name') }}: <bdi dir="auto">{{ $order->customer_name }}</bdi> ({{ $order->customer_audience }}, {{ $order->source }}, {{ $order->language }})</p>
         <p>
             {{ __('order.phone') }}: <bdi dir="ltr">{{ $order->phone_display }}</bdi>
-            | <a href="https://wa.me/{{ $order->phone_normalized }}" target="_blank" rel="noopener">{{ __('order.whatsapp_contact') }}</a>
-            | <a href="tel:+{{ $order->phone_normalized }}">{{ __('ui.common.call') }}</a>
+            | <a href="https://wa.me/{{ ltrim($order->phone_normalized, '+') }}" target="_blank" rel="noopener noreferrer">{{ __('order.whatsapp_contact') }}</a>
+            | <a href="tel:{{ str_starts_with($order->phone_normalized, '+') ? $order->phone_normalized : '+'.$order->phone_normalized }}">{{ __('ui.common.call') }}</a>
+            | <button type="button" data-copy-phone="{{ str_starts_with($order->phone_normalized, '+') ? $order->phone_normalized : '+'.$order->phone_normalized }}">{{ __('phone.copy') }}</button>
         </p>
         <p>{{ __('order.delivery_region') }}: {{ $order->delivery_region_snapshot['name_'.app()->getLocale()] ?? $order->delivery_region_snapshot['name_en'] }}</p>
         <p>{{ __('order.address') }}: <bdi dir="auto">{{ $order->governorate }}, {{ $order->street }}, {{ $order->building_identifier }}</bdi></p>
@@ -26,6 +28,50 @@
             <p>{{ __('ui.common.customer_notes') }}: <bdi dir="auto">{{ $order->customer_notes }}</bdi></p>
         @endif
     </section>
+
+    @can('orders.change_tracking')
+        <section class="c01-admin-card">
+            <h3>{{ __('c01.inquiries') }}</h3>
+            @if (!$order->delivered_at)<p class="c01-guidance">{{ __('c01.delivery_unknown') }}</p>@endif
+            <form method="post" action="{{ route('admin.orders.return_inquiries.store', $order) }}">
+                @csrf
+                <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                <label>{{ __('c01.request_type') }} <select name="request_type" required>@foreach (['return', 'exchange', 'defect', 'error'] as $type)<option value="{{ $type }}">{{ __('c01.types.'.$type) }}</option>@endforeach</select></label>
+                <label>{{ __('c01.reported_at') }} <input type="datetime-local" name="reported_at" value="{{ old('reported_at') }}" required></label>
+                <label>{{ __('c01.description') }} <textarea name="description" required maxlength="1000">{{ old('description') }}</textarea></label>
+                <fieldset><legend>{{ __('order.product') }}</legend>
+                    @foreach ($order->items as $item)
+                        <label><bdi dir="auto">{{ $item->product_name }} · {{ $item->variant_name }}</bdi> ({{ $item->quantity }})
+                            <input type="number" name="items[{{ $item->id }}]" min="0" max="{{ $item->quantity }}" value="{{ old('items.'.$item->id, 0) }}" aria-label="{{ $item->product_name }} — {{ __('order.quantity') }}">
+                        </label>
+                        @if ($item->offer_id || $item->offer_snapshot)<p class="c01-guidance">{{ __('c01.offer_warning') }}</p>@endif
+                    @endforeach
+                </fieldset>
+                <button type="submit">{{ __('c01.record_inquiry') }}</button>
+            </form>
+            @foreach ($order->returnInquiries as $inquiry)
+                <article class="c01-inquiry">
+                    <h4>{{ __('c01.types.'.$inquiry->request_type) }} — {{ __('c01.'.$inquiry->status) }}</h4>
+                    <p>{{ __('c01.reported_at') }}: {{ $inquiry->reported_at->timezone('Asia/Hebron')->format('Y-m-d H:i') }} · {{ __('c01.recorded_at') }}: {{ $inquiry->recorded_at->timezone('Asia/Hebron')->format('Y-m-d H:i') }} ({{ $inquiry->recorder?->name }})</p>
+                    <p>{{ $inquiry->description }}</p>
+                    <ul>@foreach ($inquiry->items as $line)<li><bdi dir="auto">{{ $line->orderItem?->product_name }}</bdi> × {{ $line->quantity }} @if ($line->orderItem?->offer_id || $line->orderItem?->offer_snapshot) — {{ __('c01.offer_warning') }} @endif</li>@endforeach</ul>
+                    @if ($order->delivered_at)
+                        @if (\App\Support\ReturnPolicyGuidance::late($order->delivered_at, $inquiry->reported_at, $inquiry->request_type))<p class="c01-guidance">{{ __(in_array($inquiry->request_type, ['defect', 'error'], true) ? 'c01.late_defect' : 'c01.late_return') }}</p>@endif
+                    @else <p class="c01-guidance">{{ __('c01.delivery_unknown') }}</p> @endif
+                    @if ($inquiry->decided_at)<p>{{ __('c01.decision') }}: {{ $inquiry->decider?->name }} · {{ $inquiry->decided_at->timezone('Asia/Hebron')->format('Y-m-d H:i') }} · {{ $inquiry->decision_reason }}</p>@endif
+                    @if ($inquiry->status === 'pending')
+                        <form method="post" action="{{ route('admin.return_inquiries.decide', $inquiry) }}">
+                            @csrf
+                            <label>{{ __('c01.decision') }} <select name="decision" required><option value="approved">{{ __('c01.approved') }}</option><option value="rejected">{{ __('c01.rejected') }}</option></select></label>
+                            <label>{{ __('c01.reason') }} <input name="reason" required minlength="3" maxlength="1000"></label>
+                            <button type="submit">{{ __('order.save') }}</button>
+                        </form>
+                    @endif
+                </article>
+            @endforeach
+            <p class="c01-guidance">{{ __('c01.refund_reminder') }}</p>
+        </section>
+    @endcan
 
     <section>
         <h3>{{ __('order.product') }}</h3>

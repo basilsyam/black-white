@@ -8,18 +8,18 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
     const dialogImg = gallery.querySelector('[data-gallery-dialog-img]');
     const closeBtn = gallery.querySelector('[data-gallery-close]');
 
-    if (!mainImg || thumbs.length === 0) return;
+    if (!mainImg) return;
 
     let current = 0;
     let touchStartX = 0;
 
     const show = (index) => {
+        if (!thumbs.length) return;
         current = (index + thumbs.length) % thumbs.length;
         const thumb = thumbs[current];
         mainImg.src = thumb.dataset.detailSrc || mainImg.src;
         if (thumb.dataset.srcset) mainImg.srcset = thumb.dataset.srcset;
         mainImg.alt = thumb.dataset.alt || mainImg.alt;
-        if (dialogImg) dialogImg.src = thumb.dataset.gallerySrc || mainImg.src;
         thumbs.forEach((btn, i) => btn.setAttribute('aria-current', i === current ? 'true' : 'false'));
     };
 
@@ -51,7 +51,7 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
 
     zoomBtn?.addEventListener('click', () => {
         if (dialog && dialogImg) {
-            dialogImg.src = thumbs[current]?.dataset.gallerySrc || mainImg.src;
+            dialogImg.src = thumbs[current]?.dataset.gallerySrc || dialogImg.dataset.src || mainImg.src;
             dialog.showModal();
         }
     });

@@ -36,7 +36,8 @@ class OrderManagementService
 
         $phone = PhoneNumber::normalizeWithCallingCode(
             $data['country_calling_code'] ?? '+970',
-            $data['phone']
+            $data['phone'],
+            $data['phone_region'] ?? null
         );
         if ($phone === null) {
             throw ValidationException::withMessages(['phone' => __('order.invalid_phone')]);
@@ -163,7 +164,7 @@ class OrderManagementService
                 'customer_audience' => $audience,
                 'customer_name' => $data['full_name'],
                 'phone_normalized' => $phone,
-                'phone_display' => trim(($data['country_calling_code'] ?? '+970').' '.$data['phone']),
+                'phone_display' => $phone,
                 'delivery_region_id' => $region->id,
                 'delivery_region_snapshot' => [
                     'identifier' => $region->identifier,
@@ -266,7 +267,8 @@ class OrderManagementService
 
         $phone = PhoneNumber::normalizeWithCallingCode(
             $data['country_calling_code'] ?? '+970',
-            $data['phone']
+            $data['phone'],
+            $data['phone_region'] ?? null
         );
         if ($phone === null) {
             throw ValidationException::withMessages(['phone' => __('order.invalid_phone')]);
@@ -302,7 +304,7 @@ class OrderManagementService
             $locked->update([
                 'customer_name' => $data['customer_name'],
                 'phone_normalized' => $phone,
-                'phone_display' => trim(($data['country_calling_code'] ?? '+970').' '.$data['phone']),
+                'phone_display' => $phone,
                 'delivery_region_id' => $region->id,
                 'delivery_region_snapshot' => $regionChanged ? [
                     'identifier' => $region->identifier,

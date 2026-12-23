@@ -9,6 +9,10 @@
 @import './pagination.css';
 @import './scrollbar.css';
 @import './error-page.css';
+@import './phone-field.css';
+@import './f11-f14.css';
+@import './f15-f16.css';
+@import './storefront-ui.css';
 
 .f01-hero { position: relative; width: 100%; color: #fff; }
 .f01-hero > picture { position: absolute; inset: 0; }

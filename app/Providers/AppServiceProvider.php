@@ -12,6 +12,7 @@ use App\Policies\AccountPolicy;
 use App\Services\NotificationService;
 use App\Services\WhatsApp\UnconfiguredWhatsAppProvider;
 use App\Support\Permissions;
+use App\Support\StorefrontLinks;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(StorefrontLinks::class);
         $this->app->bind(WhatsAppProviderInterface::class, UnconfiguredWhatsAppProvider::class);
     }
 
@@ -51,6 +53,16 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(5)->by('login:'.$identity.':'.$request->ip()),
             ];
         });
+
+        RateLimiter::for('customer-registration', fn (Request $request) => Limit::perMinute(5)->by('cust-reg:'.$request->ip()));
+        RateLimiter::for('customer-recovery-reset', fn (Request $request) => Limit::perMinute(10)->by('recovery-reset:'.$request->ip()));
+        RateLimiter::for('staff-recovery-issue', fn (Request $request) => Limit::perMinute(10)->by('staff-recovery:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('customer-password-change', fn (Request $request) => Limit::perMinute(6)->by('pw-change:'.($request->user()?->id ?? $request->ip())));
+
+        RateLimiter::for('order-tracking', fn (Request $request) => [
+            Limit::perMinute(6)->by('tracking-ip:'.$request->ip()),
+            Limit::perMinute(3)->by('tracking-pair:'.hash('sha256', strtoupper((string) $request->input('reference')).'|'.(string) $request->input('phone'))),
+        ]);
         RateLimiter::for('merchant-registration', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('public-search', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
         RateLimiter::for('public-coupon', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));

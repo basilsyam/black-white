@@ -96,6 +96,10 @@ class NotificationsAndWhatsAppTest extends TestCase
             'building_identifier' => 'B1',
             'quote_fingerprint' => $quote['fingerprint'],
             'idempotency_key' => 'nt-ord-'.uniqid(),
+            'policy_acknowledged' => true,
+            'terms_version' => config('policy.versions.terms'),
+            'returns_version' => config('policy.versions.returns'),
+            'privacy_version' => config('policy.versions.privacy'),
         ], null, 'scope-'.uniqid(), $language);
     }
 

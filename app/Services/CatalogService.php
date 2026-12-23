@@ -511,7 +511,7 @@ class CatalogService
                     $q->orWhereHas('categories', fn (Builder $c) => $c->whereIn('categories.id', $categoryIds));
                 }
             })
-            ->with(['brand', 'categories', 'activeVariants'])
+            ->with(['brand', 'categories', 'activeVariants.offerAllocations.offer', 'images.mediaAsset'])
             ->orderBy('sort_order')
             ->limit($limit * 3)
             ->get()
@@ -583,6 +583,7 @@ class CatalogService
             'name' => $product->localized('name'),
             'slug' => $product->localized('slug'),
             'description' => $product->localized('description'),
+            'additional_info' => $product->localized('additional_info'),
             'brand' => $product->brand ? [
                 'id' => $product->brand->id,
                 'name' => $product->brand->localized('name'),
@@ -591,6 +592,7 @@ class CatalogService
             'availability' => $product->availabilityState(),
             'is_new_arrival' => $product->isNewArrivalActive(),
             'is_best_seller' => $product->is_best_seller,
+            'is_original' => $product->is_original,
             'specifications' => $product->visibleSpecifications(),
             'images' => $product->images->map(fn ($img) => [
                 'id' => $img->id,

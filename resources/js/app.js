@@ -1,5 +1,6 @@
 import './bootstrap';
 import './accounts';
+import './phone-field';
 import './gallery';
 import './banner-slider';
 import './search';
@@ -12,8 +13,11 @@ import './pwa';
 import './f01-hero';
 import './f01-header';
 import './product-card';
+import './f11-product';
+import './order-tracking';
 import './offer-countdown';
 import './f08-home';
+import './f15-f16';
 import.meta.glob('../images/**', { eager: true, query: '?url', import: 'default' });
 
 import './f05';

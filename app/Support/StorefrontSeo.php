@@ -14,6 +14,7 @@ class StorefrontSeo
         'home', 'catalog.index', 'catalog.perfumes', 'catalog.bakhoor', 'catalog.gift_boxes',
         'catalog.new_arrivals', 'catalog.coming_soon', 'catalog.best_sellers', 'catalog.offers',
         'catalog.daily_offers', 'catalog.brands',
+        'info.about', 'info.returns', 'info.privacy', 'info.terms', 'info.contact',
     ];
 
     public function url(string $name, array $parameters, string $locale): string

@@ -111,6 +111,10 @@ class OrderWorkflowTest extends TestCase
             'building_identifier' => 'Bldg 1',
             'quote_fingerprint' => $quote['fingerprint'],
             'idempotency_key' => 'sub-'.uniqid(),
+            'policy_acknowledged' => true,
+            'terms_version' => config('policy.versions.terms'),
+            'returns_version' => config('policy.versions.returns'),
+            'privacy_version' => config('policy.versions.privacy'),
         ], null, 'scope-'.uniqid(), 'ar');
     }
 
@@ -213,7 +217,8 @@ class OrderWorkflowTest extends TestCase
     public function test_cancellation_restoration_review_and_reconfirmation_ledger(): void
     {
         $owner = $this->makeOwner();
-        $product = $this->makeProduct($owner, 10);
+        // The ledger scenario needs four units; gift boxes are not subject to the perfume cap.
+        $product = $this->makeProduct($owner, 10, '100.00', '70.00', 'gift_box');
         $variant = $product->variants->first();
 
         $order = $this->submitWebsiteOrder([['variant_id' => $variant->id, 'quantity' => 4]]);

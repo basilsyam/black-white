@@ -16,6 +16,10 @@ Named public routes include login, login.store, logout, merchant.register, merch
 
 ### F07.1 offer interfaces
 Existing catalog.offers and admin.offers routes remain. Shared editor/quick forms use data-offer-form; product optional offers use add_offer, initial_offer and creation_command. Offer creation uses optional command_key; optimistic updates use version. Domain targeting and pricing remain server-authoritative. Storefront cards carry selected-variant offer end metadata and are refreshed with storefront:updated; filter refreshes dispatch catalog:refresh. New partial responses must not include the header/footer. Static offer banner assets remain uneditable. Demo notice is restricted to the isolated local SQLite preview; generated sample images do not assert real stock or products. See FRONTEND_F07_1_OFFERS_REPORT.md for limitations and exact verification.
+
+### F11–F14 interfaces
+
+The shared `x-phone-field` posts `phone_region`, `country_calling_code` and `phone`; server normalization is authoritative. Public `orders.track`, `.lookup`, `.poll` and `.print` use a short-lived session and no-store responses. Product details use `catalog.product.related` for incremental cards. The information pages use `info.about`, `.returns`, `.privacy`, `.terms` and `.contact`; `admin.storefront-links.*` is permission gated. Preserve existing cart/checkout quote confirmation hooks and render Arabic/Hebrew RTL and English LTR without tying phone region to locale.
 # Shared pagination visual contract (2026-12-21)
 
 - All standard Laravel `links()` render through `resources/views/vendor/pagination/site.blade.php` (and `simple-site.blade.php` for simple paginators), selected in `AppServiceProvider`. The homepage F09/F10 pager uses the same `site-pagination` classes and keeps its own section-specific query parameters and Ajax hooks.

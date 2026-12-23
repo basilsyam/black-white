@@ -15,14 +15,20 @@ class VerifyAccountSession
         $user = $guard->user();
         $session = $request->session();
 
-        if ($user && (! $user->active || $guard->viaRemember()
-            || ($session->has($guard->getName())
-                && $session->get('account_session_version', 0) !== $user->session_version))) {
+        $disallowedRemember = $user && $guard->viaRemember() && $user->account_type !== 'customer';
+        $staleVersion = $user
+            && ! $guard->viaRemember()
+            && $session->has($guard->getName())
+            && $session->get('account_session_version', 0) !== $user->session_version;
+
+        if ($user && (! $user->active || $disallowedRemember || $staleVersion)) {
             $guard->logoutCurrentDevice();
             $locale = $session->get('locale');
             $session->invalidate();
             $session->regenerateToken();
             $session->put('locale', $locale ?? config('app.locale'));
+        } elseif ($user && $guard->viaRemember() && $user->account_type === 'customer' && $user->active) {
+            $session->put('account_session_version', $user->session_version);
         }
 
         return $next($request);

@@ -17,6 +17,7 @@ final class Permissions
         'promotions' => ['manage_discounts', 'manage_merchandise_coupons', 'manage_delivery_coupons'],
         'settings' => ['manage_delivery_fees', 'manage_banners', 'manage_search_suggestions', 'manage_links', 'manage_pending_reminders', 'manage_home_picks', 'manage_price_filters'],
         'merchants' => ['view', 'decide', 'set_activation'],
+        'customers' => ['view', 'edit', 'set_activation', 'issue_recovery', 'view_audit'],
         'employees' => ['view', 'create', 'edit', 'set_activation', 'manage_permissions'],
         'reports' => ['view', 'export_excel', 'view_audit'],
         'notifications' => ['read_own', 'manage_settings'],
@@ -46,7 +47,7 @@ final class Permissions
 
         return match (true) {
             $key === "$group.view" => null,
-            in_array($group, ['employees', 'merchants', 'payments', 'stock', 'backups'], true) => "$group.view",
+            in_array($group, ['employees', 'merchants', 'customers', 'payments', 'stock', 'backups'], true) => "$group.view",
             $key === 'reports.export_excel' => 'reports.view',
             default => null,
         };

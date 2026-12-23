@@ -6,12 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Order extends Model
 {
     protected $fillable = [
         'order_number',
+        'public_reference',
+        'payment_method',
         'wholesale_account_id',
+        'customer_user_id',
         'customer_audience',
         'customer_name',
         'phone_normalized',
@@ -58,7 +62,23 @@ class Order extends Model
         'currency',
         'accepted_quote_fingerprint',
         'submitted_at',
+        'policy_accepted_at',
+        'terms_version',
+        'returns_version',
+        'privacy_version',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $order): void {
+            if ($order->public_reference === null) {
+                do {
+                    $reference = 'BW-'.Str::upper(Str::random(16));
+                } while (self::where('public_reference', $reference)->exists());
+                $order->public_reference = $reference;
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -83,12 +103,18 @@ class Order extends Model
             'refunded_amount_agorot' => 'integer',
             'overpayment_detected' => 'boolean',
             'submitted_at' => 'datetime',
+            'policy_accepted_at' => 'datetime',
         ];
     }
 
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_user_id');
     }
 
     public function histories(): HasMany
@@ -164,5 +190,10 @@ class Order extends Model
     public function financialAudits(): HasMany
     {
         return $this->hasMany(FinancialAudit::class)->latest('id');
+    }
+
+    public function returnInquiries(): HasMany
+    {
+        return $this->hasMany(OrderReturnInquiry::class)->latest('id');
     }
 }

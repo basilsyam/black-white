@@ -81,6 +81,10 @@ class OrdersTest extends TestCase
             'customer_notes' => null,
             'quote_fingerprint' => $fingerprint,
             'idempotency_key' => $key,
+            'policy_acknowledged' => true,
+            'terms_version' => config('policy.versions.terms'),
+            'returns_version' => config('policy.versions.returns'),
+            'privacy_version' => config('policy.versions.privacy'),
         ];
     }
 

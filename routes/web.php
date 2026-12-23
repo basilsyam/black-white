@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController as AdminCouponController;
+use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\DeliveryRegionController;
 use App\Http\Controllers\Admin\HomePicksController;
 use App\Http\Controllers\Admin\HomePriceFilterController;
@@ -20,14 +21,19 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductImageController;
 use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ReturnInquiryController;
 use App\Http\Controllers\Admin\SearchSuggestionController;
+use App\Http\Controllers\Admin\StorefrontLinksController;
 use App\Http\Controllers\Admin\TransferAccountController;
 use App\Http\Controllers\AdminAccountsController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CouponController;
+use App\Http\Controllers\CustomerAccountController;
+use App\Http\Controllers\CustomerPasswordRecoveryController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\SearchController;
 use App\Models\Product;
 use App\Services\BannerService;
@@ -108,8 +114,11 @@ Route::get('/', function (
     ]);
 })->middleware('cache.headers:private;no_store')->name('home');
 Route::get('/sitemap.xml', [StorefrontSeo::class, 'sitemap'])->name('sitemap');
+foreach (['about', 'returns', 'privacy', 'terms', 'contact'] as $page) {
+    Route::view('/info/'.$page, 'info.page', ['page' => $page])->name('info.'.$page);
+}
 Route::get('/robots.txt', fn () => response(
-    "User-agent: *\nDisallow: /admin\nDisallow: /checkout\nDisallow: /cart\nDisallow: /orders\nDisallow: /profile\nDisallow: /login\nDisallow: /merchant\nSitemap: ".rtrim(config('app.url'), '/')."/sitemap.xml\n",
+    "User-agent: *\nDisallow: /admin\nDisallow: /checkout\nDisallow: /cart\nDisallow: /orders\nDisallow: /profile\nDisallow: /account\nDisallow: /login\nDisallow: /register\nDisallow: /forgot-password\nDisallow: /password\nDisallow: /merchant\nSitemap: ".rtrim(config('app.url'), '/')."/sitemap.xml\n",
     200,
     ['Content-Type' => 'text/plain; charset=UTF-8']
 ))->name('robots');
@@ -122,6 +131,10 @@ Route::get('/__demo-health', function () {
 });
 
 Route::middleware(['cache.headers:private;no_store'])->group(function () {
+    Route::get('/orders/track', [OrderTrackingController::class, 'index'])->name('orders.track');
+    Route::get('/orders/track/poll', [OrderTrackingController::class, 'poll'])->name('orders.track.poll');
+    Route::get('/orders/track/print', [OrderTrackingController::class, 'print'])->name('orders.track.print');
+    Route::post('/orders/track', [OrderTrackingController::class, 'lookup'])->middleware('throttle:order-tracking')->name('orders.track.lookup');
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
     Route::get('/wishlist', [CartController::class, 'wishlist'])->name('wishlist.index');
     Route::post('/cart/quote', [CartController::class, 'quote'])
@@ -161,12 +174,23 @@ Route::middleware(['cache.headers:private;no_store'])->prefix('catalog')->name('
     Route::get('/brands', [CatalogController::class, 'brands'])->name('brands');
     Route::get('/brands/{brand}', [CatalogController::class, 'brand'])->name('brand');
     Route::get('/products/{product}', [CatalogController::class, 'show'])->name('product');
+    Route::get('/products/{product}/related', [CatalogController::class, 'related'])->name('product.related');
     Route::get('/products/slug/{slug}', [CatalogController::class, 'slug'])->name('product.slug');
 });
 
 Route::middleware(['cache.headers:private;no_store', 'guest'])->group(function () {
     Route::view('/login', 'accounts.login')->name('login');
     Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:account-login')->name('login.store');
+    Route::view('/register', 'accounts.customer-register')->name('register');
+    Route::post('/register', [AccountController::class, 'registerCustomer'])->middleware('throttle:customer-registration')->name('register.store');
+    Route::get('/forgot-password', [CustomerPasswordRecoveryController::class, 'showForgot'])->name('password.forgot');
+    Route::get('/password/reset/{token}', [CustomerPasswordRecoveryController::class, 'exchangeToken'])
+        ->middleware('throttle:customer-recovery-reset')
+        ->name('password.reset.token');
+    Route::get('/password/reset', [CustomerPasswordRecoveryController::class, 'showReset'])->name('password.reset.form');
+    Route::post('/password/reset', [CustomerPasswordRecoveryController::class, 'reset'])
+        ->middleware('throttle:customer-recovery-reset')
+        ->name('password.reset.store');
     Route::view('/merchant/register', 'accounts.register')->name('merchant.register');
     Route::post('/merchant/register', [AccountController::class, 'register'])->middleware('throttle:merchant-registration')->name('merchant.register.store');
 });
@@ -176,6 +200,35 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
     Route::get('/merchant/status', [AccountController::class, 'status'])->name('merchant.status');
     Route::view('/profile', 'accounts.profile')->name('profile');
     Route::patch('/profile', [AccountController::class, 'profile'])->name('profile.update');
+
+    Route::prefix('account')->name('account.')->controller(CustomerAccountController::class)->group(function () {
+        Route::get('/', 'overview')->name('overview');
+        Route::get('/orders', 'orders')->name('orders');
+        Route::get('/orders/{order}', [OrderTrackingController::class, 'showOwned'])->name('orders.show');
+        Route::post('/orders/{order}/reorder', 'reorder')->name('orders.reorder');
+        Route::get('/profile', 'profile')->name('profile');
+        Route::patch('/profile', 'updateProfile')->name('profile.update');
+        Route::post('/addresses', 'storeAddress')->name('addresses.store');
+        Route::patch('/addresses/{address}', 'updateAddress')->name('addresses.update');
+        Route::post('/addresses/{address}/default', 'setDefaultAddress')->name('addresses.default');
+        Route::delete('/addresses/{address}', 'destroyAddress')->name('addresses.destroy');
+        Route::get('/favorites', 'favorites')->name('favorites');
+        Route::post('/wishlist/{product}', 'toggleWishlist')->name('wishlist.toggle');
+        Route::delete('/wishlist/{product}', 'removeWishlist')->name('wishlist.remove');
+        Route::post('/sync-guest-state', 'syncGuestState')->name('sync_guest_state');
+        Route::get('/password', 'showPassword')->name('password');
+        Route::patch('/password', 'updatePassword')->middleware('throttle:customer-password-change')->name('password.update');
+    });
+
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
+        Route::get('/customers/{customer}', [AdminCustomerController::class, 'show'])->name('customers.show');
+        Route::patch('/customers/{customer}', [AdminCustomerController::class, 'update'])->name('customers.update');
+        Route::patch('/customers/{customer}/activation', [AdminCustomerController::class, 'setActivation'])->name('customers.activation');
+        Route::post('/customers/{customer}/recovery', [AdminCustomerController::class, 'issueRecovery'])
+            ->middleware('throttle:staff-recovery-issue')
+            ->name('customers.recovery');
+    });
 
     Route::prefix('admin')->name('admin.')->controller(AdminAccountsController::class)->group(function () {
         Route::get('/merchants', 'merchants')->name('merchants.index');
@@ -193,6 +246,8 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/storefront-links', [StorefrontLinksController::class, 'index'])->name('storefront-links.index');
+        Route::patch('/storefront-links', [StorefrontLinksController::class, 'update'])->name('storefront-links.update');
         Route::get('/brands', [BrandController::class, 'index'])->name('brands.index');
         Route::get('/brands/create', [BrandController::class, 'create'])->name('brands.create');
         Route::post('/brands', [BrandController::class, 'store'])->name('brands.store');
@@ -294,6 +349,8 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::get('/orders/create', [AdminOrderController::class, 'create'])->name('orders.create');
         Route::post('/orders', [AdminOrderController::class, 'store'])->name('orders.store');
         Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
+        Route::post('/orders/{order}/return-inquiries', [ReturnInquiryController::class, 'store'])->name('orders.return_inquiries.store');
+        Route::post('/return-inquiries/{inquiry}/decision', [ReturnInquiryController::class, 'decide'])->name('return_inquiries.decide');
         Route::post('/orders/{order}/confirm', [AdminOrderController::class, 'confirm'])->name('orders.confirm');
         Route::post('/orders/{order}/transition', [AdminOrderController::class, 'transition'])->name('orders.transition');
         Route::post('/orders/{order}/cancel', [AdminOrderController::class, 'cancel'])->name('orders.cancel');

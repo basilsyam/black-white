@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AccountAudit extends Model
 {
@@ -11,4 +12,14 @@ class AccountAudit extends Model
     protected $fillable = ['actor_id', 'target_id', 'action', 'changes'];
 
     protected $casts = ['changes' => 'array'];
+
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    public function target(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'target_id');
+    }
 }

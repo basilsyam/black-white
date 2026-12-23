@@ -18,12 +18,22 @@ class CheckoutController extends Controller
 
     public function index(Request $request)
     {
+        $user = $request->user();
+        $customer = $user?->account_type === 'customer' ? $user : null;
+        $savedAddresses = $customer
+            ? $customer->addresses()->orderByDesc('is_default')->orderByDesc('updated_at')->get()
+            : collect();
+
         return view('checkout.index', [
             'regions' => DeliveryRegion::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
                 ->get(),
-            'merchant' => $request->user()?->account_type === 'merchant' ? $request->user() : null,
+            'merchant' => $user?->account_type === 'merchant' ? $user : null,
+            'customer' => $customer,
+            'savedAddresses' => $savedAddresses,
+            'defaultAddress' => $savedAddresses->firstWhere('is_default', true) ?? $savedAddresses->first(),
+            'policyVersions' => config('policy.versions'),
         ]);
     }
 
@@ -48,7 +58,7 @@ class CheckoutController extends Controller
                 'quote' => $exception->quote,
             ], 409);
         } catch (ConflictHttpException $exception) {
-            return response()->json(['message' => $exception->getMessage()], 409);
+            return response()->json(['message' => $exception->getMessage(), 'policy_versions' => config('policy.versions')], 409);
         } catch (ValidationException $exception) {
             return response()->json([
                 'message' => $exception->getMessage(),
@@ -70,6 +80,8 @@ class CheckoutController extends Controller
 
     public function success(Request $request, Order $order)
     {
+        abort_if($order->wholesale_account_id !== null && $request->user()?->id !== $order->wholesale_account_id, 403);
+        abort_if($order->customer_user_id !== null && $request->user()?->id !== $order->customer_user_id, 403);
         $order->load(['items', 'deliveryRegion']);
 
         return view('checkout.success', compact('order'));

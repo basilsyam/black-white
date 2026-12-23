@@ -34,6 +34,8 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
     const form = section.querySelector('[data-checkout-form]');
     const region = form.querySelector('[data-checkout-region]');
     const summary = section.querySelector('[data-checkout-summary]');
+    const summaryBox = section.querySelector('.checkout-summary');
+    const summaryTotal = section.querySelector('[data-summary-total]');
     const error = section.querySelector('[data-checkout-error]');
     const submit = section.querySelector('[data-checkout-submit]');
     const fingerprint = form.querySelector('[data-checkout-fingerprint]');
@@ -46,8 +48,50 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
     let isSubmitting = false;
 
     function formatSummary(quote) {
-        return `${quote.merchandise_subtotal_agorot / 100} ILS → ${quote.final_order_total_agorot / 100} ILS`;
+        return `${(quote.final_order_total_agorot / 100).toFixed(2)} ILS`;
     }
+
+    function renderSummary(quote) {
+        summaryTotal.textContent = formatSummary(quote);
+        const list = document.createElement('ul');
+        for (const line of quote.lines || []) {
+            const item = document.createElement('li');
+            const name = document.createElement('span');
+            const amount = document.createElement('bdi');
+            if (line.image_url) {
+                const image = document.createElement('img');
+                image.src = line.image_url;
+                image.alt = '';
+                image.width = 48;
+                image.height = 48;
+                image.loading = 'lazy';
+                item.append(image);
+            }
+            name.textContent = `${line.product_name} · ${line.variant_name} × ${line.quantity}`;
+            amount.textContent = `${(line.line_subtotal_agorot / 100).toFixed(2)} ILS`;
+            item.append(name, amount);
+            list.append(item);
+        }
+        const row = (label, value) => {
+            const p = document.createElement('p');
+            const caption = document.createElement('span');
+            const amount = document.createElement('bdi');
+            caption.textContent = label;
+            amount.textContent = `${(value / 100).toFixed(2)} ILS`;
+            p.append(caption, amount);
+            return p;
+        };
+        summary.replaceChildren(list,
+            row(section.dataset.subtotalLabel, quote.merchandise_subtotal_agorot),
+            row(section.dataset.discountLabel, quote.merchandise_discount_agorot + quote.delivery_discount_agorot),
+            row(section.dataset.deliveryLabel, quote.final_delivery_fee_agorot),
+            row(section.dataset.totalLabel, quote.final_order_total_agorot));
+    }
+
+    const mobile = matchMedia('(max-width: 760px)');
+    const syncSummary = () => { if (!mobile.matches) summaryBox.open = true; };
+    if (mobile.matches) summaryBox.open = false;
+    mobile.addEventListener('change', syncSummary);
 
     function requireReconfirmation() {
         if (reconfirmBox) {
@@ -93,7 +137,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 return;
             }
             if (!response.ok) {
-                error.textContent = payload.message || section.dataset.errorText;
+                error.textContent = payload.errors?.lines?.[0] || payload.message || section.dataset.errorText;
                 return;
             }
             if (currentQuote && currentQuote.fingerprint !== payload.fingerprint) {
@@ -106,7 +150,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 codes: current.codes,
                 delivery_region_id: current.region,
             });
-            summary.textContent = formatSummary(payload);
+            renderSummary(payload);
             error.textContent = '';
             submit.disabled = isSubmitting || !navigator.onLine;
         } catch {
@@ -121,6 +165,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
     }
 
     region.addEventListener('change', refreshQuote);
+    window.addEventListener('storage', (event) => { if (event.key === CART_KEY) refreshQuote(); });
     window.addEventListener('offline', () => {
         ++requestSequence;
         submit.disabled = true;
@@ -131,6 +176,12 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (!navigator.onLine || !currentQuote || submit.disabled || isSubmitting) return;
+        const policyAck = form.querySelector('[name="policy_acknowledged"]');
+        if (policyAck && !policyAck.checked) {
+            policyAck.reportValidity();
+            policyAck.focus();
+            return;
+        }
         if (reconfirmBox && !reconfirmBox.hidden && reconfirmInput && !reconfirmInput.checked) {
             reconfirmInput.reportValidity();
             return;
@@ -156,6 +207,18 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 body: formData,
             });
             const payload = await response.json();
+            if (response.status === 409 && payload.message === section.dataset.policyChangedText) {
+                for (const [key, version] of Object.entries(payload.policy_versions || {})) {
+                    const input = form.querySelector(`[name="${key}_version"]`);
+                    if (input) input.value = version;
+                }
+                if (policyAck) { policyAck.checked = false; policyAck.focus(); }
+                error.textContent = payload.message;
+                isSubmitting = false;
+                submit.removeAttribute('aria-busy');
+                submit.disabled = !navigator.onLine;
+                return;
+            }
             if (response.status === 409 && payload.quote) {
                 currentQuote = payload.quote;
                 fingerprint.value = payload.quote.fingerprint;
@@ -164,7 +227,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                     codes: cartState().codes,
                     delivery_region_id: region.value,
                 });
-                summary.textContent = formatSummary(payload.quote);
+                renderSummary(payload.quote);
                 requireReconfirmation();
                 error.textContent = payload.message;
                 isSubmitting = false;
@@ -173,7 +236,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 return;
             }
             if (!response.ok) {
-                error.textContent = payload.message || section.dataset.errorText;
+                error.textContent = payload.errors?.lines?.[0] || payload.errors?.phone?.[0] || payload.message || section.dataset.errorText;
                 isSubmitting = false;
                 submit.removeAttribute('aria-busy');
                 submit.disabled = !navigator.onLine;

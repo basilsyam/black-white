@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\InternationalPhone;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CheckoutRequest extends FormRequest
 {
@@ -11,13 +13,22 @@ class CheckoutRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('payment_method')) {
+            $this->merge(['payment_method' => 'cash_on_delivery']);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'cart' => ['required', 'json'],
             'full_name' => ['required', 'string', 'min:2', 'max:160'],
-            'country_calling_code' => ['required', 'regex:/^\+?[0-9]{1,4}$/'],
-            'phone' => ['required', 'string', 'regex:/^[0-9][0-9 ()-]{5,31}$/'],
+            'country_calling_code' => ['required', 'regex:/^\+[1-9][0-9]{0,3}$/'],
+            'phone_region' => ['nullable', 'string', 'size:2'],
+            'phone' => ['required', 'string', 'max:32', new InternationalPhone($this->input('country_calling_code'), $this->input('phone_region'))],
+            'payment_method' => ['required', Rule::in(array_keys(array_filter(config('checkout.payment_methods', []))))],
             'delivery_region_id' => ['required', 'string', 'exists:delivery_regions,identifier'],
             'governorate' => ['required', 'string', 'min:2', 'max:160'],
             'street' => ['required', 'string', 'min:2', 'max:240'],
@@ -28,6 +39,10 @@ class CheckoutRequest extends FormRequest
             'quote_fingerprint' => ['required', 'string', 'size:64'],
             'idempotency_key' => ['required', 'string', 'max:100'],
             'reconfirm' => ['nullable', 'boolean'],
+            'policy_acknowledged' => ['required', 'accepted'],
+            'terms_version' => ['required', 'string', 'max:60'],
+            'returns_version' => ['required', 'string', 'max:60'],
+            'privacy_version' => ['required', 'string', 'max:60'],
         ];
     }
 

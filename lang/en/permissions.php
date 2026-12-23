@@ -10,6 +10,7 @@ return [
         'promotions' => 'Promotions',
         'settings' => 'Store settings',
         'merchants' => 'Merchants',
+        'customers' => 'Customer accounts',
         'employees' => 'Employees',
         'reports' => 'Reports',
         'notifications' => 'Notifications',
@@ -73,6 +74,13 @@ return [
             'view' => 'View merchants',
             'decide' => 'Approve or reject merchants',
             'set_activation' => 'Disable or reactivate merchants',
+        ],
+        'customers' => [
+            'view' => 'View and search customer accounts',
+            'edit' => 'Edit customer account profile details',
+            'set_activation' => 'Suspend or reactivate customer accounts',
+            'issue_recovery' => 'Issue customer password recovery links',
+            'view_audit' => 'View customer account audit history',
         ],
         'employees' => [
             'view' => 'View employees',

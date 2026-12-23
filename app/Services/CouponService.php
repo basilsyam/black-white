@@ -404,11 +404,46 @@ class CouponService
 
         $variants = ProductVariant::query()
             ->whereIn('id', array_column($lines, 'variant_id'))
-            ->with(['product.categories'])
+            ->with(['product.categories', 'product.images.mediaAsset'])
             ->get()->keyBy('id');
 
+        $quantities = [];
+        foreach ($lines as $line) {
+            $id = (int) ($line['variant_id'] ?? 0);
+            $quantities[$id] = ($quantities[$id] ?? 0) + max(1, (int) ($line['quantity'] ?? 1));
+        }
+        if ($this->audience->resolve($user) !== 'wholesale') {
+            $sizes = [];
+            foreach ($quantities as $id => $quantity) {
+                $variant = $variants->get($id);
+                if ($variant?->product?->product_type !== 'perfume') {
+                    continue;
+                }
+                $label = mb_strtolower(preg_replace('/\s+/u', '', (string) ($variant->label_en ?: $variant->label_ar)));
+                $identity = $variant->product_id.'|'.($label !== '' ? $label : $variant->id);
+                $sizes[$identity] = ($sizes[$identity] ?? 0) + $quantity;
+                if ($sizes[$identity] > 2) {
+                    throw ValidationException::withMessages(['lines' => __('catalog.perfume_limit')]);
+                }
+            }
+        }
+
+        $merged = [];
+        foreach ($lines as $line) {
+            $id = (int) $line['variant_id'];
+            if (isset($merged[$id])) {
+                if (($merged[$id]['manual_override_agorot'] ?? null) !== ($line['manual_override_agorot'] ?? null)) {
+                    throw ValidationException::withMessages(['lines' => __('validation.invalid')]);
+                }
+                $merged[$id]['quantity'] += max(1, (int) ($line['quantity'] ?? 1));
+            } else {
+                $merged[$id] = $line;
+                $merged[$id]['quantity'] = max(1, (int) ($line['quantity'] ?? 1));
+            }
+        }
+
         $result = [];
-        foreach (array_values($lines) as $index => $line) {
+        foreach (array_values($merged) as $index => $line) {
             $variant = $variants->get((int) $line['variant_id']);
             if ($variant === null) {
                 throw ValidationException::withMessages(["lines.$index.variant_id" => 'Invalid variant.']);
@@ -422,12 +457,12 @@ class CouponService
             $available = $variant->is_active
                 && $variant->product->isPublishedNow()
                 && ! $variant->product->is_coming_soon
-                && $variant->stock_quantity >= $quantity;
+                && $variant->stock_quantity >= $quantities[$variant->id];
             $availabilityReason = match (true) {
                 ! $variant->is_active => 'inactive_variant',
                 ! $variant->product->isPublishedNow() => 'unpublished_product',
                 $variant->product->is_coming_soon => 'coming_soon',
-                $variant->stock_quantity < $quantity => 'insufficient_stock',
+                $variant->stock_quantity < $quantities[$variant->id] => 'insufficient_stock',
                 default => null,
             };
             $result[] = [
@@ -436,6 +471,7 @@ class CouponService
                 'product' => $variant->product,
                 'product_name' => $variant->product->localized('name'),
                 'product_type' => $variant->product->product_type,
+                'image_url' => $variant->product->images->first()?->url('card'),
                 'sku' => $variant->sku,
                 'variant_name' => $variant->localized('label'),
                 'quantity' => $quantity,
@@ -832,6 +868,7 @@ class CouponService
      */
     public function recalculateReserved(Order $order, User $actor, string $phone, int $fee, string $region): array
     {
+        $phone = PhoneNumber::normalize($phone) ?? $phone;
         $items = $order->items()->with(['product' => fn ($query) => $query->withTrashed()->with('categories')])->orderBy('id')->get();
         $subtotal = $items->sum('line_subtotal_agorot');
         $reservations = CouponReservation::where('order_reference', $order->order_number)

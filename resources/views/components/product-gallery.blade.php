@@ -44,7 +44,7 @@
 
         <dialog data-gallery-dialog>
             <button type="button" data-gallery-close>{{ __('media.close') }}</button>
-            <img data-gallery-dialog-img src="{{ $primary['gallery_url'] }}" alt="{{ $primary['alt'] ?? $title }}">
+            <img data-gallery-dialog-img data-src="{{ $primary['gallery_url'] }}" alt="{{ $primary['alt'] ?? $title }}">
         </dialog>
     </div>
 @else

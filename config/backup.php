@@ -36,6 +36,8 @@ return [
         'delivery_regions',
         'orders',
         'order_items',
+        'order_return_inquiries',
+        'order_return_inquiry_items',
         'order_histories',
         'order_idempotency',
         'notification_outbox',
@@ -51,5 +53,6 @@ return [
         'notification_preferences',
         'outbound_messages',
         'notification_audits',
+        'storefront_links',
     ],
 ];

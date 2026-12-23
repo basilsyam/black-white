@@ -4,6 +4,7 @@
         @csrf
         @method('PATCH')
         <label>{{ __('accounts.name') }} <input name="name" maxlength="100" value="{{ old('name', auth()->user()->name) }}" required></label>
+        <x-phone-field :value="auth()->user()->phone" :required="false" :label="__('accounts.phone')" />
         <button type="submit">{{ __('accounts.save') }}</button>
     </form>
 </x-layout>

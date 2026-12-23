@@ -189,6 +189,7 @@ class BackupRestoreIntegrationTest extends MysqlTestCase
             'building_identifier' => 'B1',
             'quote_fingerprint' => $quote['fingerprint'],
             'idempotency_key' => 'backup-order',
+            'policy_acknowledged' => true, 'terms_version' => config('policy.versions.terms'), 'returns_version' => config('policy.versions.returns'), 'privacy_version' => config('policy.versions.privacy'),
         ], null, hash('sha256', 'session:backup'), 'en');
         app(PaymentService::class)->recordPayment($owner, $order, [
             'amount' => '110.00',

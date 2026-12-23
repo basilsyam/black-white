@@ -98,6 +98,10 @@ class PaymentsAndRefundsTest extends TestCase
             'building_identifier' => 'Bldg 5',
             'quote_fingerprint' => $quote['fingerprint'],
             'idempotency_key' => 'fin-ord-'.uniqid(),
+            'policy_acknowledged' => true,
+            'terms_version' => config('policy.versions.terms'),
+            'returns_version' => config('policy.versions.returns'),
+            'privacy_version' => config('policy.versions.privacy'),
         ], null, 'scope-'.uniqid(), 'ar');
     }
 

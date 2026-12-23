@@ -1,0 +1,7 @@
+.phone-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: .75rem; align-items: end; }
+.phone-field > label:last-child { grid-column: 1 / -1; }
+.phone-field label { display: grid; gap: .35rem; }
+.phone-field input, .phone-field select { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--f01-border, #aaa); border-radius: 8px; padding: .6rem .75rem; background: var(--f01-bg, #fff); color: var(--f01-text, #111); font: inherit; }
+.phone-field input:focus-visible, .phone-field select:focus-visible { outline: 2px solid var(--f01-gold, #a48648); outline-offset: 2px; }
+.phone-field select { direction: ltr; }
+@media (max-width: 420px) { .phone-field { grid-template-columns: 1fr; } .phone-field > label:last-child { grid-column: auto; } }

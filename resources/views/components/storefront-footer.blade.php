@@ -1,3 +1,4 @@
+@php($storeLinks = app(\App\Support\StorefrontLinks::class))
 <footer class="store-footer">
     <div class="store-footer-inner">
         <div class="store-footer-brand">
@@ -17,6 +18,9 @@
             <h2>{{ __('footer.help') }}</h2>
             <a href="{{ route('cart.index') }}">{{ __('order.cart') }}</a>
             <a href="{{ route('wishlist.index') }}">{{ __('order.wishlist') }}</a>
+            <a href="{{ route('orders.track') }}">{{ __('phone.track_title') }}</a>
+            <a href="{{ route('info.contact') }}">{{ __('info.contact.title') }}</a>
+            <a href="{{ route('info.returns') }}">{{ __('info.returns.title') }}</a>
             @guest
                 <a href="{{ route('login') }}">{{ __('accounts.login') }}</a>
                 <a href="{{ route('merchant.register') }}">{{ __('accounts.register') }}</a>
@@ -24,11 +28,19 @@
                 <a href="{{ route('profile') }}">{{ __('accounts.profile') }}</a>
             @endguest
         </nav>
-        <div class="store-footer-place">
-            <h2>{{ __('footer.location') }}</h2>
-            <p>{{ __('storefront.palestine') }}</p>
-            <p>{{ __('footer.online') }}</p>
-        </div>
+        <nav aria-label="{{ __('info.company') }}">
+            <h2>{{ __('info.company') }}</h2>
+            <a href="{{ route('info.about') }}">{{ __('info.about.title') }}</a>
+            <a href="{{ route('info.privacy') }}">{{ __('info.privacy.title') }}</a>
+            <a href="{{ route('info.terms') }}">{{ __('info.terms.title') }}</a>
+            <a href="{{ route('merchant.register') }}">{{ __('accounts.register') }}</a>
+        </nav>
+        <nav aria-label="{{ __('info.contact.title') }}">
+            <h2>{{ __('info.contact.title') }}</h2>
+            @if ($storeLinks->get('whatsapp'))<a href="https://wa.me/{{ ltrim($storeLinks->get('whatsapp'), '+') }}" rel="noopener noreferrer" target="_blank"><x-f01-icon name="whatsapp" /><span>{{ __('footer.whatsapp') }}</span></a>@endif
+            @if ($storeLinks->get('instagram'))<a href="{{ $storeLinks->get('instagram') }}" rel="noopener noreferrer" target="_blank"><x-f01-icon name="instagram" /><span>{{ __('footer.instagram') }}</span></a>@endif
+            @if ($storeLinks->get('facebook'))<a href="{{ $storeLinks->get('facebook') }}" rel="noopener noreferrer" target="_blank"><x-f01-icon name="facebook" /><span>{{ __('footer.facebook') }}</span></a>@endif
+        </nav>
     </div>
     <div class="store-footer-bottom">
         <span>© {{ date('Y') }} <bdi>{{ 'Black & White' }}</bdi></span>

@@ -138,4 +138,5 @@ return [
         'negative_inventory' => 'Inventory cannot become negative.',
         'no_stock_change' => 'Target quantity matches the current stock.',
     ],
+    'perfume_limit' => 'Limit: two units per perfume size in one order.',
 ];

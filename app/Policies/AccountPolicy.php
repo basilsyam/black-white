@@ -20,4 +20,9 @@ class AccountPolicy
     {
         return $target->account_type === 'merchant' && Permissions::allows($actor, $ability);
     }
+
+    public function manageCustomer(User $actor, User $target, string $ability): bool
+    {
+        return $target->account_type === 'customer' && Permissions::allows($actor, $ability);
+    }
 }

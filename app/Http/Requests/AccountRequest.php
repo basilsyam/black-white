@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,10 @@ class AccountRequest extends FormRequest
             $this->merge(['username' => strtolower(trim($username))]);
         }
         if (is_string($phone = $this->input('phone'))) {
-            $this->merge(['phone' => preg_replace('/[\s().-]+/u', '', $phone)]);
+            $normalized = $this->filled('phone_region')
+                ? PhoneNumber::normalizeWithCallingCode($this->input('country_calling_code'), $phone, $this->input('phone_region'))
+                : PhoneNumber::normalizeE164($phone);
+            $this->merge(['phone' => $normalized ?? preg_replace('/[\s().-]+/u', '', $phone)]);
         }
     }
 
@@ -42,7 +46,14 @@ class AccountRequest extends FormRequest
         }
 
         if ($this->routeIs('profile.update')) {
-            return ['name' => ['required', 'string', 'max:100']];
+            return [
+                'name' => ['required', 'string', 'max:100'],
+                'phone' => ['nullable', 'string', 'regex:/\A\+[1-9][0-9]{6,14}\z/', function ($attribute, $value, $fail) {
+                    if (PhoneNumber::normalizeE164($value) === null) {
+                        $fail(__('accounts.phone_format'));
+                    }
+                }],
+            ];
         }
 
         $target = $this->route('employee');
@@ -58,7 +69,11 @@ class AccountRequest extends FormRequest
         ];
 
         if ($this->routeIs('merchant.register.store')) {
-            $rules['phone'] = ['required', 'string', 'regex:/\A\+[1-9][0-9]{6,14}\z/'];
+            $rules['phone'] = ['required', 'string', 'regex:/\A\+[1-9][0-9]{6,14}\z/', function ($attribute, $value, $fail) {
+                if (PhoneNumber::normalizeE164($value) === null) {
+                    $fail(__('accounts.phone_format'));
+                }
+            }];
         }
 
         return $rules;

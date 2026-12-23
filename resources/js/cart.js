@@ -29,15 +29,19 @@ function saveCart(state) {
     window.dispatchEvent(new CustomEvent('bw-cart-changed'));
 }
 
-function addLine(variantId, productId, quantity = 1) {
+function addLine(variantId, productId, quantity = 1, max = 99) {
+    if (!Number.isInteger(variantId) || variantId < 1 || !Number.isInteger(quantity) || quantity < 1 || !Number.isInteger(max) || max < 1) return false;
     const state = cartState();
     const existing = state.lines.find((line) => line.variant_id === variantId);
     if (existing) {
+        if (existing.quantity + quantity > max) return false;
         existing.quantity = Math.min(99, existing.quantity + quantity);
     } else {
+        if (quantity > max) return false;
         state.lines.push({ variant_id: variantId, product_id: productId, quantity });
     }
     saveCart(state);
+    return true;
 }
 
 function removeLine(variantId, quantity = null) {
@@ -136,15 +140,20 @@ function renderCartPage(page) {
             `).join('');
             summary.textContent = `${payload.merchandise_subtotal_agorot / 100} ILS — ${payload.final_order_total_agorot / 100} ILS`;
         })
-        .catch(() => {
-            summary.textContent = page.dataset.errorText;
+        .catch((payload) => {
+            summary.textContent = payload?.errors?.lines?.[0] || payload?.message || page.dataset.errorText;
         });
 }
 
 document.querySelectorAll('[data-add-to-cart]').forEach((button) => {
     button.addEventListener('click', () => {
-        addLine(Number(button.dataset.variantId), Number(button.dataset.productId), 1);
-        button.textContent = '✓';
+        const quantity = Number(button.closest('[data-product-detail]')?.querySelector('[data-detail-quantity]')?.value || 1);
+        const added = addLine(Number(button.dataset.variantId), Number(button.dataset.productId), quantity, Number(button.dataset.max || 99));
+        if (added) button.textContent = '✓';
+        else {
+            const status = button.closest('[data-product-detail]')?.querySelector('[data-detail-status]');
+            if (status) status.textContent = button.dataset.limitText || '';
+        }
     });
 });
 

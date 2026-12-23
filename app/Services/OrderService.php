@@ -74,6 +74,7 @@ class OrderService
         $phone = PhoneNumber::normalizeWithCallingCode(
             $data['country_calling_code'],
             $data['phone'],
+            $data['phone_region'] ?? null,
         );
         if ($phone === null) {
             throw ValidationException::withMessages(['phone' => 'Invalid phone number.']);
@@ -86,6 +87,8 @@ class OrderService
             'full_name' => $data['full_name'],
             'country_calling_code' => $data['country_calling_code'],
             'phone' => $data['phone'],
+            'phone_e164' => $phone,
+            'payment_method' => $data['payment_method'] ?? 'cash_on_delivery',
             'governorate' => $data['governorate'],
             'street' => $data['street'],
             'building_identifier' => $data['building_identifier'],
@@ -94,6 +97,9 @@ class OrderService
             'customer_notes' => $data['customer_notes'] ?? null,
             'quote_fingerprint' => $data['quote_fingerprint'],
             'language' => $language,
+            'terms_version' => $data['terms_version'] ?? null,
+            'returns_version' => $data['returns_version'] ?? null,
+            'privacy_version' => $data['privacy_version'] ?? null,
         ], JSON_THROW_ON_ERROR));
 
         $existing = OrderIdempotency::query()
@@ -109,6 +115,15 @@ class OrderService
             }
 
             throw new ConflictHttpException('The order submission is already in progress.');
+        }
+
+        if (($data['policy_acknowledged'] ?? false) !== true && ($data['policy_acknowledged'] ?? null) !== '1' && ($data['policy_acknowledged'] ?? null) !== 1) {
+            throw ValidationException::withMessages(['policy_acknowledged' => __('c01.ack_required')]);
+        }
+        foreach (config('policy.versions') as $key => $version) {
+            if (($data[$key.'_version'] ?? null) !== $version) {
+                throw new ConflictHttpException(__('c01.policy_changed'));
+            }
         }
 
         $quote = $this->quote(
@@ -214,10 +229,12 @@ class OrderService
         $order = Order::create([
             'order_number' => $this->uniqueOrderNumber(),
             'wholesale_account_id' => $quote['audience'] === 'wholesale' ? $user?->id : null,
+            'customer_user_id' => ($user !== null && $user->account_type === 'customer' && $user->active) ? $user->id : null,
             'customer_audience' => $quote['audience'],
             'customer_name' => $data['full_name'],
             'phone_normalized' => $phone,
-            'phone_display' => trim($data['country_calling_code'].' '.$data['phone']),
+            'phone_display' => $phone,
+            'payment_method' => $data['payment_method'] ?? 'cash_on_delivery',
             'delivery_region_id' => $region->id,
             'delivery_region_snapshot' => [
                 'identifier' => $region->identifier,
@@ -247,6 +264,10 @@ class OrderService
             'currency' => 'ILS',
             'accepted_quote_fingerprint' => $quote['fingerprint'],
             'submitted_at' => now(),
+            'policy_accepted_at' => now(),
+            'terms_version' => $data['terms_version'],
+            'returns_version' => $data['returns_version'],
+            'privacy_version' => $data['privacy_version'],
         ]);
 
         $region->refresh();

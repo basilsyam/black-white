@@ -4,7 +4,7 @@
     @php($seo = app(\App\Support\StorefrontSeo::class)->page(request()))
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <title>{{ $seoMetadata['title'] ?? $title ?? __('ui.shop') }} | {{ config('app.name') }}</title>
     @if ($seo)

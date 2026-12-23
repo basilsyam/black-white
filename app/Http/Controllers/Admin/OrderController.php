@@ -9,6 +9,7 @@ use App\Models\OrderStatus;
 use App\Models\ProductVariant;
 use App\Models\TransferAccount;
 use App\Models\User;
+use App\Rules\InternationalPhone;
 use App\Services\FinancialService;
 use App\Services\OrderManagementService;
 use App\Services\OrderWorkflowService;
@@ -39,6 +40,7 @@ class OrderController extends Controller
             $q = trim((string) $request->query('q'));
             $query->where(function ($sub) use ($q) {
                 $sub->whereLike('order_number', "%{$q}%")
+                    ->orWhere('public_reference', strtoupper($q))
                     ->orWhereLike('customer_name', "%{$q}%")
                     ->orWhereLike('phone_normalized', "%{$q}%");
             });
@@ -98,8 +100,9 @@ class OrderController extends Controller
         $data = $request->validate([
             'source' => ['required', Rule::in(['whatsapp', 'phone', 'manual_online'])],
             'full_name' => ['required', 'string', 'max:160'],
-            'country_calling_code' => ['required', 'string', 'max:8'],
-            'phone' => ['required', 'string', 'max:32'],
+            'country_calling_code' => ['required', 'string', 'regex:/^\+[1-9][0-9]{0,3}$/'],
+            'phone_region' => ['nullable', 'string', 'size:2'],
+            'phone' => ['required', 'string', 'max:32', new InternationalPhone($request->input('country_calling_code'), $request->input('phone_region'))],
             'delivery_region_id' => ['required', 'string', 'exists:delivery_regions,identifier'],
             'governorate' => ['required', 'string', 'max:160'],
             'street' => ['required', 'string', 'max:240'],
@@ -147,6 +150,9 @@ class OrderController extends Controller
             'refundReviews.decider',
             'refund',
             'financialAudits.actor',
+            'returnInquiries.items.orderItem',
+            'returnInquiries.recorder',
+            'returnInquiries.decider',
         ]);
 
         $statuses = OrderStatus::visible()->orderBy('sort_order')->get();
@@ -311,8 +317,9 @@ class OrderController extends Controller
         $data = $request->validate([
             'version' => ['required', 'integer', 'min:1'],
             'customer_name' => ['required', 'string', 'max:160'],
-            'country_calling_code' => ['required', 'string', 'max:8'],
-            'phone' => ['required', 'string', 'max:32'],
+            'country_calling_code' => ['required', 'string', 'regex:/^\+[1-9][0-9]{0,3}$/'],
+            'phone_region' => ['nullable', 'string', 'size:2'],
+            'phone' => ['required', 'string', 'max:32', new InternationalPhone($request->input('country_calling_code'), $request->input('phone_region'))],
             'delivery_region_id' => ['required', 'string', 'exists:delivery_regions,identifier'],
             'governorate' => ['required', 'string', 'max:160'],
             'street' => ['required', 'string', 'max:240'],

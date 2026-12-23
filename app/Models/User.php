@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -46,12 +47,45 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'active' => 'boolean',
             'permissions' => 'array',
             'permission_version' => 'integer',
             'session_version' => 'integer',
             'decision_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
+            'suspended_at' => 'datetime',
         ];
+    }
+
+    public function isCustomer(): bool
+    {
+        return $this->account_type === 'customer';
+    }
+
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(CustomerAddress::class);
+    }
+
+    public function wishlistItems(): HasMany
+    {
+        return $this->hasMany(CustomerWishlistItem::class);
+    }
+
+    public function cartItems(): HasMany
+    {
+        return $this->hasMany(CustomerCartItem::class);
+    }
+
+    public function customerOrders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'customer_user_id');
+    }
+
+    public function recoveryTokens(): HasMany
+    {
+        return $this->hasMany(CustomerPasswordRecoveryToken::class);
     }
 }

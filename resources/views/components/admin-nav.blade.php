@@ -37,6 +37,13 @@
         </a>
     @endcan
 
+    @can('customers.view')
+        <a href="{{ route('admin.customers.index') }}" @if(request()->routeIs('admin.customers.*')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
+            <span>{{ __('f16.staff.nav_title') }}</span>
+        </a>
+    @endcan
+
     @can('notifications.read_own')
         <a href="{{ route('admin.notifications.index') }}" @if(request()->routeIs('admin.notifications.*', 'admin.outbound-messages.*')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
@@ -132,6 +139,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
             <span>{{ __('ui.common.transfer_accounts_summary') }}</span>
         </a>
+    @endcan
+    @can('settings.manage_links')
+        <a href="{{ route('admin.storefront-links.index') }}">{{ __('info.contact.title') }}</a>
     @endcan
     @can('settings.manage_delivery_fees')
         <a href="{{ route('admin.delivery-regions.index') }}" @if(request()->routeIs('admin.delivery-regions.*')) aria-current="page" @endif>

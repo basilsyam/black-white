@@ -3,7 +3,7 @@
     $links = ['perfumes', 'bakhoor', 'gift_boxes'];
     $logo = Vite::asset('resources/images/bw-logo.webp');
     $languageLabel = __('f01.languages.'.app()->getLocale());
-    $accountUrl = route(auth()->check() ? 'profile' : 'login');
+    $accountUrl = route(auth()->check() ? (auth()->user()->account_type === 'customer' ? 'account.overview' : 'profile') : 'login');
 @endphp
 <header class="f01-header" data-f01-header data-catalog="{{ route('catalog.index') }}" data-brands="{{ route('catalog.brands') }}" data-quote="{{ route('cart.quote') }}" data-product="{{ route('catalog.product', ['product' => '__ID__']) }}" data-csrf="{{ csrf_token() }}" data-error="{{ __('ui.common.error') }}" data-loading="{{ __('f01.loading') }}" data-empty-cart="{{ __('order.cart_empty') }}" data-empty-wishlist="{{ __('order.wishlist_empty') }}" data-remove="{{ __('ui.common.remove') }}" data-add="{{ __('order.add_to_cart') }}" data-region-required="{{ __('f01.region_required') }}" data-unavailable="{{ __('f01.unavailable') }}">
     <div class="f01-top">
@@ -23,12 +23,12 @@
         </div>
     </div>
     <nav class="f01-nav" aria-label="{{ __('ui.navigation') }}">
-        <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif>{{ __('ui.home') }}</a>
-        <a href="{{ route('catalog.index') }}" @if(request()->routeIs('catalog.index')) aria-current="page" @endif>{{ __('catalog.all_products') }}</a>
+        <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif><x-f01-icon name="home" /><span>{{ __('ui.home') }}</span></a>
+        <a href="{{ route('catalog.index') }}" @if(request()->routeIs('catalog.index')) aria-current="page" @endif><x-f01-icon name="products" /><span>{{ __('catalog.all_products') }}</span></a>
         @foreach($links as $link)
-            <a href="{{ route('catalog.'.$link) }}" @if(request()->routeIs('catalog.'.$link)) aria-current="page" @endif>{{ __('catalog.'.$link) }}</a>
+            <a href="{{ route('catalog.'.$link) }}" @if(request()->routeIs('catalog.'.$link)) aria-current="page" @endif><x-f01-icon :name="$link === 'gift_boxes' ? 'gift' : $link" /><span>{{ __('catalog.'.$link) }}</span></a>
         @endforeach
-        <a href="{{ route('catalog.offers') }}" @if(request()->routeIs('catalog.offers', 'catalog.daily_offers')) aria-current="page" @endif>{{ __('catalog.offers') }}</a>
+        <a href="{{ route('catalog.offers') }}" @if(request()->routeIs('catalog.offers', 'catalog.daily_offers')) aria-current="page" @endif><x-f01-icon name="offers" /><span>{{ __('catalog.offers') }}</span></a>
     </nav>
     <p data-offline role="status" tabindex="-1" hidden>{{ __('storefront.offline') }}</p>
 </header>
@@ -50,6 +50,7 @@
                 <a href="{{ route('catalog.'.$link) }}">{{ __('catalog.'.$link) }}</a>
             @endforeach
             <a href="{{ route('catalog.offers') }}">{{ __('catalog.offers') }}</a>
+            <a href="{{ route('orders.track') }}">{{ __('phone.track_title') }}</a>
             @foreach(['account' => 'f01.account', 'wishlist' => 'order.wishlist', 'cart' => 'order.cart'] as $panel => $label)
                 <button type="button" data-f01-open="{{ $panel }}" aria-controls="f01-{{ $panel }}" aria-expanded="false"><x-f01-icon :name="$panel" />{{ __($label) }}</button>
             @endforeach
@@ -68,6 +69,7 @@
             <a href="{{ route('catalog.index') }}">{{ __('f01.wholesale') }}</a>
         @endif
         <div class="f01-list f01-scroll"><x-f01-account />
+            <a href="{{ route('orders.track') }}">{{ __('phone.track_title') }}</a>
             @guest<a href="{{ route('merchant.register') }}">{{ __('accounts.register') }}</a>@endguest
             @auth<a href="{{ route('wishlist.index') }}">{{ __('order.wishlist') }}</a>@endauth
             @if($seo)<button type="button" data-install-pwa hidden>{{ __('storefront.install') }}</button><details><summary>{{ __('storefront.install_help') }}</summary><p>{{ __('storefront.install_instructions') }}</p></details>@endif

@@ -14,8 +14,7 @@
             <option value="he">עברית</option>
         </select>
         <input name="full_name" placeholder="{{ __('order.full_name') }}" required>
-        <input name="country_calling_code" value="+970" required>
-        <input name="phone" placeholder="{{ __('order.phone') }}" required>
+        <x-phone-field />
         <select name="delivery_region_id" required>
             @foreach ($regions as $region)
                 <option value="{{ $region->identifier }}">{{ $region->localized('name') }} ({{ \App\Support\Money::fromAgorot($region->delivery_fee_agorot) }} ILS)</option>

@@ -148,6 +148,10 @@ class ReportsAndBackupsTest extends TestCase
             'building_identifier' => 'B1',
             'quote_fingerprint' => $quote['fingerprint'],
             'idempotency_key' => 'rb-ord-'.uniqid(),
+            'policy_acknowledged' => true,
+            'terms_version' => config('policy.versions.terms'),
+            'returns_version' => config('policy.versions.returns'),
+            'privacy_version' => config('policy.versions.privacy'),
         ], null, 'scope-'.uniqid(), 'ar');
     }
 
@@ -310,7 +314,7 @@ class ReportsAndBackupsTest extends TestCase
         unset($fixture['id']);
         foreach (array_chunk(range(1, 2000), 100) as $numbers) {
             DB::table('orders')->insert(array_map(
-                fn ($number) => [...$fixture, 'order_number' => 'EXPORT-'.$number],
+                fn ($number) => [...$fixture, 'order_number' => 'EXPORT-'.$number, 'public_reference' => 'BW-EXPORT-'.$number],
                 $numbers
             ));
         }

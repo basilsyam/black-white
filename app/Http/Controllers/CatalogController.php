@@ -150,17 +150,10 @@ class CatalogController extends Controller
 
         $product->load(['brand', 'categories', 'activeVariants', 'images.mediaAsset']);
 
-        $availability = $product->availabilityState();
-        if ($availability === 'sold_out' && ! $product->allow_sold_out_page) {
-            abort(404);
-        }
-
         $audience = $this->audience->resolve($request->user());
         $presented = $this->catalog->presentProduct($product, $audience);
 
-        $recommendations = $availability === 'sold_out'
-            ? $this->catalog->similarProducts($product, 6)
-            : collect();
+        $recommendations = $this->catalog->similarProducts($product, 13);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -181,6 +174,21 @@ class CatalogController extends Controller
             'recommendations' => $recommendations,
             'catalogService' => $this->catalog,
         ]);
+    }
+
+    public function related(Request $request, Product $product)
+    {
+        abort_unless($product->isPublishedNow(), 404);
+        $offset = $request->validate(['offset' => ['required', 'integer', 'min:12', 'max:120']])['offset'];
+        $product->load('categories');
+        $audience = $this->audience->resolve($request->user());
+        $items = $this->catalog->similarProducts($product, $offset + 13);
+        $html = $items->slice($offset, 12)->map(fn (Product $item) => view('components.product-card', [
+            'item' => $this->catalog->presentProduct($item, $audience),
+        ])->render())->implode('');
+
+        return response()->json(['html' => $html, 'has_more' => $items->count() > $offset + 12, 'next_offset' => $offset + 12])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function slug(string $slug)

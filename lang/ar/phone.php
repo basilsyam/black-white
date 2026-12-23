@@ -1,0 +1,3 @@
+<?php
+
+return ['country' => 'مفتاح دولة الهاتف', 'search' => 'ابحث عن دولة أو مفتاح', 'copy' => 'نسخ الرقم', 'track_title' => 'متابعة الطلب', 'track_help' => 'أدخل مرجع الطلب ورقم الهاتف المستخدم عند الطلب.', 'track_action' => 'عرض حالة الطلب', 'track_invalid' => 'تعذر العثور على طلب بهذه المعلومات.', 'reference' => 'مرجع الطلب', 'order_summary' => 'ملخص الطلب', 'subtotal' => 'قيمة المنتجات', 'delivery' => 'التوصيل', 'discount' => 'الخصم', 'payment_method' => 'طريقة الدفع', 'payment_methods' => ['cash_on_delivery' => 'نقدًا عند الاستلام', 'bank_transfer_on_delivery' => 'تحويل بنك فلسطين عند الاستلام']];

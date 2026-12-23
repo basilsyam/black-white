@@ -53,6 +53,9 @@
         </fieldset>
 
         @include('catalog.admin._localized_fields', ['record' => $product])
+        @foreach (['ar', 'en', 'he'] as $locale)
+            <label>{{ __('f11.additional_info') }} ({{ strtoupper($locale) }}) <textarea name="additional_info_{{ $locale }}" maxlength="5000">{{ old('additional_info_'.$locale, $product?->{'additional_info_'.$locale}) }}</textarea></label>
+        @endforeach
 
         <fieldset>
             <legend>{{ __('catalog.specifications') }}</legend>
@@ -88,6 +91,8 @@
             <label for="new_arrival_until">{{ __('catalog.new_arrival_until') }}</label>
             <input id="new_arrival_until" name="new_arrival_until" type="datetime-local" value="{{ old('new_arrival_until', $product?->new_arrival_until?->format('Y-m-d\TH:i')) }}">
             <label><input type="checkbox" name="is_best_seller" value="1" @checked(old('is_best_seller', $product?->is_best_seller))> {{ __('catalog.is_best_seller') }}</label>
+            <input type="hidden" name="is_original" value="0">
+            <label><input type="checkbox" name="is_original" value="1" @checked(old('is_original', $product?->is_original))> {{ __('f11.original') }}</label>
             <label><input type="checkbox" name="is_featured_home" value="1" @checked(old('is_featured_home', $product?->is_featured_home))> {{ __('f03.featured_admin') }}</label>
             @can('settings.manage_home_picks')
                 <input type="hidden" name="picks_field_present" value="1">

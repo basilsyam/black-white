@@ -369,6 +369,7 @@ class ConcurrencyIntegrationTest extends MysqlTestCase
             'customer_notes' => null,
             'quote_fingerprint' => $quote['fingerprint'],
             'idempotency_key' => 'order-race',
+            'policy_acknowledged' => true, 'terms_version' => config('policy.versions.terms'), 'returns_version' => config('policy.versions.returns'), 'privacy_version' => config('policy.versions.privacy'),
         ];
 
         $results = $this->runConcurrent([
@@ -405,6 +406,7 @@ class ConcurrencyIntegrationTest extends MysqlTestCase
             'customer_notes' => null,
             'quote_fingerprint' => $quote['fingerprint'],
             'idempotency_key' => 'region-race',
+            'policy_acknowledged' => true, 'terms_version' => config('policy.versions.terms'), 'returns_version' => config('policy.versions.returns'), 'privacy_version' => config('policy.versions.privacy'),
         ];
 
         DB::statement("

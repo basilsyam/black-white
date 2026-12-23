@@ -49,9 +49,10 @@ class LocalizationAuditTest extends TestCase
             }
 
             $content = file_get_contents($file);
+            $content = preg_replace('/@php\b.*?@endphp/s', '', $content);
             // Blade directive expressions are code, not text rendered to a visitor.
             $content = preg_replace('/@[a-zA-Z_][a-zA-Z0-9_]*\s*\([^\r\n]*\)/', '', $content);
-            preg_match_all('/>([^<{]+)</', $content, $matches);
+            preg_match_all('/(?<!-)>\s*([^<{]+)</', $content, $matches);
             foreach ($matches[1] as $text) {
                 $text = trim($text);
                 if ($text !== ''
