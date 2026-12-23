@@ -22,6 +22,10 @@
 - **Before**: `.f01-drawer` minimum width `360px` risked overflow on `320px` screens; `.f05-sidebar` filter drawer allowed body scrolling on mobile; `.f05-breadcrumb` dimmed contrast with `opacity: .7`; `.f16-mobile-nav` stayed closed after resizing back to desktop; guest footer repeated merchant registration under account help.
 - **After**: Verified live at `320x640` (`htmlWidth = 300px` with menu drawer at `255px`, `body.f01-locked` applied/removed cleanly on filter drawer), `.f05-breadcrumb` uses `var(--f01-muted)`, `.f16-mobile-nav` syncs via `matchMedia`, and guest footer links show `Sign in` (`/login`) + `Create account` (`/register`) with `Join as merchant` (`/merchant/apply`) under company links.
 
+### 1.6 Desktop/Tablet Header `.f01-nav` (`Offers` Overflow on Hero Fix) (`resources/css/f01.css`)
+- **Before (User-Reported Screenshot at ~`922px`)**: Fixed `height: 48px` on `.f01-nav` combined with `gap: clamp(18px,4vw,70px)` and inherited `flex-wrap: wrap` caused `Offers` to wrap onto a second line and float outside `.f01-header` directly over the hero video.
+- **After (Screenshot Evidence — `step_84_shot_1_nav_922_light_en.png`, `step_84_shot_2_nav_922_dark_en.png`, `step_89_shot_1_nav_922_light_ar.png`, `step_89_shot_2_nav_922_light_he.png`)**: Switched `.f01-nav` to `min-height: 48px; height: auto; padding-block: 2px; gap: clamp(6px, 2.2vw, 48px); row-gap: 4px;`, added `white-space: nowrap` on links, and tuned `768px–1150px` sizing. All 6 links align on one row (`y=90.80..134.80px` inside `137.60px` header) across `768px`, `922px`, `1024px`, `1280px`, and `1440px` in EN, AR, and HE.
+
 ---
 
 ## 2. Modified Files Inventory
