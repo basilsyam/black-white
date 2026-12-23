@@ -6,10 +6,10 @@ use App\Models\HomeCurationAudit;
 use App\Models\HomePriceFilter;
 use App\Models\HomeSectionConfig;
 use App\Models\User;
+use App\Support\RequestSchema;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -59,7 +59,7 @@ class HomePriceFilterService
 
     public function activeFilters(string $market = 'PS'): Collection
     {
-        if (! Schema::hasTable('home_price_filters') || ! Schema::hasTable('home_section_configs')) {
+        if (! RequestSchema::hasTable('home_price_filters') || ! RequestSchema::hasTable('home_section_configs')) {
             return collect();
         }
 
@@ -107,7 +107,10 @@ class HomePriceFilterService
             return false;
         }
 
-        return $this->catalog->priceBracketQuery($maxThreshold, $audience)->exists();
+        return $this->catalog->priceBracketQuery($maxThreshold, $audience)
+            ->setEagerLoads([])
+            ->reorder()
+            ->exists();
     }
 
     public function setSectionEnabled(User $actor, bool $enabled, int $expectedVersion): HomeSectionConfig

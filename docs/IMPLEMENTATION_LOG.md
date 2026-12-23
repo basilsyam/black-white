@@ -1,5 +1,18 @@
 # Implementation log
 
+## P02 — performance, caching and safe load testing (2026-12-23)
+
+Conducted performance profiling, DB/query optimization, caching/PWA review, and isolated MariaDB concurrency + Apache load testing without altering production data (`black_white`), business rules, or active session/cache/queue drivers.
+
+- **Performance & Bug Fixes**:
+  - Added `App\Support\RequestSchema` to memoize `Schema::hasTable`/`hasColumn` checks per HTTP request (`routes/web.php`, `CatalogService`, `HomePicksService`, `HomePriceFilterService`, `WholesaleSetting`) and avoided redundant `hasAnyQualifyingProduct()` correlated subqueries on `/` when the primary `priceBracketQuery()` page already returns items.
+  - Added `offerAllocations.offer` eager loading in `CatalogController::show()` and `CouponService::quoteLines()` to eliminate `2*N` offer lazy-loads on PDP and `/cart/quote` + `/checkout`.
+  - Converted `SearchService::activeSuggestions()` from `O(N)` per-suggestion queries to `<= 3` batched `whereIn` queries.
+  - Consolidated `FinancialService::reportingAggregates()` (3 queries -> 1) and `ReportingService` (`dashboard()`, `transferAccountSummary()`, `employeeActivity()`, `couponReport()`, `offerReport()`) from `O(N)` loops to grouped SQL aggregations; fixed two HTTP 500 crashes by adding `InventoryMovement::order(): BelongsTo` and replacing invalid `Coupon::withTrashed()` with `Coupon::query()`.
+  - Added reversible `database/migrations/2026_12_27_000001_add_p02_performance_indexes.php` (`orders` date indexes, `product_variants` availability composite, `order_histories` and `order_payments` employee covering indexes) and fixed MariaDB 10.4 compatibility (`1067 Invalid default value for 'recorded_at'`) in `database/migrations/2026_12_24_000002_create_order_return_inquiries.php`.
+- **Verification**: Full isolated PHPUnit (`110 tests, 1213 assertions`), Pint (`passed`), Vite build (`91 modules`, `3.01s`), PWA cache test (`1/1`), MariaDB 10.4.32 multi-process concurrency suite on port `33317` (`10 tests, 37 assertions`), MariaDB `EXPLAIN` plan checks on `bw_loadtest_p02`, and isolated Apache `2.4.58` loopback load/idempotency tests (`5/5` checkout replay -> `1` persisted order; `1/5/10/20` browse/search `0` errors with pre-set `APP_KEY`).
+- **Deliverables**: `docs/P02/{FINAL_P02_REPORT,PERFORMANCE_BASELINE,LOAD_TEST_RESULTS,CACHING_REVIEW,HOSTING_REQUIREMENTS}.md`.
+
 F03/F04 share the F02 rail/card and existing product selection and banner workflow. See FRONTEND_F03_F04_REPORT.md for test results and outstanding admin configuration, media, browser and load checks. Video looping continues while the page is open subject to browser behavior and manual pause.
 
 Frontend F02 adds the selected-perfumes rail and reusable product cards, an additive selection flag, existing banner workflow integration and responsive supplied assets. See FRONTEND_F02_REPORT.md for testing, migration requirement and remaining media-management / browser checks.

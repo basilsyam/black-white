@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\RequestSchema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Schema;
 
 class WholesaleSetting extends Model
 {
@@ -32,7 +32,7 @@ class WholesaleSetting extends Model
 
     public static function current(): self
     {
-        if (! Schema::hasTable('wholesale_settings')) {
+        if (! RequestSchema::hasTable('wholesale_settings')) {
             return new self([
                 'is_enabled' => false,
                 'min_order_agorot' => 0,

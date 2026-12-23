@@ -9,11 +9,11 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\RequestSchema;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -63,7 +63,7 @@ class CatalogService
 
     private function hasOfferPlacement(): bool
     {
-        return $this->hasOfferPlacement ??= Schema::hasColumn('offers', 'placement');
+        return $this->hasOfferPlacement ??= RequestSchema::hasColumn('offers', 'placement');
     }
 
     public function updateBrand(Brand $brand, array $data): Brand

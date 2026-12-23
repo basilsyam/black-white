@@ -88,7 +88,14 @@ class ReportingService
             ->pluck('cnt', 'payment_status')
             ->all();
 
-        $submittedValue = (int) (clone $ordersInPeriod)->sum('final_total_agorot');
+        $audienceBreakdown = (clone $ordersInPeriod)
+            ->select('customer_audience', DB::raw('COUNT(*) as cnt'), DB::raw('COALESCE(SUM(final_total_agorot), 0) as total_agorot'))
+            ->groupBy('customer_audience')
+            ->get()
+            ->keyBy('customer_audience')
+            ->toArray();
+
+        $submittedValue = (int) array_sum(array_map(static fn (array $row): int => (int) ($row['total_agorot'] ?? 0), $audienceBreakdown));
         $confirmedValue = (int) Order::query()
             ->whereBetween('confirmed_at', [$from, $to])
             ->whereNotIn('status', ['canceled', 'no_agreement'])
@@ -126,18 +133,17 @@ class ReportingService
             ->where('paid_amount_agorot', '>', 0)
             ->sum('paid_amount_agorot');
 
-        $pendingRefundReviewsCount = RefundReview::where('status', 'pending')->count();
-        $pendingRefundReviewsAmount = (int) RefundReview::where('status', 'pending')->sum('requested_amount_agorot');
+        $pendingRefundRow = RefundReview::where('status', 'pending')
+            ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(requested_amount_agorot), 0) as total')
+            ->first();
+        $pendingRefundReviewsCount = (int) ($pendingRefundRow->cnt ?? 0);
+        $pendingRefundReviewsAmount = (int) ($pendingRefundRow->total ?? 0);
 
-        $audienceBreakdown = (clone $ordersInPeriod)
-            ->select('customer_audience', DB::raw('COUNT(*) as cnt'), DB::raw('COALESCE(SUM(final_total_agorot), 0) as total_agorot'))
-            ->groupBy('customer_audience')
-            ->get()
-            ->keyBy('customer_audience')
-            ->toArray();
-
-        $activeMerchants = User::where('account_type', 'merchant')->where('merchant_status', 'approved')->where('active', true)->count();
-        $pendingMerchants = User::where('account_type', 'merchant')->where('merchant_status', 'pending')->count();
+        $merchantCounts = User::where('account_type', 'merchant')
+            ->selectRaw("COALESCE(SUM(CASE WHEN merchant_status = 'approved' AND active = 1 THEN 1 ELSE 0 END), 0) as active_cnt, COALESCE(SUM(CASE WHEN merchant_status = 'pending' THEN 1 ELSE 0 END), 0) as pending_cnt")
+            ->first();
+        $activeMerchants = (int) ($merchantCounts->active_cnt ?? 0);
+        $pendingMerchants = (int) ($merchantCounts->pending_cnt ?? 0);
         $customerCount = (clone $ordersInPeriod)
             ->whereNotNull('phone_normalized')
             ->distinct()
@@ -389,25 +395,42 @@ class ReportingService
     public function transferAccountSummary(array $filters = [])
     {
         $accounts = TransferAccount::withTrashed()->orderBy('sort_order')->get();
+        if ($accounts->isEmpty()) {
+            return $accounts;
+        }
 
-        return $accounts->map(function (TransferAccount $account) use ($filters) {
-            $payQuery = OrderPayment::where('transfer_account_id', $account->id)->where('status', 'valid');
-            $refQuery = OrderRefund::where('transfer_account_id', $account->id);
+        $payQuery = OrderPayment::query()
+            ->whereNotNull('transfer_account_id')
+            ->where('status', 'valid');
+        $refQuery = OrderRefund::query()->whereNotNull('transfer_account_id');
 
-            if (! empty($filters['date_from'])) {
-                $from = CarbonImmutable::parse((string) $filters['date_from'], self::BUSINESS_TZ)->startOfDay()->utc();
-                $payQuery->where('paid_at', '>=', $from);
-                $refQuery->where('refunded_at', '>=', $from);
-            }
-            if (! empty($filters['date_to'])) {
-                $to = CarbonImmutable::parse((string) $filters['date_to'], self::BUSINESS_TZ)->endOfDay()->utc();
-                $payQuery->where('paid_at', '<=', $to);
-                $refQuery->where('refunded_at', '<=', $to);
-            }
+        if (! empty($filters['date_from'])) {
+            $from = CarbonImmutable::parse((string) $filters['date_from'], self::BUSINESS_TZ)->startOfDay()->utc();
+            $payQuery->where('paid_at', '>=', $from);
+            $refQuery->where('refunded_at', '>=', $from);
+        }
+        if (! empty($filters['date_to'])) {
+            $to = CarbonImmutable::parse((string) $filters['date_to'], self::BUSINESS_TZ)->endOfDay()->utc();
+            $payQuery->where('paid_at', '<=', $to);
+            $refQuery->where('refunded_at', '<=', $to);
+        }
 
-            $received = (int) $payQuery->sum('amount_agorot');
-            $count = (int) $payQuery->count();
-            $refunded = (int) $refQuery->sum('amount_agorot');
+        $paymentsByAccount = $payQuery
+            ->select('transfer_account_id', DB::raw('COUNT(*) as cnt'), DB::raw('COALESCE(SUM(amount_agorot), 0) as received'))
+            ->groupBy('transfer_account_id')
+            ->get()
+            ->keyBy('transfer_account_id');
+
+        $refundsByAccount = $refQuery
+            ->select('transfer_account_id', DB::raw('COALESCE(SUM(amount_agorot), 0) as refunded'))
+            ->groupBy('transfer_account_id')
+            ->pluck('refunded', 'transfer_account_id');
+
+        return $accounts->map(function (TransferAccount $account) use ($paymentsByAccount, $refundsByAccount) {
+            $payRow = $paymentsByAccount->get($account->id);
+            $received = (int) ($payRow->received ?? 0);
+            $count = (int) ($payRow->cnt ?? 0);
+            $refunded = (int) ($refundsByAccount->get($account->id) ?? 0);
 
             return [
                 'account' => $account,
@@ -425,23 +448,37 @@ class ReportingService
     public function employeeActivity(array $filters = [])
     {
         $employees = User::whereIn('account_type', ['owner', 'employee'])->orderBy('name')->get();
+        if ($employees->isEmpty()) {
+            return $employees;
+        }
 
+        $employeeIds = $employees->pluck('id')->all();
         $from = ! empty($filters['date_from']) ? CarbonImmutable::parse((string) $filters['date_from'], self::BUSINESS_TZ)->startOfDay()->utc() : null;
         $to = ! empty($filters['date_to']) ? CarbonImmutable::parse((string) $filters['date_to'], self::BUSINESS_TZ)->endOfDay()->utc() : null;
 
-        return $employees->map(function (User $employee) use ($from, $to) {
-            $histQuery = OrderHistory::where('actor_id', $employee->id);
-            $payQuery = OrderPayment::where('recorded_by', $employee->id);
-            if ($from !== null) {
-                $histQuery->where('created_at', '>=', $from);
-                $payQuery->where('created_at', '>=', $from);
-            }
-            if ($to !== null) {
-                $histQuery->where('created_at', '<=', $to);
-                $payQuery->where('created_at', '<=', $to);
-            }
+        $histQuery = OrderHistory::query()->whereIn('actor_id', $employeeIds);
+        $payQuery = OrderPayment::query()->whereIn('recorded_by', $employeeIds);
+        if ($from !== null) {
+            $histQuery->where('created_at', '>=', $from);
+            $payQuery->where('created_at', '>=', $from);
+        }
+        if ($to !== null) {
+            $histQuery->where('created_at', '<=', $to);
+            $payQuery->where('created_at', '<=', $to);
+        }
 
-            $actions = $histQuery->select('action', DB::raw('COUNT(*) as cnt'))->groupBy('action')->pluck('cnt', 'action')->all();
+        $actionsByActor = [];
+        foreach ($histQuery->select('actor_id', 'action', DB::raw('COUNT(*) as cnt'))->groupBy('actor_id', 'action')->get() as $row) {
+            $actionsByActor[(int) $row->actor_id][$row->action] = (int) $row->cnt;
+        }
+
+        $paymentsByRecorder = $payQuery
+            ->select('recorded_by', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('recorded_by')
+            ->pluck('cnt', 'recorded_by');
+
+        return $employees->map(function (User $employee) use ($actionsByActor, $paymentsByRecorder) {
+            $actions = $actionsByActor[$employee->id] ?? [];
 
             return [
                 'employee' => $employee,
@@ -450,7 +487,7 @@ class ReportingService
                 'contacts_recorded' => (int) ($actions['contact_recorded'] ?? 0),
                 'modified' => (int) ($actions['order_lines_updated'] ?? 0) + (int) ($actions['customer_details_updated'] ?? 0),
                 'canceled' => (int) ($actions['order_canceled'] ?? 0),
-                'payments_recorded' => (int) $payQuery->count(),
+                'payments_recorded' => (int) ($paymentsByRecorder->get($employee->id) ?? 0),
             ];
         });
     }
@@ -460,16 +497,37 @@ class ReportingService
      */
     public function couponReport()
     {
-        return Coupon::withTrashed()->orderByDesc('id')->get()->map(function (Coupon $coupon) {
-            $reserved = CouponReservation::where('coupon_id', $coupon->id)->where('state', 'reserved')->count();
-            $consumed = CouponReservation::where('coupon_id', $coupon->id)->where('state', 'consumed')->count();
-            $released = CouponReservation::where('coupon_id', $coupon->id)->where('state', 'released')->count();
+        $coupons = Coupon::query()->orderByDesc('id')->get();
+        if ($coupons->isEmpty()) {
+            return $coupons;
+        }
 
-            $completedSales = (int) Order::query()
-                ->where('status', 'delivered')
-                ->where('payment_status', 'paid')
-                ->whereHas('couponReservations', fn (Builder $q) => $q->where('coupon_id', $coupon->id)->where('state', 'consumed'))
-                ->sum('final_total_agorot');
+        $couponIds = $coupons->pluck('id')->all();
+
+        $stateCounts = [];
+        foreach (CouponReservation::query()
+            ->whereIn('coupon_id', $couponIds)
+            ->select('coupon_id', 'state', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('coupon_id', 'state')
+            ->get() as $row) {
+            $stateCounts[(int) $row->coupon_id][$row->state] = (int) $row->cnt;
+        }
+
+        $completedSalesByCoupon = Order::query()
+            ->join('coupon_reservations', 'coupon_reservations.order_reference', '=', 'orders.order_number')
+            ->whereIn('coupon_reservations.coupon_id', $couponIds)
+            ->where('coupon_reservations.state', 'consumed')
+            ->where('orders.status', 'delivered')
+            ->where('orders.payment_status', 'paid')
+            ->select('coupon_reservations.coupon_id', DB::raw('COALESCE(SUM(orders.final_total_agorot), 0) as total'))
+            ->groupBy('coupon_reservations.coupon_id')
+            ->pluck('total', 'coupon_reservations.coupon_id');
+
+        return $coupons->map(function (Coupon $coupon) use ($stateCounts, $completedSalesByCoupon) {
+            $states = $stateCounts[$coupon->id] ?? [];
+            $reserved = (int) ($states['reserved'] ?? 0);
+            $consumed = (int) ($states['consumed'] ?? 0);
+            $released = (int) ($states['released'] ?? 0);
 
             return [
                 'coupon' => $coupon,
@@ -477,7 +535,7 @@ class ReportingService
                 'consumed' => $consumed,
                 'released' => $released,
                 'remaining' => $coupon->max_uses !== null ? max(0, $coupon->max_uses - ($reserved + $consumed)) : null,
-                'completed_sales_agorot' => $completedSales,
+                'completed_sales_agorot' => (int) ($completedSalesByCoupon->get($coupon->id) ?? 0),
             ];
         });
     }
@@ -487,16 +545,26 @@ class ReportingService
      */
     public function offerReport()
     {
-        return Offer::withTrashed()->orderByDesc('id')->get()->map(function (Offer $offer) {
-            $lineStats = OrderItem::query()
-                ->join('orders', 'orders.id', '=', 'order_items.order_id')
-                ->where('order_items.offer_id', $offer->id)
-                ->select([
-                    DB::raw('COALESCE(SUM(order_items.quantity), 0) as qty'),
-                    DB::raw('COALESCE(SUM((order_items.original_unit_price_agorot - order_items.promotional_unit_price_agorot) * order_items.quantity), 0) as discount_agorot'),
-                    DB::raw("COALESCE(SUM(CASE WHEN orders.status = 'delivered' AND orders.payment_status = 'paid' THEN order_items.final_line_total_agorot ELSE 0 END), 0) as completed_sales_agorot"),
-                ])
-                ->first();
+        $offers = Offer::withTrashed()->orderByDesc('id')->get();
+        if ($offers->isEmpty()) {
+            return $offers;
+        }
+
+        $statsByOffer = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereIn('order_items.offer_id', $offers->pluck('id')->all())
+            ->select([
+                'order_items.offer_id',
+                DB::raw('COALESCE(SUM(order_items.quantity), 0) as qty'),
+                DB::raw('COALESCE(SUM((order_items.original_unit_price_agorot - order_items.promotional_unit_price_agorot) * order_items.quantity), 0) as discount_agorot'),
+                DB::raw("COALESCE(SUM(CASE WHEN orders.status = 'delivered' AND orders.payment_status = 'paid' THEN order_items.final_line_total_agorot ELSE 0 END), 0) as completed_sales_agorot"),
+            ])
+            ->groupBy('order_items.offer_id')
+            ->get()
+            ->keyBy('offer_id');
+
+        return $offers->map(function (Offer $offer) use ($statsByOffer) {
+            $lineStats = $statsByOffer->get($offer->id);
 
             return [
                 'offer' => $offer,

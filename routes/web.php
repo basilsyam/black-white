@@ -44,10 +44,10 @@ use App\Services\CatalogService;
 use App\Services\HomePicksService;
 use App\Services\HomePriceFilterService;
 use App\Support\PricingAudience;
+use App\Support\RequestSchema;
 use App\Support\StorefrontSeo;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
 Route::get('/', function (
     BannerService $banners,
@@ -56,11 +56,11 @@ Route::get('/', function (
     HomePicksService $picks,
     HomePriceFilterService $priceService
 ) {
-    $activeBanners = Schema::hasTable('banners') ? $banners->activeBanners() : collect();
+    $activeBanners = RequestSchema::hasTable('banners') ? $banners->activeBanners() : collect();
     $audience = $pricing->resolve(request()->user());
     $sections = [];
-    $hasProducts = Schema::hasTable('products');
-    $canLoad = $hasProducts && Schema::hasColumn('products', 'is_featured_home');
+    $hasProducts = RequestSchema::hasTable('products');
+    $canLoad = $hasProducts && RequestSchema::hasColumn('products', 'is_featured_home');
     foreach (['gift_boxes', 'bakhoor'] as $collection) {
         $sections[$collection] = [
             'items' => $canLoad ? $catalog->storefrontQuery([], $collection, $audience)->where('is_featured_home', true)->limit(24)->get()
@@ -75,7 +75,7 @@ Route::get('/', function (
         ? request()->query('f09_gender')
         : 'men';
     $f09Page = max(1, request()->integer('f09_page', 1));
-    $f09Paginator = $hasProducts && Schema::hasColumn('products', 'perfume_gender')
+    $f09Paginator = $hasProducts && RequestSchema::hasColumn('products', 'perfume_gender')
         ? $catalog->storefrontQuery(['perfume_gender' => $f09Gender, 'sort' => 'newest_created'], 'perfumes', $audience)
             ->paginate(12, ['*'], 'f09_page', $f09Page)
         : new LengthAwarePaginator([], 0, 12);
@@ -84,14 +84,14 @@ Route::get('/', function (
     $activePriceFilters = $priceService->activeFilters();
     $f10Selected = $activePriceFilters->firstWhere('id', request()->integer('f10_filter'))
         ?? $priceService->defaultActiveFilter($activePriceFilters);
-    $f10HasAny = $f10Selected !== null && $hasProducts
-        ? $priceService->hasAnyQualifyingProduct($activePriceFilters, $audience)
-        : false;
     $f10Page = max(1, request()->integer('f10_page', 1));
-    $f10Paginator = ($f10HasAny && $f10Selected !== null)
+    $f10Paginator = ($f10Selected !== null && $hasProducts)
         ? $catalog->priceBracketQuery($f10Selected->threshold_agorot, $audience)
             ->paginate(12, ['*'], 'f10_page', $f10Page)
         : new LengthAwarePaginator([], 0, 12);
+    $f10HasAny = $f10Selected !== null && $hasProducts
+        ? ($f10Paginator->total() > 0 || $priceService->hasAnyQualifyingProduct($activePriceFilters, $audience))
+        : false;
     $f10Items = $f10Paginator->getCollection()->map(fn ($product) => $catalog->presentProduct($product, $audience));
 
     return view('home', [

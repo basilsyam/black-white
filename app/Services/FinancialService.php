@@ -149,10 +149,15 @@ class FinancialService
      */
     public function reportingAggregates(array $filters = []): array
     {
-        $paymentsQuery = $this->paymentsReportingQuery($filters);
-        $gross = (int) (clone $paymentsQuery)->sum('amount_agorot');
-        $cash = (int) (clone $paymentsQuery)->where('method', 'cash')->sum('amount_agorot');
-        $transfer = (int) (clone $paymentsQuery)->where('method', 'transfer')->sum('amount_agorot');
+        $paymentRow = $this->paymentsReportingQuery($filters)
+            ->setEagerLoads([])
+            ->reorder()
+            ->selectRaw("COALESCE(SUM(amount_agorot), 0) as gross, COALESCE(SUM(CASE WHEN method = 'cash' THEN amount_agorot ELSE 0 END), 0) as cash_total, COALESCE(SUM(CASE WHEN method = 'transfer' THEN amount_agorot ELSE 0 END), 0) as transfer_total")
+            ->first();
+
+        $gross = (int) ($paymentRow->gross ?? 0);
+        $cash = (int) ($paymentRow->cash_total ?? 0);
+        $transfer = (int) ($paymentRow->transfer_total ?? 0);
 
         $refundsQuery = OrderRefund::query();
         if (! empty($filters['date_from'])) {

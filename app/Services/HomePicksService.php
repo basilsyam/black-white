@@ -7,11 +7,11 @@ use App\Models\HomeCurationAudit;
 use App\Models\HomeSectionConfig;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\RequestSchema;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -34,7 +34,7 @@ class HomePicksService
      */
     public function storefrontItems(string $audience, int $limit = 12, int $offset = 0): array
     {
-        if (! Schema::hasTable('home_curated_items') || ! Schema::hasTable('home_section_configs')) {
+        if (! RequestSchema::hasTable('home_curated_items') || ! RequestSchema::hasTable('home_section_configs')) {
             return ['items' => collect(), 'has_more' => false, 'version' => 1];
         }
 

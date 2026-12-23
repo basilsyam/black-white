@@ -16,9 +16,9 @@ return new class extends Migration
             $table->string('request_type', 20);
             $table->string('status', 20)->default('pending');
             $table->text('description');
-            $table->timestamp('reported_at');
+            $table->timestamp('reported_at')->useCurrent();
             $table->foreignId('recorded_by')->constrained('users')->restrictOnDelete();
-            $table->timestamp('recorded_at');
+            $table->timestamp('recorded_at')->useCurrent();
             $table->text('decision_reason')->nullable();
             $table->foreignId('decided_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestamp('decided_at')->nullable();

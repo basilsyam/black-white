@@ -404,7 +404,7 @@ class CouponService
 
         $variants = ProductVariant::query()
             ->whereIn('id', array_column($lines, 'variant_id'))
-            ->with(['product.categories', 'product.images.mediaAsset'])
+            ->with(['product.categories', 'product.images.mediaAsset', 'offerAllocations.offer'])
             ->get()->keyBy('id');
 
         $quantities = [];

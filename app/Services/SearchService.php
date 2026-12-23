@@ -44,6 +44,24 @@ class SearchService
             ->limit(12)
             ->get();
 
+        if ($suggestions->isEmpty()) {
+            return [];
+        }
+
+        $productIds = $suggestions->where('target_type', 'product')->pluck('target_id')->filter()->unique()->values()->all();
+        $brandIds = $suggestions->where('target_type', 'brand')->pluck('target_id')->filter()->unique()->values()->all();
+        $categoryIds = $suggestions->where('target_type', 'category')->pluck('target_id')->filter()->unique()->values()->all();
+
+        $products = $productIds !== []
+            ? Product::published()->whereIn('id', $productIds)->get(['id'])->keyBy('id')
+            : collect();
+        $brands = $brandIds !== []
+            ? Brand::visible()->whereIn('id', $brandIds)->get(['id'])->keyBy('id')
+            : collect();
+        $categories = $categoryIds !== []
+            ? Category::visible()->whereIn('id', $categoryIds)->get(['id'])->keyBy('id')
+            : collect();
+
         $results = [];
 
         foreach ($suggestions as $suggestion) {
@@ -53,9 +71,9 @@ class SearchService
             }
 
             $url = match ($suggestion->target_type) {
-                'product' => $this->resolveProductUrl($suggestion->target_id),
-                'brand' => $this->resolveBrandUrl($suggestion->target_id),
-                'category' => $this->resolveCategoryUrl($suggestion->target_id),
+                'product' => ($p = $products->get($suggestion->target_id)) ? route('catalog.product', $p) : null,
+                'brand' => ($b = $brands->get($suggestion->target_id)) ? route('catalog.brand', $b) : null,
+                'category' => ($c = $categories->get($suggestion->target_id)) ? route('catalog.index', ['category_id' => $c->id]) : null,
                 default => route('catalog.index', ['q' => $term]),
             };
 
@@ -163,35 +181,5 @@ class SearchService
             'brands' => $brands,
             'categories' => $categories,
         ];
-    }
-
-    private function resolveProductUrl(?int $id): ?string
-    {
-        if (! $id) {
-            return null;
-        }
-        $product = Product::published()->find($id);
-
-        return $product ? route('catalog.product', $product) : null;
-    }
-
-    private function resolveBrandUrl(?int $id): ?string
-    {
-        if (! $id) {
-            return null;
-        }
-        $brand = Brand::visible()->find($id);
-
-        return $brand ? route('catalog.brand', $brand) : null;
-    }
-
-    private function resolveCategoryUrl(?int $id): ?string
-    {
-        if (! $id) {
-            return null;
-        }
-        $category = Category::visible()->find($id);
-
-        return $category ? route('catalog.index', ['category_id' => $category->id]) : null;
     }
 }

@@ -148,7 +148,7 @@ class CatalogController extends Controller
     {
         abort_unless($product->isPublishedNow(), 404);
 
-        $product->load(['brand', 'categories', 'activeVariants', 'images.mediaAsset']);
+        $product->load(['brand', 'categories', 'activeVariants.offerAllocations.offer', 'images.mediaAsset']);
 
         $audience = $this->audience->resolve($request->user());
         $presented = $this->catalog->presentProduct($product, $audience);
