@@ -41,8 +41,8 @@ if (root) {
     form.addEventListener('change', () => { clearTimeout(timer); timer = setTimeout(() => request(urlFromForm()), 200); });
     root.querySelector('[data-brand-search]').addEventListener('input', e => { const query = e.target.value.toLocaleLowerCase(); root.querySelectorAll('[data-brand-option]').forEach(label => label.hidden = !label.textContent.toLocaleLowerCase().includes(query)); });
     root.addEventListener('click', e => { const link = e.target.closest('.f05-pagination a'); if (link) { e.preventDefault(); clearTimeout(timer); request(link.href); } });
-    root.querySelector('[data-open-filters]').addEventListener('click', () => { sidebar.classList.add('is-open'); sidebar.querySelector('[data-close-filters]').focus(); });
-    root.querySelector('[data-close-filters]').addEventListener('click', () => { sidebar.classList.remove('is-open'); root.querySelector('[data-open-filters]').focus(); });
+    root.querySelector('[data-open-filters]').addEventListener('click', () => { sidebar.classList.add('is-open'); document.body.classList.add('f01-locked'); sidebar.querySelector('[data-close-filters]').focus(); });
+    root.querySelector('[data-close-filters]').addEventListener('click', () => { sidebar.classList.remove('is-open'); document.body.classList.remove('f01-locked'); root.querySelector('[data-open-filters]').focus(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && sidebar.classList.contains('is-open')) root.querySelector('[data-close-filters]').click(); });
     window.addEventListener('popstate', () => {
         const params = new URL(location.href).searchParams;

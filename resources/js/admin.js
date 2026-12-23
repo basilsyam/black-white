@@ -78,10 +78,17 @@ document.querySelectorAll('.admin-content table').forEach((table) => {
 });
 
 document.querySelectorAll('form').forEach((form) => {
+    if (form.matches('[data-f16-staff-search-form], [data-f16-staff-recovery], [data-f16-staff-mutation], [data-offer-form], [data-picks-toggle-form]')) {
+        return;
+    }
+    const isPost = (form.method || 'get').toLowerCase() === 'post';
     let dirty = false;
-    form.addEventListener('input', () => { dirty = true; });
-    form.addEventListener('change', () => { dirty = true; });
+    if (isPost) {
+        form.addEventListener('input', () => { dirty = true; });
+        form.addEventListener('change', () => { dirty = true; });
+    }
     form.addEventListener('submit', (event) => {
+        if (!isPost) return;
         if (form.dataset.submitting === 'true') {
             event.preventDefault();
             return;
@@ -91,15 +98,18 @@ document.querySelectorAll('form').forEach((form) => {
         const submitter = event.submitter;
         if (submitter) {
             submitter.disabled = true;
+            submitter.classList.add('is-pending');
             submitter.setAttribute('aria-busy', 'true');
         }
     });
-    window.addEventListener('beforeunload', (event) => {
-        if (dirty && form.dataset.submitting !== 'true') {
-            event.preventDefault();
-            event.returnValue = '';
-        }
-    });
+    if (isPost) {
+        window.addEventListener('beforeunload', (event) => {
+            if (dirty && form.dataset.submitting !== 'true') {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+    }
 });
 
 document.querySelectorAll('input[type="file"][accept*="image"]').forEach((input) => {
@@ -158,7 +168,7 @@ document.querySelectorAll('[data-admin-media-order]').forEach((list) => {
     });
 });
 
-document.querySelectorAll('input[type="search"][name="q"], [data-admin-debounce]').forEach((input) => {
+document.querySelectorAll('input[type="search"][name="q"]:not([data-f16-staff-q]), [data-admin-debounce]').forEach((input) => {
     let timer;
     input.addEventListener('input', () => {
         clearTimeout(timer);

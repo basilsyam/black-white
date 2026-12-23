@@ -15,7 +15,7 @@ html:has(.f01-body) {
         transform .2s ease;
 }
 
-.f01-body button:not(.f01-trigger):not(.f02-heart):not(.f02-bag):not(.f02-controls button):not(.f02-dots button):not(.f01-list button),
+.f01-body button:not(.f01-trigger):not(.f02-heart):not(.f02-bag):not(.f02-controls button):not(.f02-dots button):not(.f01-list button):not(.f15-eye),
 .f01-body :is(.f01-action, .f01-action-secondary, .f02-all, .f08-page-btn, .f11-actions a, [data-cart-checkout]) {
     display: inline-flex;
     align-items: center;
@@ -36,7 +36,7 @@ html:has(.f01-body) {
     transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
 
-.f01-body button:not(.f01-trigger):not(.f02-heart):not(.f02-bag):not(.f02-controls button):not(.f02-dots button):not(.f01-list button):not(:disabled):hover,
+.f01-body button:not(.f01-trigger):not(.f02-heart):not(.f02-bag):not(.f02-controls button):not(.f02-dots button):not(.f01-list button):not(.f15-eye):not(:disabled):hover,
 .f01-body :is(.f01-action, .f01-action-secondary, .f02-all, .f08-page-btn, .f11-actions a, [data-cart-checkout]):hover {
     border-color: var(--f01-gold);
     background: color-mix(in srgb, var(--f01-gold) 10%, transparent);

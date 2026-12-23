@@ -1,6 +1,6 @@
 .f05 { max-width: 1800px; margin: 0 auto; padding: 1.5rem clamp(1rem, 2.5vw, 3rem) 4rem; }
 .f01-body > main:has(.f05) { max-inline-size: none; padding: 0; }
-.f05-breadcrumb { font-size:.85rem; opacity:.7; margin-bottom:1rem; }
+.f05-breadcrumb { font-size:.85rem; color: var(--f01-muted); margin-bottom:1rem; }
 .f05-heading h1 { font-size:clamp(1.5rem,2vw,2.2rem); font-weight:700; margin:0 0 1.25rem; }
 .f05-collections { display:flex; flex-wrap:wrap; gap:.65rem; margin:0 0 1.5rem; }
 .f05-collections a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.55rem 1rem; border:1px solid var(--f01-border); border-radius:999px; color:var(--f01-text); background:var(--f01-bg); text-decoration:none; font-weight:600; transition:border-color .2s ease, background-color .2s ease, color .2s ease; }

@@ -1,16 +1,18 @@
 /* F19 — Resilient UX: skeletons, toasts, offline banner, empty states, image fallback, inline spinner */
 .f19-toast-region {
     position: fixed;
-    inset-block-end: 1rem;
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    inset-inline: 1rem;
+    margin-inline: auto;
     z-index: 900;
     max-inline-size: min(26rem, calc(100vw - 2rem));
     pointer-events: none;
 }
 
-[dir="rtl"] .f19-toast-region {
-    transform: translateX(50%);
+@media (max-width: 760px) {
+    body:has(.f11-mobile-buy) .f19-toast-region {
+        inset-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+    }
 }
 
 .f19-toast {
@@ -44,7 +46,8 @@
     cursor: pointer;
 }
 
-[data-offline] {
+[data-offline],
+.f01-header [data-offline] {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -59,7 +62,14 @@
     text-align: center;
 }
 
-[data-offline][hidden] { display: none; }
+html[data-theme="dark"] .f01-header [data-offline] {
+    background: #3a2a0a;
+    color: #fde68a;
+    border-block-end-color: #b45309;
+}
+
+[data-offline][hidden],
+.f01-header [data-offline][hidden] { display: none; }
 
 /* Reusable empty state */
 .f19-empty {

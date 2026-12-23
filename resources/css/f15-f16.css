@@ -1,4 +1,29 @@
 /* F15 & F16 — Customer Auth, Customer Account & Staff Customer Management */
+:root {
+    --bw-danger-text: #b42318;
+    --bw-danger-bg: #fee2e2;
+    --bw-success-text: #166534;
+    --bw-success-bg: #dcfce7;
+    --bw-warning-text: #92400e;
+    --bw-warning-bg: #fef3c7;
+}
+
+html[data-theme="dark"],
+:root[data-theme="dark"] {
+    --bw-danger-text: #fda29b;
+    --bw-danger-bg: #3a1f1d;
+    --bw-success-text: #75d5a5;
+    --bw-success-bg: #18392b;
+    --bw-warning-text: #fde68a;
+    --bw-warning-bg: #3a2a0a;
+}
+
+.f01-body select option,
+.admin-body select option {
+    background-color: var(--f01-bg, var(--admin-surface, #fff));
+    color: var(--f01-text, var(--admin-text, #111));
+}
+
 .f15-shell,
 .f16-shell {
     display: grid;
@@ -71,7 +96,7 @@
 }
 
 .f16-logout-btn {
-    color: #b42318;
+    color: var(--bw-danger-text);
 }
 
 .f15-card,
@@ -164,6 +189,15 @@
     background: transparent;
     color: var(--f01-muted, #666);
     cursor: pointer;
+}
+
+.f15-eye:hover,
+.f15-eye:focus-visible {
+    color: var(--f01-text, currentColor);
+}
+
+.f15-eye svg {
+    flex: none;
 }
 
 .f15-strength {
@@ -267,7 +301,7 @@
 }
 
 .f16-link-danger {
-    color: #b42318;
+    color: var(--bw-danger-text);
     background: transparent;
     border: 0;
     padding: .25rem;
@@ -277,7 +311,7 @@
 
 .f15-error {
     margin: 0;
-    color: #b42318;
+    color: var(--bw-danger-text);
     font-size: .85rem;
     font-weight: 600;
 }
@@ -315,9 +349,9 @@
 }
 
 .f16-toast.is-error {
-    border-color: #dc2626;
-    background: color-mix(in srgb, #dc2626 12%, var(--f01-bg, #fff));
-    color: #991b1b;
+    border-color: var(--bw-danger-text);
+    background: var(--bw-danger-bg);
+    color: var(--bw-danger-text);
 }
 
 .f16-hero {
@@ -493,9 +527,9 @@
 }
 
 .f16-badge { background: color-mix(in srgb, var(--f01-gold, #b89552) 18%, transparent); }
-.f16-badge-delivered, .f16-status-pill.is-active, .f16-verify-pill.is-verified { background: #dcfce7; color: #166534; }
-.f16-badge-canceled, .f16-badge-no_agreement, .f16-status-pill.is-suspended { background: #fee2e2; color: #991b1b; }
-.f16-verify-pill { background: #fef3c7; color: #92400e; }
+.f16-badge-delivered, .f16-status-pill.is-active, .f16-verify-pill.is-verified { background: var(--bw-success-bg); color: var(--bw-success-text); }
+.f16-badge-canceled, .f16-badge-no_agreement, .f16-status-pill.is-suspended { background: var(--bw-danger-bg); color: var(--bw-danger-text); }
+.f16-verify-pill { background: var(--bw-warning-bg); color: var(--bw-warning-text); }
 .f16-default-badge { background: color-mix(in srgb, var(--f01-gold, #b89552) 20%, transparent); color: var(--f01-text, #111); }
 
 .f16-readonly-row {
@@ -574,7 +608,7 @@
     border-radius: 8px;
     border: 1px solid var(--f01-border, #d4d4d4);
     background: transparent;
-    color: #b42318;
+    color: var(--bw-danger-text);
     font-size: .82rem;
     font-weight: 600;
     cursor: pointer;
@@ -724,8 +758,8 @@
     margin: 0;
     padding: .7rem .85rem;
     border-radius: 8px;
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--bw-warning-bg);
+    color: var(--bw-warning-text);
     font-size: .85rem;
     font-weight: 600;
 }

@@ -99,9 +99,12 @@ function initCustomerAccountShell() {
     const mobileNav = shell.querySelector('.f16-mobile-nav');
     let navAbort = null;
 
-    if (mobileNav && window.matchMedia('(max-width: 820px)').matches) {
-        mobileNav.open = false;
-    }
+    const mobileAccountMq = window.matchMedia('(max-width: 820px)');
+    const syncAccountNavCollapse = () => {
+        if (mobileNav) mobileNav.open = !mobileAccountMq.matches;
+    };
+    syncAccountNavCollapse();
+    mobileAccountMq.addEventListener('change', syncAccountNavCollapse);
 
     const syncActiveTab = (tab) => {
         nav?.querySelectorAll('[data-f16-tab]').forEach((a) => {

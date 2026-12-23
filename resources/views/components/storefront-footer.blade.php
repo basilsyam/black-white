@@ -22,10 +22,10 @@
             <a href="{{ route('info.contact') }}">{{ __('info.contact.title') }}</a>
             <a href="{{ route('info.returns') }}">{{ __('info.returns.title') }}</a>
             @guest
-                <a href="{{ route('login') }}">{{ __('accounts.login') }}</a>
-                <a href="{{ route('merchant.register') }}">{{ __('accounts.register') }}</a>
+                <a href="{{ route('login') }}">{{ __('f15.nav.login') }}</a>
+                <a href="{{ route('register') }}">{{ __('f15.nav.register') }}</a>
             @else
-                <a href="{{ route('profile') }}">{{ __('accounts.profile') }}</a>
+                <a href="{{ route(in_array(auth()->user()->account_type, ['customer', 'merchant'], true) ? 'account.overview' : 'profile') }}">{{ __('f15.nav.account') }}</a>
             @endguest
         </nav>
         <nav aria-label="{{ __('info.company') }}">
