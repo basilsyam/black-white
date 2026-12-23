@@ -37,7 +37,8 @@ class MediaAsset extends Model
 
     public function url(string $size = 'detail'): ?string
     {
-        $variant = $this->variants[$size] ?? reset($this->variants) ?: null;
+        $variants = is_array($this->variants) ? $this->variants : [];
+        $variant = $variants[$size] ?? (reset($variants) ?: null);
         if (! is_array($variant) || empty($variant['path'])) {
             return null;
         }

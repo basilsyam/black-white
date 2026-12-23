@@ -26,7 +26,12 @@ class ReportController extends Controller
     public function dashboard(Request $request)
     {
         Gate::authorize('reports.view');
-        $metrics = $this->reports->dashboard($request->only(['period', 'date_from', 'date_to']));
+        $filters = $request->validate([
+            'period' => ['nullable', 'in:today,yesterday,this_week,this_month,this_year,custom'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $metrics = $this->reports->dashboard($filters);
 
         return view('reports.admin.dashboard', compact('metrics'));
     }
@@ -35,10 +40,21 @@ class ReportController extends Controller
     {
         Gate::authorize('reports.view');
 
-        $filters = $request->only([
-            'q', 'date_from', 'date_to', 'status', 'payment_status', 'delivery_region_id',
-            'customer_audience', 'source', 'responsible_employee_id', 'product_id',
-            'brand_id', 'category_id', 'coupon_id', 'refund_review_status',
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:160'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+            'status' => ['nullable', 'string', 'max:64'],
+            'payment_status' => ['nullable', 'string', 'max:64'],
+            'delivery_region_id' => ['nullable', 'integer', 'min:1'],
+            'customer_audience' => ['nullable', 'in:retail,wholesale'],
+            'source' => ['nullable', 'string', 'max:32'],
+            'responsible_employee_id' => ['nullable', 'integer', 'min:1'],
+            'product_id' => ['nullable', 'integer', 'min:1'],
+            'brand_id' => ['nullable', 'integer', 'min:1'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
+            'coupon_id' => ['nullable', 'integer', 'min:1'],
+            'refund_review_status' => ['nullable', 'string', 'max:32'],
         ]);
         if (! $request->user()->can('payments.view')) {
             unset($filters['payment_status'], $filters['refund_review_status']);
@@ -55,7 +71,12 @@ class ReportController extends Controller
     public function sales(Request $request)
     {
         Gate::authorize('reports.view');
-        $rows = $this->reports->productSales($request->only(['date_from', 'date_to', 'product_type']));
+        $filters = $request->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+            'product_type' => ['nullable', 'in:perfume,bakhoor,gift_box'],
+        ]);
+        $rows = $this->reports->productSales($filters);
 
         return view('reports.admin.sales', compact('rows'));
     }
@@ -63,9 +84,15 @@ class ReportController extends Controller
     public function inventory(Request $request)
     {
         Gate::authorize('stock.view_movements');
-        $movements = $this->reports->inventoryMovementsQuery($request->only([
-            'movement_type', 'product_id', 'variant_id', 'user_id', 'date_from', 'date_to',
-        ]))->paginate(30)->withQueryString();
+        $filters = $request->validate([
+            'movement_type' => ['nullable', 'string', 'max:32'],
+            'product_id' => ['nullable', 'integer', 'min:1'],
+            'variant_id' => ['nullable', 'integer', 'min:1'],
+            'user_id' => ['nullable', 'integer', 'min:1'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $movements = $this->reports->inventoryMovementsQuery($filters)->paginate(30)->withQueryString();
 
         $stockSnapshot = $this->reports->currentStockSnapshot();
 
@@ -77,7 +104,14 @@ class ReportController extends Controller
         Gate::authorize('payments.view');
         Gate::authorize('reports.view');
 
-        $filters = $request->only(['status', 'method', 'transfer_account_id', 'recorded_by', 'date_from', 'date_to']);
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:valid,voided'],
+            'method' => ['nullable', 'in:cash,transfer'],
+            'transfer_account_id' => ['nullable', 'integer', 'min:1'],
+            'recorded_by' => ['nullable', 'integer', 'min:1'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
         $payments = $this->reports->paymentsQuery($filters)->paginate(25)->withQueryString();
         $accountsSummary = $this->reports->transferAccountSummary($filters);
         $accounts = TransferAccount::withTrashed()->orderBy('sort_order')->get();
@@ -119,7 +153,11 @@ class ReportController extends Controller
     public function employees(Request $request)
     {
         Gate::authorize('reports.view');
-        $rows = $this->reports->employeeActivity($request->only(['date_from', 'date_to']));
+        $filters = $request->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $rows = $this->reports->employeeActivity($filters);
 
         return view('reports.admin.employees', compact('rows'));
     }
@@ -174,10 +212,23 @@ class ReportController extends Controller
         Gate::authorize('reports.export_excel');
         Gate::authorize('payments.view');
 
-        $filters = $request->only([
-            'selected_ids', 'q', 'date_from', 'date_to', 'status', 'payment_status',
-            'delivery_region_id', 'customer_audience', 'source', 'responsible_employee_id',
-            'product_id', 'brand_id', 'category_id', 'coupon_id', 'refund_review_status',
+        $filters = $request->validate([
+            'selected_ids' => ['nullable', 'array', 'max:2000'],
+            'selected_ids.*' => ['integer', 'min:1'],
+            'q' => ['nullable', 'string', 'max:160'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+            'status' => ['nullable', 'string', 'max:64'],
+            'payment_status' => ['nullable', 'string', 'max:64'],
+            'delivery_region_id' => ['nullable', 'integer', 'min:1'],
+            'customer_audience' => ['nullable', 'in:retail,wholesale'],
+            'source' => ['nullable', 'string', 'max:32'],
+            'responsible_employee_id' => ['nullable', 'integer', 'min:1'],
+            'product_id' => ['nullable', 'integer', 'min:1'],
+            'brand_id' => ['nullable', 'integer', 'min:1'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
+            'coupon_id' => ['nullable', 'integer', 'min:1'],
+            'refund_review_status' => ['nullable', 'string', 'max:32'],
         ]);
 
         $limit = (int) config('backup.max_sync_export_rows', 2000);
@@ -313,6 +364,7 @@ class ReportController extends Controller
 
         return response()->download($path, 'orders-report-'.now()->format('Ymd-His').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'private, no-store',
         ])->deleteFileAfterSend(true);
     }
 
@@ -321,7 +373,14 @@ class ReportController extends Controller
         Gate::authorize('reports.export_excel');
         Gate::authorize('payments.view');
 
-        $filters = $request->only(['status', 'method', 'transfer_account_id', 'recorded_by', 'date_from', 'date_to']);
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:valid,voided'],
+            'method' => ['nullable', 'in:cash,transfer'],
+            'transfer_account_id' => ['nullable', 'integer', 'min:1'],
+            'recorded_by' => ['nullable', 'integer', 'min:1'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
         $limit = (int) config('backup.max_sync_export_rows', 2000);
         $payments = $this->reports->paymentsQuery($filters)->limit($limit + 1)->get();
         abort_if($payments->count() > $limit, 422, __('corrections.export_limit', ['limit' => $limit]));
@@ -348,6 +407,7 @@ class ReportController extends Controller
 
         return response()->download($path, 'payments-report-'.now()->format('Ymd-His').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'private, no-store',
         ])->deleteFileAfterSend(true);
     }
 }

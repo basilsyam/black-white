@@ -5,9 +5,11 @@
     @if ($order->needs_attention)
         <p role="alert">[!] {{ $order->attention_reason }}</p>
     @endif
-    @if ($order->requires_financial_review)
-        <p role="alert">[$] {{ $order->financial_review_reason }}</p>
-    @endif
+    @can('payments.view')
+        @if ($order->requires_financial_review)
+            <p role="alert">[$] {{ $order->financial_review_reason }}</p>
+        @endif
+    @endcan
 
     <section>
         <p>{{ __('order.full_name') }}: <bdi dir="auto">{{ $order->customer_name }}</bdi> ({{ $order->customer_audience }}, {{ $order->source }}, {{ $order->language }})</p>
@@ -22,7 +24,9 @@
         <p>{{ __('order.status') }}: {{ __("order.statuses.{$order->status}") }} | {{ __('ui.common.payment_status') }}: {{ $order->payment_status }}</p>
         <p>
             {{ __('order.total') }}: {{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} ILS
-            ({{ __('ui.common.paid') }}: {{ \App\Support\Money::fromAgorot($order->paid_amount_agorot) }} ILS)
+            @can('payments.view')
+                ({{ __('ui.common.paid') }}: {{ \App\Support\Money::fromAgorot($order->paid_amount_agorot) }} ILS)
+            @endcan
         </p>
         @if ($order->customer_notes)
             <p>{{ __('ui.common.customer_notes') }}: <bdi dir="auto">{{ $order->customer_notes }}</bdi></p>

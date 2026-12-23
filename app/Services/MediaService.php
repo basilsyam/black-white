@@ -26,7 +26,7 @@ class MediaService
             throw ValidationException::withMessages(['image' => __('media.invalid_image')]);
         }
 
-        $bytes = file_get_contents($realPath);
+        $bytes = @file_get_contents($realPath);
         if ($bytes === false || $bytes === '') {
             throw ValidationException::withMessages(['image' => __('media.invalid_image')]);
         }

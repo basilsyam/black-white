@@ -1,5 +1,19 @@
 # Implementation log
 
+## S01 — security, authorization and sensitive data audit (2026-12-23)
+
+Performed an evidence-based defensive security audit across authentication, sessions, owner/employee/merchant RBAC, retail vs. wholesale confidentiality, input/output handling, pricing/coupon/inventory concurrency, payments/refunds, uploads, XLSX exports, backups/restore, notifications/WhatsApp outbox, PWA caching, and dependency manifests without modifying live data (`black_white`) or pushing/deploying.
+
+- **Security Fixes & Hardening**:
+  - Added `app/Http/Middleware/SecurityHeaders.php` (registered in `bootstrap/app.php`) and `public/.htaccess` headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, default `Referrer-Policy: strict-origin-when-cross-origin` preserving `no-referrer` on recovery views).
+  - Hardened `AccountController::resolveSafeIntendedUrl()` against backslash, ASCII control-character, double-slash, embedded-credential, and customer cross-guard open-redirect vectors.
+  - Gated `financial_review_reason` and `paid_amount_agorot` in `resources/views/orders/admin/show.blade.php` inside `@can('payments.view')`.
+  - Added strict query validation (`date_format:Y-m-d`, enums, bounds) across `Admin\ReportController` endpoints (eliminating HTTP `500` on malformed dates) and explicit `Cache-Control: private, no-store` headers on `exportOrders` / `exportPayments`.
+  - Fixed PHP 8.2 `Indirect modification of overloaded property App\Models\MediaAsset::$variants` crash in `MediaAsset::url()` uncovered during MariaDB backup/restore verification, and guarded unreadable temp reads in `MediaService::storeImage()`.
+  - Added `tests/Feature/SecurityAuditRegressionTest.php` (`5 tests, 46 assertions`).
+- **Verification**: After final edits, Pint (`passed`), Vite build (`3.36s`), PWA cache test (`1/1`), full PHPUnit (`115 tests, 1259 assertions`), isolated MariaDB `10.4.32` (`33317`) `BackupRestoreIntegrationTest` (`1/1`, `17` assertions), `ConcurrencyIntegrationTest` (`10/10`, `37` assertions), and `npm audit --json` (`0` vulnerabilities) all passed. `composer audit --no-interaction` reported `1` Medium upstream advisory (`league/commonmark` `2.10.13`, `PKSA-pfdn-kcbw-n4m7`), retained as an open pre-launch task after confirming indirect framework paths (`Illuminate\Mail\Markdown`, `Str::markdown`) and a clean `--dry-run` upgrade to `2.11.1`.
+- **Deliverables**: `docs/S01/{FINAL_SECURITY_REPORT,SECURITY_FINDINGS,AUTHORIZATION_MATRIX,TEST_EVIDENCE}.md`.
+
 ## P02 — performance, caching and safe load testing (2026-12-23)
 
 Conducted performance profiling, DB/query optimization, caching/PWA review, and isolated MariaDB concurrency + Apache load testing without altering production data (`black_white`), business rules, or active session/cache/queue drivers.
@@ -184,3 +198,7 @@ Read the P01 performance brief and inspected runtime/config/source and earlier l
 ### F11–F14 and international phone support (December 2026)
 
 Implemented the product detail, checkout, private order tracking and localized information pages, plus locally supplied international calling-code selection and server E.164 validation. Added four additive migrations for order public references/payment method, storefront links, original badge and additional product information. Added tests for retail perfume caps, international phone normalization, tracking access and page flows. Full isolated suite: **96 tests / 953 assertions passed**; Pint and Vite build passed. Verified manual local backup `3f3982c9-cf42-4adc-858a-7d8cdad7248a`, then applied all four migrations to configured local MariaDB (batch 7) and confirmed Laravel 12.77.0 boots on PHP 8.2.12. See `docs/FRONTEND_F11_F14_REPORT.md` for scope, changed areas and release limits. No deployment or provider delivery was performed.
+
+### C01 policy alignment and UX
+
+Added checkout policy acknowledgement/version snapshots and manual return/exchange inquiry registration inside existing order details. Customer contact remains a user-initiated WhatsApp link; existing finance and shipping remain unchanged. Baseline suite 96/953; final suite 115/1259 passed. Pint and Vite build passed. See `docs/C01_POLICY_UX_REPORT.md` for routes, schema, decisions, owner review and remaining verification. C01 MariaDB migration remains pending because the verified pre-migration backup attempt found a missing `customer_addresses` table in the concurrently changed backup allowlist. Visual browser matrix remains pending.

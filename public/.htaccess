@@ -28,5 +28,7 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Cache-Control "public, max-age=31536000, immutable" env=BW_IMMUTABLE_ASSET
 </IfModule>

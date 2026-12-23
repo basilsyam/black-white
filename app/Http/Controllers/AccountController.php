@@ -118,13 +118,15 @@ class AccountController extends Controller
         }
 
         $candidate = trim($candidate);
-        // Reject protocol-relative or external URLs.
-        if (str_starts_with($candidate, '//')) {
+        // Reject protocol-relative, backslash-prefixed, control-character, or external URLs.
+        if (str_contains($candidate, '\\')
+            || preg_match('/[\x00-\x1F\x7F]/', $candidate) === 1
+            || str_starts_with($candidate, '//')) {
             return $default;
         }
 
         $parsed = parse_url($candidate);
-        if ($parsed === false) {
+        if ($parsed === false || isset($parsed['user']) || isset($parsed['pass'])) {
             return $default;
         }
 
@@ -138,7 +140,7 @@ class AccountController extends Controller
         }
 
         $path = $parsed['path'] ?? '/';
-        if (! str_starts_with($path, '/')) {
+        if (! str_starts_with($path, '/') || str_starts_with($path, '//')) {
             return $default;
         }
 
