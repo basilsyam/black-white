@@ -127,6 +127,7 @@ function renderCartPage(page) {
     quote(page.dataset.quoteUrl, page.dataset.csrf, state)
         .then((payload) => {
             const removeLabel = escapeHtml(page.dataset.removeText || 'Remove');
+            const unavailableText = escapeHtml(page.dataset.wholesaleUnavailable || '');
             items.innerHTML = payload.lines.map((line) => `
                 <article>
                     <strong><bdi dir="auto">${escapeHtml(line.product_name)}</bdi></strong>
@@ -135,10 +136,33 @@ function renderCartPage(page) {
                     <button type="button" data-cart-dec="${line.variant_id}" aria-label="- ${escapeHtml(line.product_name)}">-</button>
                     <button type="button" data-cart-inc="${line.variant_id}" aria-label="+ ${escapeHtml(line.product_name)}">+</button>
                     <button type="button" data-cart-remove="${line.variant_id}" aria-label="${removeLabel} ${escapeHtml(line.product_name)}">${escapeHtml('×')}</button>
-                    ${line.available ? '' : `<b>${escapeHtml(line.availability_reason)}</b>`}
+                    ${line.available ? '' : `<b>${line.availability_reason === 'wholesale_unavailable' && unavailableText ? unavailableText : escapeHtml(line.availability_reason)}</b>`}
                 </article>
             `).join('');
-            summary.textContent = `${payload.merchandise_subtotal_agorot / 100} ILS — ${payload.final_order_total_agorot / 100} ILS`;
+            summary.textContent = `${(payload.merchandise_subtotal_agorot / 100).toFixed(2)} ILS — ${(payload.final_order_total_agorot / 100).toFixed(2)} ILS`;
+
+            const minBox = page.querySelector('[data-cart-wholesale-min]');
+            const min = payload.wholesale_minimum;
+            if (minBox && min && min.enabled) {
+                minBox.hidden = false;
+                const pct = Math.min(100, Math.max(0, Number(min.percent || 0)));
+                const cur = (min.qualifying_subtotal_agorot / 100).toFixed(2);
+                const req = (min.min_order_agorot / 100).toFixed(2);
+                const rem = (min.remaining_agorot / 100).toFixed(2);
+                minBox.classList.toggle('is-met', Boolean(min.meets_minimum));
+                minBox.innerHTML = `
+                    <strong>${escapeHtml(page.dataset.minTitle || '')}</strong>
+                    <div class="f18-min-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+                    <p>${escapeHtml(page.dataset.minCurrent || '')}: <bdi dir="ltr">${cur} ILS</bdi> · ${escapeHtml(page.dataset.minThreshold || '')}: <bdi dir="ltr">${req} ILS</bdi></p>
+                    <p>${min.meets_minimum ? escapeHtml(page.dataset.minReached || '') : `${escapeHtml(page.dataset.minRemaining || '')}: <bdi dir="ltr">${rem} ILS</bdi>`}</p>
+                    <p class="f15-hint">${escapeHtml(page.dataset.minBasis || '')}</p>
+                    ${min.meets_minimum ? '' : `<a class="f15-link-gold" href="${escapeHtml(page.dataset.catalogUrl || '/catalog')}">${escapeHtml(page.dataset.minContinue || '')}</a>`}
+                `;
+                checkout.hidden = !min.meets_minimum || Boolean(payload.has_unavailable_lines);
+            } else if (minBox) {
+                minBox.hidden = true;
+                checkout.hidden = Boolean(payload.has_unavailable_lines);
+            }
         })
         .catch((payload) => {
             summary.textContent = payload?.errors?.lines?.[0] || payload?.message || page.dataset.errorText;

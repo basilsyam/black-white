@@ -454,14 +454,17 @@ class CouponService
                 ? ($line['manual_override_agorot'] === null ? null : (int) $line['manual_override_agorot'])
                 : null;
             $quote = $this->pricing->quoteLine($variant, $user, $quantity, null, $override);
+            $wholesaleUnavailable = $quote['audience'] === 'wholesale' && $override === null && ! $variant->hasWholesalePrice();
             $available = $variant->is_active
                 && $variant->product->isPublishedNow()
                 && ! $variant->product->is_coming_soon
+                && ! $wholesaleUnavailable
                 && $variant->stock_quantity >= $quantities[$variant->id];
             $availabilityReason = match (true) {
                 ! $variant->is_active => 'inactive_variant',
                 ! $variant->product->isPublishedNow() => 'unpublished_product',
                 $variant->product->is_coming_soon => 'coming_soon',
+                $wholesaleUnavailable => 'wholesale_unavailable',
                 $variant->stock_quantity < $quantities[$variant->id] => 'insufficient_stock',
                 default => null,
             };

@@ -61,20 +61,26 @@ class ProductVariant extends Model
         return $this->hasMany(OfferVariantAllocation::class, 'variant_id');
     }
 
+    public function hasWholesalePrice(): bool
+    {
+        return $this->wholesale_price_agorot !== null && $this->wholesale_price_agorot > 0;
+    }
+
     public function priceForAudience(string $audience): int
     {
         return $audience === 'wholesale'
-            ? $this->wholesale_price_agorot
+            ? (int) ($this->wholesale_price_agorot ?? 0)
             : $this->retail_price_agorot;
     }
 
-    public function isPurchasable(?Product $product = null): bool
+    public function isPurchasable(?Product $product = null, string $audience = 'retail'): bool
     {
         $product ??= $this->product;
 
         return ! $this->trashed()
             && $this->is_active
             && $this->stock_quantity > 0
+            && ($audience !== 'wholesale' || $this->hasWholesalePrice())
             && $product !== null
             && $product->isPublishedNow()
             && ! $product->is_coming_soon;

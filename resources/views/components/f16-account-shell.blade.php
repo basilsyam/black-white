@@ -17,6 +17,7 @@
                     <a href="{{ route('account.orders') }}" data-f16-tab="orders" @class(['is-active' => $activeTab === 'orders']) @if($activeTab === 'orders') aria-current="page" @endif>{{ __('f16.nav.orders') }}</a>
                     <a href="{{ route('account.profile') }}" data-f16-tab="profile" @class(['is-active' => $activeTab === 'profile']) @if($activeTab === 'profile') aria-current="page" @endif>{{ __('f16.nav.profile') }}</a>
                     <a href="{{ route('account.favorites') }}" data-f16-tab="favorites" @class(['is-active' => $activeTab === 'favorites']) @if($activeTab === 'favorites') aria-current="page" @endif>{{ __('f16.nav.favorites') }}</a>
+                    <a href="{{ route('merchant.apply') }}" @class(['is-active' => $activeTab === 'merchant']) @if($activeTab === 'merchant') aria-current="page" @endif>{{ auth()->user()?->merchant_status ? __('f17.nav_label') : __('f17.entry_cta') }}</a>
                     <a href="{{ route('account.password') }}" data-f16-tab="password" @class(['is-active' => $activeTab === 'password']) @if($activeTab === 'password') aria-current="page" @endif>{{ __('f16.nav.password') }}</a>
                     <form method="post" action="{{ route('logout') }}" class="f16-logout-form">
                         @csrf

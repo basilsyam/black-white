@@ -27,6 +27,29 @@ class PricingService
     public function priceVariant(ProductVariant $variant, string $audience, ?CarbonInterface $at = null): array
     {
         $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
+        if ($audience === 'wholesale' && ! $variant->hasWholesalePrice()) {
+            return [
+                'audience' => 'wholesale',
+                'wholesale_unavailable' => true,
+                'original_price_agorot' => 0,
+                'original_price' => Money::fromAgorot(0),
+                'final_price_agorot' => 0,
+                'final_price' => Money::fromAgorot(0),
+                'discount_amount_agorot' => 0,
+                'discount_amount' => Money::fromAgorot(0),
+                'discount_percentage' => 0,
+                'has_discount' => false,
+                'offer_id' => null,
+                'offer_name' => null,
+                'collection_type' => null,
+                'offer_version' => 0,
+                'offer_ends_at' => null,
+                'offer_placement' => null,
+                'currency' => 'ILS',
+                'revision' => hash('sha256', implode('|', [$variant->id, 'wholesale', 'unavailable'])),
+            ];
+        }
+
         $baseAgorot = $variant->priceForAudience($audience);
         $at ??= now();
 
@@ -70,6 +93,7 @@ class PricingService
 
         return [
             'audience' => $audience,
+            'wholesale_unavailable' => false,
             'original_price_agorot' => $baseAgorot,
             'original_price' => Money::fromAgorot($baseAgorot),
             'final_price_agorot' => $finalAgorot,
@@ -147,6 +171,10 @@ class PricingService
         $variants = $product->relationLoaded('activeVariants')
             ? $product->activeVariants
             : $product->activeVariants()->get();
+
+        if ($audience === 'wholesale') {
+            $variants = $variants->filter(fn (ProductVariant $v) => $v->hasWholesalePrice());
+        }
 
         if ($variants->isEmpty()) {
             return null;

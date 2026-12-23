@@ -168,7 +168,7 @@ class CustomerStorefrontStateService
      */
     public function reorderFromOrder(User $user, Order $order, array $currentClientCart = []): array
     {
-        abort_unless($order->customer_user_id === $user->id, 403);
+        abort_unless($order->customer_user_id === $user->id || $order->wholesale_account_id === $user->id, 403);
 
         $order->loadMissing('items');
         $audience = $this->audience->resolve($user);

@@ -7,6 +7,7 @@ use App\Http\Requests\CustomerPasswordChangeRequest;
 use App\Models\CustomerAddress;
 use App\Models\CustomerWishlistItem;
 use App\Models\DeliveryRegion;
+use App\Models\MerchantApplication;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\CatalogService;
@@ -31,8 +32,7 @@ class CustomerAccountController extends Controller
     {
         $user = $this->requireCustomer($request);
 
-        $orderCounts = Order::query()
-            ->where('customer_user_id', $user->id)
+        $orderCounts = $this->ownedOrdersQuery($user)
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -48,13 +48,24 @@ class CustomerAccountController extends Controller
             ->count();
 
         $addressesCount = $user->addresses()->count();
-        $recentOrders = Order::query()
-            ->where('customer_user_id', $user->id)
+        $recentOrders = $this->ownedOrdersQuery($user)
             ->with(['items' => fn ($q) => $q->orderBy('id')])
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->limit(3)
             ->get();
+
+        $merchantApp = MerchantApplication::query()
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->first();
+
+        $wholesaleSubmittedTotal = $user->isApprovedMerchant()
+            ? (int) $this->ownedOrdersQuery($user)
+                ->where('customer_audience', 'wholesale')
+                ->whereNotIn('status', ['canceled', 'no_agreement'])
+                ->sum('final_total_agorot')
+            : 0;
 
         $data = [
             'user' => $user,
@@ -64,8 +75,10 @@ class CustomerAccountController extends Controller
                 'current_orders' => $currentOrders,
                 'favorites' => $favoritesCount,
                 'addresses' => $addressesCount,
+                'wholesale_total_agorot' => $wholesaleSubmittedTotal,
             ],
             'recentOrders' => $recentOrders,
+            'merchantApp' => $merchantApp,
         ];
 
         return $this->renderAccountSection($request, 'accounts.customer.overview', $data);
@@ -79,8 +92,7 @@ class CustomerAccountController extends Controller
             $filter = 'all';
         }
 
-        $statusCounts = Order::query()
-            ->where('customer_user_id', $user->id)
+        $statusCounts = $this->ownedOrdersQuery($user)
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -90,8 +102,7 @@ class CustomerAccountController extends Controller
         $cancelledCount = (int) (($statusCounts['canceled'] ?? 0) + ($statusCounts['no_agreement'] ?? 0));
         $currentCount = max(0, $allCount - $completedCount - $cancelledCount);
 
-        $query = Order::query()
-            ->where('customer_user_id', $user->id)
+        $query = $this->ownedOrdersQuery($user)
             ->with(['items' => fn ($q) => $q->orderBy('id')])
             ->orderByDesc('submitted_at')
             ->orderByDesc('id');
@@ -143,7 +154,8 @@ class CustomerAccountController extends Controller
     public function reorder(Request $request, Order $order)
     {
         $user = $this->requireCustomer($request);
-        abort_unless($order->customer_user_id === $user->id, 404);
+        $ownsOrder = $order->customer_user_id === $user->id || $order->wholesale_account_id === $user->id;
+        abort_unless($ownsOrder, 404);
 
         $validated = $request->validate([
             'cart_lines' => ['nullable', 'array', 'max:100'],
@@ -392,9 +404,17 @@ class CustomerAccountController extends Controller
     private function requireCustomer(Request $request)
     {
         $user = $request->user();
-        abort_unless($user && $user->account_type === 'customer' && $user->active, 403);
+        abort_unless($user && in_array($user->account_type, ['customer', 'merchant'], true) && $user->active, 403);
 
         return $user;
+    }
+
+    private function ownedOrdersQuery($user)
+    {
+        return Order::query()->where(function ($q) use ($user) {
+            $q->where('customer_user_id', $user->id)
+                ->orWhere('wholesale_account_id', $user->id);
+        });
     }
 
     private function renderAccountSection(Request $request, string $view, array $data)

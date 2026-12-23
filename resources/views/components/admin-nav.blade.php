@@ -31,11 +31,18 @@
     @endcan
 
     @can('merchants.view')
-        <a href="{{ route('admin.merchants.index') }}" @if(request()->routeIs('admin.merchants.*')) aria-current="page" @endif>
+        <a href="{{ route('admin.merchant-applications.index') }}" @if(request()->routeIs('admin.merchant-applications.*', 'admin.merchants.*')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l2-6h14l2 6M5 10v10h14V10M9 20v-6h6v6"/></svg>
-            <span>{{ __('accounts.merchants') }}</span>
+            <span>{{ __('f17.admin.nav_title') }}</span>
         </a>
     @endcan
+
+    @if (auth()->user()?->account_type === 'owner')
+        <a href="{{ route('admin.wholesale-settings.index') }}" @if(request()->routeIs('admin.wholesale-settings.*')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8h14M5 16h14"/></svg>
+            <span>{{ __('f18.settings.nav_title') }}</span>
+        </a>
+    @endif
 
     @can('customers.view')
         <a href="{{ route('admin.customers.index') }}" @if(request()->routeIs('admin.customers.*')) aria-current="page" @endif>

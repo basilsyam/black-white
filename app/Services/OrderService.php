@@ -11,6 +11,7 @@ use App\Models\OrderHistory;
 use App\Models\OrderIdempotency;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Models\WholesaleSetting;
 use App\Support\Money;
 use App\Support\PhoneNumber;
 use App\Support\PricingAudience;
@@ -62,6 +63,27 @@ class OrderService
             'name' => $region->localized('name'),
             'fee_agorot' => $region->delivery_fee_agorot,
         ];
+
+        $setting = WholesaleSetting::current();
+        $minAgorot = $quote['audience'] === 'wholesale' ? $setting->effectiveMinimumAgorot() : 0;
+        $qualifyingAgorot = max(0, (int) $quote['merchandise_subtotal_agorot'] - (int) $quote['merchandise_discount_agorot']);
+        $remainingAgorot = max(0, $minAgorot - $qualifyingAgorot);
+        $meetsMinimum = $minAgorot === 0 || $qualifyingAgorot >= $minAgorot;
+
+        $quote['wholesale_minimum'] = [
+            'enabled' => $minAgorot > 0,
+            'min_order_agorot' => $minAgorot,
+            'qualifying_subtotal_agorot' => $qualifyingAgorot,
+            'remaining_agorot' => $remainingAgorot,
+            'meets_minimum' => $meetsMinimum,
+            'percent' => $minAgorot > 0 ? min(100, (int) floor(($qualifyingAgorot * 100) / $minAgorot)) : 100,
+            'version' => (int) $setting->version,
+            'currency' => $setting->currency ?? 'ILS',
+        ];
+
+        if ($minAgorot > 0) {
+            $quote['fingerprint'] = hash('sha256', $quote['fingerprint'].'|wsmin:'.$minAgorot.':'.$setting->version);
+        }
 
         return $quote;
     }
@@ -144,6 +166,15 @@ class OrderService
             ]);
         }
 
+        if (($quote['wholesale_minimum']['enabled'] ?? false) && ! ($quote['wholesale_minimum']['meets_minimum'] ?? true)) {
+            throw ValidationException::withMessages([
+                'wholesale_minimum' => __('f18.minimum.below_error', [
+                    'minimum' => Money::fromAgorot((int) $quote['wholesale_minimum']['min_order_agorot']),
+                    'remaining' => Money::fromAgorot((int) $quote['wholesale_minimum']['remaining_agorot']),
+                ]),
+            ]);
+        }
+
         try {
             return DB::transaction(function () use ($data, $user, $scopeHash, $language, $phone, $quote, $payloadHash) {
                 $existing = OrderIdempotency::query()
@@ -217,6 +248,14 @@ class OrderService
         );
         if (! hash_equals($currentQuote['fingerprint'], $quote['fingerprint'])) {
             throw new OrderQuoteChangedException($currentQuote);
+        }
+        if (($currentQuote['wholesale_minimum']['enabled'] ?? false) && ! ($currentQuote['wholesale_minimum']['meets_minimum'] ?? true)) {
+            throw ValidationException::withMessages([
+                'wholesale_minimum' => __('f18.minimum.below_error', [
+                    'minimum' => Money::fromAgorot((int) $currentQuote['wholesale_minimum']['min_order_agorot']),
+                    'remaining' => Money::fromAgorot((int) $currentQuote['wholesale_minimum']['remaining_agorot']),
+                ]),
+            ]);
         }
         $quote = $currentQuote;
 

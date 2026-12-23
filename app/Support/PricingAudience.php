@@ -8,7 +8,9 @@ final class PricingAudience
 {
     public function resolve(?User $user): string
     {
-        return $user?->active && $user->account_type === 'merchant' && $user->merchant_status === 'approved'
+        return $user?->active
+            && in_array($user->account_type, ['merchant', 'customer'], true)
+            && $user->merchant_status === 'approved'
             ? 'wholesale'
             : 'retail';
     }

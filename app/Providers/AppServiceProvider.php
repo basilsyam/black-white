@@ -58,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('customer-recovery-reset', fn (Request $request) => Limit::perMinute(10)->by('recovery-reset:'.$request->ip()));
         RateLimiter::for('staff-recovery-issue', fn (Request $request) => Limit::perMinute(10)->by('staff-recovery:'.($request->user()?->id ?? $request->ip())));
         RateLimiter::for('customer-password-change', fn (Request $request) => Limit::perMinute(6)->by('pw-change:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('merchant-application', fn (Request $request) => Limit::perMinute(5)->by('merch-app:'.($request->user()?->id ?? $request->ip())));
 
         RateLimiter::for('order-tracking', fn (Request $request) => [
             Limit::perMinute(6)->by('tracking-ip:'.$request->ip()),

@@ -29,7 +29,7 @@ test('service worker never intercepts private requests or stores navigation resp
         });
         return result;
     }
-    for (const path of ['/admin/orders', '/admin/customers', '/login', '/register', '/forgot-password', '/password/reset', '/password/reset/abc', '/profile', '/account', '/account/orders', '/account/profile', '/account/favorites', '/account/password', '/checkout', '/orders/42/success', '/search/autocomplete', '/merchant/status']) {
+    for (const path of ['/admin/orders', '/admin/customers', '/admin/merchant-applications', '/admin/wholesale-settings', '/login', '/register', '/forgot-password', '/password/reset', '/password/reset/abc', '/profile', '/account', '/account/orders', '/account/profile', '/account/favorites', '/account/password', '/merchant/apply', '/checkout', '/orders/42/success', '/search/autocomplete', '/merchant/status']) {
         assert.equal(request(path), undefined, path);
     }
     assert.equal(request('/cart', 'POST'), undefined);

@@ -37,7 +37,9 @@ class OrderTrackingController extends Controller
 
     public function showOwned(Request $request, Order $order)
     {
-        abort_unless($request->user() && $order->customer_user_id === $request->user()->id, 404);
+        $userId = $request->user()?->id;
+        $owns = $userId !== null && ($order->customer_user_id === $userId || $order->wholesale_account_id === $userId);
+        abort_unless($owns, 404);
         $request->session()->put('tracking_order_id', $order->id);
         $request->session()->put('tracking_expires_at', now()->addMinutes(15)->timestamp);
         $order->load(['histories', 'items']);

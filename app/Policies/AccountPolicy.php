@@ -18,7 +18,18 @@ class AccountPolicy
 
     public function manageMerchant(User $actor, User $target, string $ability): bool
     {
-        return $target->account_type === 'merchant' && Permissions::allows($actor, $ability);
+        if (! in_array($target->account_type, ['merchant', 'customer'], true)) {
+            return false;
+        }
+        if ($target->account_type === 'customer' && $target->merchant_status === null) {
+            return false;
+        }
+        // Owner-approved decision: only admin (owner) may approve/reject/suspend/reactivate merchant entitlement.
+        if (in_array($ability, ['merchants.decide', 'merchants.set_activation'], true)) {
+            return $actor->active && $actor->account_type === 'owner';
+        }
+
+        return Permissions::allows($actor, $ability);
     }
 
     public function manageCustomer(User $actor, User $target, string $ability): bool

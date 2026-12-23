@@ -571,7 +571,8 @@ class CatalogService
                 'collection_type' => $priced['collection_type'],
                 'revision' => $priced['revision'],
                 'currency' => 'ILS',
-                'purchasable' => $variant->isPurchasable($product),
+                'wholesale_unavailable' => (bool) ($priced['wholesale_unavailable'] ?? false),
+                'purchasable' => $variant->isPurchasable($product, $audience),
                 'stock_display' => $stockDisplay,
             ];
         })->values()->all();

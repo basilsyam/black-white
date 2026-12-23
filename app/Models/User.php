@@ -6,6 +6,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -87,5 +88,27 @@ class User extends Authenticatable
     public function recoveryTokens(): HasMany
     {
         return $this->hasMany(CustomerPasswordRecoveryToken::class);
+    }
+
+    public function merchantApplications(): HasMany
+    {
+        return $this->hasMany(MerchantApplication::class);
+    }
+
+    public function latestMerchantApplication(): HasOne
+    {
+        return $this->hasOne(MerchantApplication::class)->latestOfMany('id');
+    }
+
+    public function merchantProfileChanges(): HasMany
+    {
+        return $this->hasMany(MerchantProfileChange::class);
+    }
+
+    public function isApprovedMerchant(): bool
+    {
+        return $this->active
+            && in_array($this->account_type, ['merchant', 'customer'], true)
+            && $this->merchant_status === 'approved';
     }
 }

@@ -799,3 +799,38 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* F18 Wholesale minimum progress bar */
+.f18-min-box {
+    display: grid;
+    gap: .45rem;
+    padding: 1rem;
+    margin-block: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--f01-gold, #b89552);
+    background: color-mix(in srgb, var(--f01-gold, #b89552) 10%, var(--f01-bg, #fff));
+}
+
+.f18-min-box.is-met {
+    border-color: #15803d;
+    background: color-mix(in srgb, #15803d 10%, var(--f01-bg, #fff));
+}
+
+.f18-min-bar {
+    inline-size: 100%;
+    block-size: 8px;
+    border-radius: 999px;
+    background: var(--f01-border, #e5e5e5);
+    overflow: hidden;
+}
+
+.f18-min-bar > span {
+    display: block;
+    block-size: 100%;
+    background: var(--f01-gold, #b89552);
+    transition: width .2s ease;
+}
+
+.f18-min-box.is-met .f18-min-bar > span {
+    background: #15803d;
+}

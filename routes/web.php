@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DeliveryRegionController;
 use App\Http\Controllers\Admin\HomePicksController;
 use App\Http\Controllers\Admin\HomePriceFilterController;
 use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\MerchantQueueController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Admin\ReturnInquiryController;
 use App\Http\Controllers\Admin\SearchSuggestionController;
 use App\Http\Controllers\Admin\StorefrontLinksController;
 use App\Http\Controllers\Admin\TransferAccountController;
+use App\Http\Controllers\Admin\WholesaleSettingsController;
 use App\Http\Controllers\AdminAccountsController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
@@ -33,6 +35,7 @@ use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerPasswordRecoveryController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MerchantApplicationController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\SearchController;
 use App\Models\Product;
@@ -147,6 +150,13 @@ Route::middleware(['cache.headers:private;no_store'])->group(function () {
     Route::get('/orders/{order}/success', [CheckoutController::class, 'success'])
         ->middleware('signed')
         ->name('orders.success');
+    Route::get('/merchant/apply', [MerchantApplicationController::class, 'index'])->name('merchant.apply');
+    Route::post('/merchant/apply', [MerchantApplicationController::class, 'store'])
+        ->middleware(['auth', 'throttle:merchant-application'])
+        ->name('merchant.apply.store');
+    Route::post('/merchant/profile-change', [MerchantApplicationController::class, 'storeProfileChange'])
+        ->middleware(['auth', 'throttle:merchant-application'])
+        ->name('merchant.profile_change.store');
 });
 
 Route::middleware(['cache.headers:private;no_store', 'throttle:public-coupon'])->post('/coupons/validate', [CouponController::class, 'validate'])
@@ -228,6 +238,16 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::post('/customers/{customer}/recovery', [AdminCustomerController::class, 'issueRecovery'])
             ->middleware('throttle:staff-recovery-issue')
             ->name('customers.recovery');
+
+        Route::get('/merchant-applications', [MerchantQueueController::class, 'index'])->name('merchant-applications.index');
+        Route::get('/merchant-applications/{application}', [MerchantQueueController::class, 'show'])->name('merchant-applications.show');
+        Route::post('/merchant-applications/{application}/decision', [MerchantQueueController::class, 'decide'])->name('merchant-applications.decide');
+        Route::post('/merchants/{merchant}/suspend-entitlement', [MerchantQueueController::class, 'suspendEntitlement'])->name('merchants.suspend_entitlement');
+        Route::post('/merchants/{merchant}/reactivate-entitlement', [MerchantQueueController::class, 'reactivateEntitlement'])->name('merchants.reactivate_entitlement');
+        Route::post('/merchant-profile-changes/{change}/review', [MerchantQueueController::class, 'reviewProfileChange'])->name('merchant-profile-changes.review');
+
+        Route::get('/wholesale-settings', [WholesaleSettingsController::class, 'index'])->name('wholesale-settings.index');
+        Route::patch('/wholesale-settings', [WholesaleSettingsController::class, 'update'])->name('wholesale-settings.update');
     });
 
     Route::prefix('admin')->name('admin.')->controller(AdminAccountsController::class)->group(function () {

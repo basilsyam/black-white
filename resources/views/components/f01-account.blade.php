@@ -2,11 +2,12 @@
             <a href="{{ route('login') }}">{{ __('f15.nav.login') }}</a>
             <a href="{{ route('register') }}">{{ __('f15.nav.register') }}</a>
         @else
-            @if (auth()->user()->account_type === 'customer')
+            @if (in_array(auth()->user()->account_type, ['customer', 'merchant'], true))
                 <a href="{{ route('account.overview') }}">{{ __('f16.nav.overview') }}</a>
                 <a href="{{ route('account.orders') }}">{{ __('f16.nav.orders') }}</a>
                 <a href="{{ route('account.profile') }}">{{ __('f16.nav.profile') }}</a>
                 <a href="{{ route('account.favorites') }}">{{ __('f16.nav.favorites') }}</a>
+                <a href="{{ route('merchant.apply') }}">{{ auth()->user()->merchant_status ? __('f17.nav_label') : __('f17.entry_cta') }}</a>
             @else
                 <a href="{{ route('profile') }}">{{ __('accounts.profile') }}</a>
             @endif

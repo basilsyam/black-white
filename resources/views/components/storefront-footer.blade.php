@@ -33,7 +33,7 @@
             <a href="{{ route('info.about') }}">{{ __('info.about.title') }}</a>
             <a href="{{ route('info.privacy') }}">{{ __('info.privacy.title') }}</a>
             <a href="{{ route('info.terms') }}">{{ __('info.terms.title') }}</a>
-            <a href="{{ route('merchant.register') }}">{{ __('accounts.register') }}</a>
+            <a href="{{ route('merchant.apply') }}">{{ __('f17.entry_cta') }}</a>
         </nav>
         <nav aria-label="{{ __('info.contact.title') }}">
             <h2>{{ __('info.contact.title') }}</h2>
