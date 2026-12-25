@@ -12,7 +12,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class FinancialService
 {
-    public function __construct(private CouponService $coupons) {}
+    public function __construct(
+        private CouponService $coupons,
+        private PromotionalOfferEngine $promotionalOffers,
+    ) {}
 
     /**
      * Authoritative financial summary for an order.
@@ -106,6 +109,12 @@ class FinancialService
                 } elseif ((! $isDelivered || ! $isFullyPaid) && $reservation->state === 'consumed') {
                     $this->coupons->returnToReserved($reservation, $actor);
                 }
+            }
+
+            if ($isDelivered && $isFullyPaid) {
+                $this->promotionalOffers->consumeForOrder($order, true, true, $actor);
+            } else {
+                $this->promotionalOffers->returnToReservedForOrder($order, $actor);
             }
         }
 

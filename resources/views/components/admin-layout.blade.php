@@ -15,6 +15,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <meta name="color-scheme" content="light dark">
@@ -124,15 +125,20 @@
                 </nav>
 
                 @if (session('notice'))
-                    <p class="admin-alert admin-alert-success" role="status">{{ session('notice') }}</p>
+                    <x-alert type="success" :message="session('notice')" />
+                @endif
+                @if (session('warning'))
+                    <x-alert type="warning" :message="session('warning')" />
+                @endif
+                @if (session('error'))
+                    <x-alert type="error" :message="session('error')" />
                 @endif
                 @if ($errors->any())
-                    <div class="admin-alert admin-alert-error" role="alert">
-                        <strong>{{ __('ui.admin_ui.error') }}</strong>
-                        <ul>
+                    <x-alert type="error">
+                        <ul class="bw-alert__list">
                             @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
                         </ul>
-                    </div>
+                    </x-alert>
                 @endif
 
                 <div class="admin-content">
@@ -142,6 +148,8 @@
             </main>
         </div>
     </div>
+
+    <x-confirm-dialog />
 
     <dialog id="admin-mobile-drawer" class="admin-mobile-drawer" aria-label="{{ __('ui.navigation') }}">
         <div class="admin-mobile-drawer-header">

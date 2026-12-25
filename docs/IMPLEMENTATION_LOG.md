@@ -1,5 +1,50 @@
 # Implementation log
 
+## OFFERS 02 — storefront promotional offers display for customers and merchants (2026-12-25)
+
+Implemented Stage 2 of the promotional offers system (audience-isolated storefront presentation on homepage, all-offers page, and offer details page) without enabling cart/order calculation, gift claiming, or usage/stock reservation (`OFFERS 03`).
+
+- **Storefront Service, Routing & Feature Control**:
+  - Added `config/promotions.php` (`storefront_enabled` via `PROMOTIONAL_OFFERS_STOREFRONT_ENABLED`, `cart_calculation_enabled = false`) and `.env.example` entry to allow hiding the storefront promotional-offers experience in production prior to `OFFERS 03`.
+  - Refined `PromotionalOffer::localized()` so empty-string translations safely fall back in the project's canonical order (`locale -> ar -> en -> he`) without machine translation, and aligned English ILS currency labels in `lang/en/promotional_offers.php` with the store's `₪` convention.
+  - Added `App\Services\PromotionalOfferStorefrontService` enforcing server-side audience resolution (`PricingAudience::resolve()`), active time-window boundaries (`starts_at <= now() < ends_at`), confirmed target/bundle availability checks (excluding broken offers whose required targets/bundle items are unpublished/deleted/deactivated), batched authentic `ProductImage` resolution with zero fabricated imagery, and paginated audience-priced product/gift grids (`products_page`, `gifts_page`) via `CatalogService::presentProduct()`.
+  - Added `App\Http\Controllers\PromotionalOfferController`, public routes `GET /promotional-offers` (`promotional-offers.index`) and `GET /promotional-offers/{promotionalOffer}` (`promotional-offers.show`), `?lang=ar|en|he` support in `SetLocale`, and `Cache-Control: private, no-store` + `Vary: Cookie` headers across `/`, `/promotional-offers`, and `/promotional-offers/{id}` (`404` on cross-audience or inactive/expired/unfulfillable direct URLs).
+- **Views, Navigation, Styling & Privacy**:
+  - Added `<x-home-promotional-offers>` (rendered on `resources/views/home.blade.php`), `<x-promotional-offer-card>`, `resources/views/promotions/storefront/{index,show}.blade.php`, navigation links in `f01-header.blade.php` and `storefront-footer.blade.php`, `resources/css/promotional-offers.css` (imported in `app.css`), and 3-locale `storefront` keys in `lang/{ar,en,he}/promotional_offers.php`.
+  - Isolated mixed RTL/LTR names, brand/category/variant labels, dates, and `₪` amounts with `<bdi>`, preserved existing `<x-product-card>` unit pricing/controls, omitted any misleading offer-apply/claim buttons, displayed transparent Stage 2 preview & non-reservation notices, kept `<meta name="robots" content="noindex, nofollow">` on `/promotional-offers*`, and verified Service Worker non-interception in `tests/pwa-cache.test.cjs`.
+- **Verification**:
+  - Added `tests/Feature/PromotionalOffersStorefrontTest.php` (`4 tests, 109 assertions`) covering retail/wholesale audience isolation, pending/rejected/inactive merchant exclusion, login/logout audience switching, cross-audience & out-of-window/broken `404`, 3-locale RTL/LTR + empty states + `<bdi>` + authentic image vs. visual fallback + gift/bundle details, private cache headers, SEO/sitemap non-leakage, `storefront_enabled = false` gate, and intact `/cart/quote` + `PricingService`.
+  - Full PHPUnit suite (`129 tests, 1553 assertions`, `OK`, `72.90 s`), Pint (`passed`), Vite build (`92 modules`, `3.21s`), and PWA cache test (`1/1`) all passed. No new database migration was required for Stage 2 (`2026_12_28_000001_create_promotional_offers_tables` from `OFFERS 01` remains pending on local MariaDB).
+
+## OFFERS 01 — promotional offers & rules management (2026-12-25)
+
+Implemented Stage 1 of the new promotional offers system (admin management and rule definitions) without modifying existing unit-level product discounts (`offers`), coupons, cart, checkout, or order calculation behavior.
+
+- **Schema & Models**:
+  - Added reversible migration `database/migrations/2026_12_28_000001_create_promotional_offers_tables.php` creating `promotional_offers`, `promotional_offer_targets`, `promotional_offer_bundle_items`, and `promotional_offer_audits`.
+  - Added `App\Models\PromotionalOffer`, `PromotionalOfferTarget`, `PromotionalOfferBundleItem`, and `PromotionalOfferAudit` with strict single-audience isolation (`retail` vs. approved `wholesale` via `PricingAudience::resolve()`), `displayStatus()`, dynamic category/brand `matchesVariant()`, and integer agorot `rule_config` storage.
+  - Added the 4 new tables to `config/backup.php` (`included_tables`).
+- **Validation, Service & Admin UI**:
+  - Added `App\Http\Requests\PromotionalOfferRequest` enforcing manual AR/EN/HE names and descriptions, `Asia/Hebron` -> UTC schedule conversion, exact integer agorot conversion via `App\Support\Money::toAgorot()`, non-contradictory usage/price limits, bundle minimum-unit & duplicate checks, and explicit wholesale variant price verification.
+  - Added `App\Services\PromotionalOfferService` (transactional CRUD, activate/pause with optimistic locking, audit logging, and localized human-readable `summarizeRule()` preview).
+  - Added `App\Http\Controllers\Admin\PromotionalOfferController`, 11 admin routes under `/admin/promotional-offers` gated by `promotions.manage_discounts` (and `reports.view_audit` for `/history`), sidebar link in `resources/views/components/admin-nav.blade.php`, localized Blade views under `resources/views/promotions/admin/{index,form,show,history}.blade.php`, interactive JS in `resources/js/promotional-offer-admin.js` (imported in `resources/js/admin.js`), styling in `resources/css/admin.css`, and full 3-locale dictionaries in `lang/{ar,en,he}/promotional_offers.php`.
+- **Tests & Verification**:
+  - Added `tests/Feature/PromotionalOffersTest.php` (`6 tests`) covering server-side RBAC, CRUD/activate/pause/audit for all three offer types (`quantity_fixed_price`, `buy_x_get_y_gift`, `fixed_price_bundle`), retail/wholesale isolation & unapproved merchant exclusion, dynamic category/brand targeting for future products, contradictory rule rejection, and immutability of historical orders + intact `PricingService` / `OfferService` / `CouponService`.
+  - Verified: full PHPUnit suite (`125 tests, 1444 assertions`, `OK`, SQLite `:memory:`), `vendor/bin/pint --test` (`passed`), `npm run build` (`92 modules`, `4.90s`, `OK`), `node --check` on JS modules (`OK`), and `php -l` on all new PHP files (`OK`).
+  - Local MariaDB status: `php artisan migrate:status` shows `2026_12_28_000001_create_promotional_offers_tables` as `Pending` alongside 5 earlier pending migrations (`2026_12_24`–`2026_12_27`); no live database data was altered. No git push or deployment was performed.
+
+## SEO01 — search engine optimization and product sharing (2026-12-23)
+
+Audited and refined storefront technical SEO, localized metadata, canonical/hreflang rules, `sitemap.xml` / `robots.txt`, and social-sharing + retail JSON-LD output without changing approved UI design, commercial rules, or database data.
+
+- **SEO & Sharing Improvements**:
+  - Updated `app/Http/Middleware/SetLocale.php` to honor `?lang=ar|en|he` on `info.*` public routes alongside `home` and `catalog.*`.
+  - Enhanced `app/Support/StorefrontSeo.php` and `app/Http/Controllers/CatalogController.php`: normalized relative media/share image paths to absolute `config('app.url')` URLs; omitted empty locale translations in `availableLocales()`; removed redirecting `/catalog/brands` and `/catalog/brands/{id}` entries from `sitemap.xml` in favor of canonical `/catalog?brands[0]=id` (`301` redirect preserving `lang`); restricted `/catalog/products/slug/{slug}` strictly to `Product::published()` (`404` on draft/archived); added localized homepage, info, collection, category, and single-brand metadata via `lang/{ar,en,he}/seo.php`; added homepage `Organization` + `WebSite` JSON-LD and `sku`/`itemCondition`/absolute `image` on retail-only `Product` JSON-LD; marked internal search (`?q=`) and duplicate multi-filter queries `noindex, follow` without `hreflang` tags.
+  - Updated `resources/views/components/layout.blade.php`, `admin-layout.blade.php`, `home.blade.php`, `catalog/storefront/{index,show}.blade.php`, `info/page.blade.php`, `product-card.blade.php`, `resources/js/share.js`, and `routes/web.php` (`Disallow: /search` in `/robots.txt`).
+  - Expanded `tests/Feature/StorefrontSeoTest.php` (`3 tests, 83 assertions`) covering XML syntax validation, JSON-LD parsing, wholesale isolation in structured data, filter `noindex`, info locales, unpublished slug `404`, and `og:image` sharing tags.
+- **Verification**: Pint (`passed`), Vite build (`2.71s`, `91` modules), PWA cache test (`1/1`), and complete PHPUnit suite (`116 tests, 1325 assertions`, `36.79 s`) passed. Subsequently upgraded `league/commonmark` (`2.10.13 => 2.11.1`, `composer audit` `0` advisories), excluded `customer_password_recovery_tokens` from `config/backup.php`, and documented backup encryption-at-rest blocker and offline recovery procedure in `docs/BACKUP_RESTORE.md` and `docs/S01/`.
+- **Deliverables**: `docs/SEO01/{FINAL_SEO_REPORT,SEO_CHECKLIST,SEO_TEST_EVIDENCE}.md`.
+
 ## S01 — security, authorization and sensitive data audit (2026-12-23)
 
 Performed an evidence-based defensive security audit across authentication, sessions, owner/employee/merchant RBAC, retail vs. wholesale confidentiality, input/output handling, pricing/coupon/inventory concurrency, payments/refunds, uploads, XLSX exports, backups/restore, notifications/WhatsApp outbox, PWA caching, and dependency manifests without modifying live data (`black_white`) or pushing/deploying.
@@ -202,3 +247,29 @@ Implemented the product detail, checkout, private order tracking and localized i
 ### C01 policy alignment and UX
 
 Added checkout policy acknowledgement/version snapshots and manual return/exchange inquiry registration inside existing order details. Customer contact remains a user-initiated WhatsApp link; existing finance and shipping remain unchanged. Baseline suite 96/953; final suite 115/1259 passed. Pint and Vite build passed. See `docs/C01_POLICY_UX_REPORT.md` for routes, schema, decisions, owner review and remaining verification. C01 MariaDB migration remains pending because the verified pre-migration backup attempt found a missing `customer_addresses` table in the concurrently changed backup allowlist. Visual browser matrix remains pending.
+
+### OFFERS 03 — Cart & Order Promotional Offer Execution (2026-12-25)
+
+- **Schema & Models**: Added `2026_12_29_000001_add_promotional_offer_execution_tables.php` (adding order/item snapshot & discount columns, `line_type` `standard`/`gift`, `order_items_order_variant_idx` replacing unique constraint so same variant can exist as purchased + gift, and `promotional_offer_reservations` + `promotional_offer_reservation_audits` with MariaDB-safe short FK names), `PromotionalOfferReservation`, `PromotionalOfferReservationAudit`, and model relations.
+- **Server Calculation & Lifecycle**: Implemented `PromotionalOfferEngine` and integrated it into `CouponService` (enforcing `max_entered_codes = 1`, mixed-cart `allow_with_coupons` exclusion, post-offer `minimum_merchandise_agorot`, and delivery coupon independence), `OrderService` (authoritative quote fingerprint, atomic `reserveForOrder`, `409` quote-change detection, `OrderIdempotency`), `OrderWorkflowService` (`confirm`, `cancel`, `reconfirm`, `transitionStatus` gift stock & reservation lifecycle), `OrderManagementService` (`reconcileOrderAfterLineEdit`), `FinancialService` (`consumeForOrder` on `paid` + `delivered`, `returnToReservedForOrder` on reversal), `CartController`, and `Admin\OrderController`.
+- **UI & Localization**: Connected `offer-interactive.js`, `cart.js`, `checkout.js`, `promotional-offers.css`, storefront/cart/checkout/admin Blade views, and `lang/{ar,en,he}/promotional_offers.php`.
+- **Verification**:
+  - Full PHPUnit suite (`php vendor/bin/phpunit` on SQLite `:memory:`): **138 tests, 1606 assertions passed** (including new `PromotionalOffersExecutionTest` 9/9 and updated single-coupon tests in `CouponsTest`, `OrderWorkflowTest`, `PromotionalOffersStorefrontTest`, `PromotionalOffersTest`).
+  - MariaDB multi-process concurrency suite (`ConcurrencyIntegrationTest` on `127.0.0.1:3306`, `black_white_concurrency`): new last-offer-use and last-gift-stock concurrency tests passed (2/2, 5 assertions); full concurrency suite run recorded alongside Pint, `npm run build` (93 modules, 3.96s), and `node --test tests/pwa-cache.test.cjs` (1/1).
+  - Note: Local production `black_white` MariaDB migration (`2026_12_29_000001_add_promotional_offer_execution_tables.php`) was not executed against live data; `ConcurrencyIntegrationTest` ran `migrate:fresh` against the isolated `black_white_concurrency` database.
+
+### OFFERS 04 — Returns, Exchanges, Inspection & Final Verification (2026-12-25)
+
+- **Schema & Models**: Added `2026_12_30_000001_extend_return_inquiries_for_offers_04.php`, `OrderReturnAudit`, and extended `OrderReturnInquiry` and `OrderReturnInquiryItem`. Added `order_return_audits` to `config/backup.php`.
+- **Services, Controllers & UI**: Extended `ReturnInquiryService` (`record` with offer/change-of-mind/gift-snapshot evaluation, `decide`, `receiveAndInspect`, `fulfillReplacement`, `escalateRefund`), `ReturnPolicyGuidance`, `Admin\ReturnInquiryController`, `Admin\OrderController::show`, `routes/web.php`, `resources/views/orders/admin/show.blade.php`, and `lang/{ar,en,he}/promotional_offers.php`.
+- **Verification**:
+  - Added `tests/Feature/PromotionalOffersReturnsTest.php` and `test_concurrent_return_inspections_cannot_double_restore_stock` in `tests/Integration/ConcurrencyIntegrationTest.php`.
+  - Final Pint (`vendor/bin/pint --test`), Vite build (`npm run build`, 93 modules, 2.10s), PWA cache check (`node --test tests/pwa-cache.test.cjs`), MariaDB return-inspection concurrency test (`1/1`, 3 assertions), and full PHPUnit suite (`vendor/bin/phpunit`: **142 tests, 1629 assertions**) passed.
+  - Created `docs/OFFERS_FINAL_REPORT.md`. Local live `black_white` MariaDB migrations (`2026_12_28_000001`, `2026_12_29_000001`, `2026_12_30_000001`) remain to be applied after a verified pre-migration backup.
+
+### TELEGRAM + INVOICE + ALERTS (2026-12-25)
+
+- **Telegram**: Updated `.env.example` (empty keys), local `.env` (test credentials, redacted from docs/logs), `TelegramOrderNotificationService` (full Arabic sales-group formatter, safe splitting, token redaction, `OutboundMessage` tracking), `SendTelegramOrderNotification` (`$tries = 3`, backoff), `AppServiceProvider`, and `Admin\OutboundMessageController` + `outbox`/`outbox-show` views for retry. Verified live delivery to sales group using an in-memory dummy order (`TELEGRAM_LIVE_DELIVERY=SUCCESS`).
+- **Invoices**: Added `2026_12_31_000001_create_order_invoices_table.php`, `OrderInvoice`, `OrderInvoiceService`, `OrderInvoiceController`, `orders/invoice.blade.php`, updated `checkout/success.blade.php`, `accounts/customer/orders.blade.php`, `orders/admin/show.blade.php`, `OrderService`, `OrderManagementService`, `CustomerAccountController`, `config/backup.php`, and `lang/{ar,en,he}/order.php`.
+- **Alerts**: Added `<x-alert>`, `<x-confirm-dialog>`, `resources/js/ui-alerts.js`, `lang/{ar,en,he}/ui.php` alert keys, and `.bw-alert` / `.bw-confirm-dialog` CSS in `app.css` & `admin.css`; integrated into `layout.blade.php`, `admin-layout.blade.php`, `app.js`, `admin.js`, `promotional-offer-admin.js`, and `f08-admin.js`.
+- **Verification**: Added `tests/Feature/TelegramInvoiceAlertsTest.php`. Pint, Vite build, PWA cache check, and full PHPUnit suite verified. Local live `black_white` MariaDB migrations (`2026_12_28_000001`–`2026_12_31_000001`) remain pending a verified pre-migration backup.

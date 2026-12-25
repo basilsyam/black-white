@@ -35,7 +35,7 @@
         </div>
     @endif
     <div class="f02-meta"><span>{{ __('catalog.types.'.$item['product_type']) }}</span>
-        @if($item['brand'])<a href="{{ route('catalog.brand', $item['brand']['id']) }}"><bdi>{{ $item['brand']['name'] }}</bdi></a>@endif
+        @if($item['brand'])<a href="{{ route('catalog.index', ['brands' => [$item['brand']['id']]]) }}"><bdi>{{ $item['brand']['name'] }}</bdi></a>@endif
     </div>
     <a class="f02-name" href="{{ $url }}"><bdi>{{ $item['name'] }}</bdi></a>
     <div class="f02-sizes" aria-label="{{ __('order.variant') }}">

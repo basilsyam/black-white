@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OutboundMessage;
+use App\Services\TelegramOrderNotificationService;
 use App\Services\WhatsAppReceiptService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class OutboundMessageController extends Controller
 {
-    public function __construct(private WhatsAppReceiptService $receipts) {}
+    public function __construct(
+        private WhatsAppReceiptService $receipts,
+        private TelegramOrderNotificationService $telegram,
+    ) {}
 
     public function index(Request $request)
     {
@@ -23,8 +27,9 @@ class OutboundMessageController extends Controller
 
         $messages = $query->paginate(25)->withQueryString();
         $whatsappEnabled = $this->receipts->isIntegrationEnabled();
+        $telegramEnabled = $this->telegram->isConfigured();
 
-        return view('notifications.admin.outbox', compact('messages', 'whatsappEnabled'));
+        return view('notifications.admin.outbox', compact('messages', 'whatsappEnabled', 'telegramEnabled'));
     }
 
     public function show(OutboundMessage $outboundMessage)
@@ -32,16 +37,20 @@ class OutboundMessageController extends Controller
         Gate::authorize('notifications.manage_settings');
         $outboundMessage->load('order');
         $whatsappEnabled = $this->receipts->isIntegrationEnabled();
+        $telegramEnabled = $this->telegram->isConfigured();
 
         return view('notifications.admin.outbox-show', [
             'message' => $outboundMessage,
             'whatsappEnabled' => $whatsappEnabled,
+            'telegramEnabled' => $telegramEnabled,
         ]);
     }
 
     public function retry(Request $request, OutboundMessage $outboundMessage)
     {
-        $updated = $this->receipts->retryMessage($request->user(), $outboundMessage);
+        $updated = $outboundMessage->channel === 'telegram'
+            ? $this->telegram->retryMessage($request->user(), $outboundMessage)
+            : $this->receipts->retryMessage($request->user(), $outboundMessage);
 
         return $request->expectsJson()
             ? response()->json(['message' => $updated])

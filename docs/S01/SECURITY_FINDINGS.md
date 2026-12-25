@@ -58,14 +58,16 @@
 - **Regression Test**: `SecurityAuditRegressionTest::test_security_headers_applied_and_recovery_preserves_no_referrer` (passed).
 - **Remaining Limitation**: `Strict-Transport-Security` (HSTS) and an explicit `Content-Security-Policy` should be configured only after confirming production TLS and asset origins on the target hosting environment.
 
-### `S01-F05` — Dependency Advisory: `league/commonmark` `2.10.13` (Open Pre-Launch Task)
+### `S01-F05` — Dependency Advisory: `league/commonmark` (`2.10.13` -> `2.11.1`)
 - **Severity**: Medium (`PKSA-pfdn-kcbw-n4m7` / `GHSA-3jp3-hwvj-8g9p`)
-- **Risk**: Dependency `league/commonmark` (`>=2.6.0,<2.11.1`) has an upstream algorithmic complexity / memory-exhaustion advisory (~32 KB Markdown input exhausting 128 MB `memory_limit` via table/link parsing, reported `2026-12-22`). **Must not be treated as safe merely because `app/` and `resources/` have no direct calls.**
-- **Indirect Usage Inspection**: `composer why league/commonmark` confirms `laravel/framework v12.77.0 requires league/commonmark (^2.8.1)`. Framework paths (`vendor/laravel/framework/src/Illuminate/Support/Str.php` `Str::markdown()` / `Str::inlineMarkdown()` and `vendor/laravel/framework/src/Illuminate/Mail/Markdown.php` / `Mailable.php`) wire `CommonMark` (`MarkdownConverter`, `TableExtension`) indirectly, so any framework helper, notification, or future email template invoking Markdown would hit the vulnerable parser. `npm audit --json` reported `0` vulnerabilities across `163` packages.
-- **Root Cause**: Transitive framework dependency version pinned at `2.10.13` in `composer.lock`.
-- **Safe Update Verification (`--dry-run`)**: Executed `composer update league/commonmark --dry-run --no-interaction`, confirming a clean single-package upgrade `league/commonmark (2.10.13 => 2.11.1)` (`0 installs, 1 update, 0 removals`) within `laravel/framework` constraints.
-- **Fix Applied**: Kept open intentionally as a **pre-launch release task** (`composer.lock` unchanged mid-audit).
-- **Remaining Limitation**: Execute `composer update league/commonmark` (`2.10.13 => 2.11.1`), re-run `composer audit` (`0` advisories), and run full PHPUnit before production launch.
+- **Status**: **Resolved**
+- **Fix Applied**: Upgraded `league/commonmark` from `2.10.13` to `2.11.1` via `composer update league/commonmark --no-interaction` (`0` other package changes). `composer audit --no-interaction` now reports `No security vulnerability advisories found.` (`exit 0`).
+
+### `S01-F09` — Unencrypted Backup Archives & Recovery Token Exclusion
+- **Severity**: Medium (Open Pre-Launch Operational Blocker)
+- **Risk**: Downloadable backup ZIP archives in `storage/app/private/backups` are unencrypted at rest and contain customer PII and password hashes. Previously `customer_password_recovery_tokens` (15-minute SHA-256 hashes) were also included in `config/backup.php`.
+- **Fix Applied**: Excluded `customer_password_recovery_tokens` from `config/backup.php` (`included_tables`) for new backups (documented in `docs/BACKUP_RESTORE.md` that outstanding reset links may become invalid after restoration).
+- **Remaining Blocker**: Encryption at rest for downloadable archives requires an established KMS / key-management and recovery procedure (no custom cryptography). Keep `backups.download` strictly restricted and live restoration disabled (`HTTP 503`).
 
 ### `S01-F06` — `MediaAsset::url()` Indirect Property Reference Crash & Upload Read Error Hardening
 - **Severity**: Low

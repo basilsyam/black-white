@@ -82,8 +82,12 @@ class CheckoutController extends Controller
     {
         abort_if($order->wholesale_account_id !== null && $request->user()?->id !== $order->wholesale_account_id, 403);
         abort_if($order->customer_user_id !== null && $request->user()?->id !== $order->customer_user_id, 403);
-        $order->load(['items', 'deliveryRegion']);
+        $order->load(['items', 'deliveryRegion', 'invoice']);
 
-        return view('checkout.success', compact('order'));
+        $invoiceUrl = $order->invoice !== null
+            ? URL::temporarySignedRoute('orders.invoice', now()->addMinutes(60), ['order' => $order->id])
+            : null;
+
+        return view('checkout.success', compact('order', 'invoiceUrl'));
     }
 }

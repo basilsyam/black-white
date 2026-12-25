@@ -134,6 +134,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13l-7 7L3 10V3h7l10 10zM7 7h.01"/></svg>
             <span>{{ __('ui.common.offers') }}</span>
         </a>
+        <a href="{{ route('admin.promotional-offers.index') }}" @if(request()->routeIs('admin.promotional-offers.*')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>
+            <span>{{ __('promotional_offers.nav_title') }}</span>
+        </a>
     @endcan
     @canany(['promotions.manage_merchandise_coupons', 'promotions.manage_delivery_coupons'])
         <a href="{{ route('admin.coupons.index') }}" @if(request()->routeIs('admin.coupons.*')) aria-current="page" @endif>

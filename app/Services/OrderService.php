@@ -27,10 +27,12 @@ class OrderService
     public function __construct(
         private CouponService $coupons,
         private PricingAudience $audience,
+        private PromotionalOfferEngine $promotionalOffers,
     ) {}
 
     /**
      * @param  array<int, array{variant_id:int, quantity:int}>  $lines
+     * @param  array<string, mixed>  $promoOptions
      * @return array<string, mixed>
      */
     public function quote(
@@ -39,7 +41,8 @@ class OrderService
         ?User $user,
         string $deliveryRegionId,
         ?string $phone = null,
-        ?CarbonInterface $at = null
+        ?CarbonInterface $at = null,
+        array $promoOptions = []
     ): array {
         $region = DeliveryRegion::query()
             ->where('identifier', $deliveryRegionId)
@@ -57,6 +60,7 @@ class OrderService
             $region->delivery_fee_agorot,
             $region->identifier,
             $at,
+            $promoOptions,
         );
         $quote['delivery_region'] = [
             'id' => $region->identifier,
@@ -102,9 +106,18 @@ class OrderService
             throw ValidationException::withMessages(['phone' => 'Invalid phone number.']);
         }
 
+        $promoOptions = [
+            'gift_selections' => $data['gift_selections'] ?? [],
+            'selected_offer_ids' => $data['selected_offer_ids'] ?? [],
+            'declined_offer_ids' => $data['declined_offer_ids'] ?? [],
+        ];
+
         $payloadHash = hash('sha256', json_encode([
             'lines' => $data['lines'],
             'codes' => $data['codes'],
+            'gift_selections' => $promoOptions['gift_selections'],
+            'selected_offer_ids' => $promoOptions['selected_offer_ids'],
+            'declined_offer_ids' => $promoOptions['declined_offer_ids'],
             'delivery_region_id' => $data['delivery_region_id'],
             'full_name' => $data['full_name'],
             'country_calling_code' => $data['country_calling_code'],
@@ -154,6 +167,8 @@ class OrderService
             $user,
             $data['delivery_region_id'],
             $phone,
+            null,
+            $promoOptions,
         );
 
         if (! hash_equals($quote['fingerprint'], $data['quote_fingerprint'])) {
@@ -163,6 +178,14 @@ class OrderService
         if ($quote['has_unavailable_lines']) {
             throw ValidationException::withMessages([
                 'lines' => 'One or more cart lines are unavailable.',
+            ]);
+        }
+
+        if (! empty($quote['has_blocking_promotional_issues'])) {
+            $firstIssue = $quote['promotional_blocking_issues'][0]['message']
+                ?? __('promotional_offers.cart.review_offer_requirements');
+            throw ValidationException::withMessages([
+                'promotional_offers' => $firstIssue,
             ]);
         }
 
@@ -176,7 +199,7 @@ class OrderService
         }
 
         try {
-            return DB::transaction(function () use ($data, $user, $scopeHash, $language, $phone, $quote, $payloadHash) {
+            return DB::transaction(function () use ($data, $user, $scopeHash, $language, $phone, $quote, $payloadHash, $promoOptions) {
                 $existing = OrderIdempotency::query()
                     ->where('scope_hash', $scopeHash)
                     ->where('idempotency_key', $data['idempotency_key'])
@@ -201,7 +224,7 @@ class OrderService
                     'state' => 'pending',
                 ]);
 
-                $order = $this->persistOrder($data, $user, $language, $phone, $quote);
+                $order = $this->persistOrder($data, $user, $language, $phone, $quote, $promoOptions);
                 $idempotency->update([
                     'order_id' => $order->id,
                     'state' => 'completed',
@@ -212,6 +235,23 @@ class OrderService
 
                 return $order;
             }, 5);
+        } catch (ValidationException $exception) {
+            if (array_key_exists('promotional_offers', $exception->errors())) {
+                $freshQuote = $this->quote(
+                    $data['lines'],
+                    $data['codes'],
+                    $user,
+                    $data['delivery_region_id'],
+                    $phone,
+                    null,
+                    $promoOptions,
+                );
+                if (! hash_equals($freshQuote['fingerprint'], $data['quote_fingerprint'])) {
+                    throw new OrderQuoteChangedException($freshQuote);
+                }
+            }
+
+            throw $exception;
         } catch (QueryException $exception) {
             if (! str_contains((string) $exception->getCode(), '23000')) {
                 throw $exception;
@@ -237,7 +277,8 @@ class OrderService
         ?User $user,
         string $language,
         string $phone,
-        array $quote
+        array $quote,
+        array $promoOptions = []
     ): Order {
         $currentQuote = $this->quote(
             $data['lines'],
@@ -245,9 +286,18 @@ class OrderService
             $user,
             $data['delivery_region_id'],
             $phone,
+            null,
+            $promoOptions,
         );
         if (! hash_equals($currentQuote['fingerprint'], $quote['fingerprint'])) {
             throw new OrderQuoteChangedException($currentQuote);
+        }
+        if (! empty($currentQuote['has_blocking_promotional_issues'])) {
+            $firstIssue = $currentQuote['promotional_blocking_issues'][0]['message']
+                ?? __('promotional_offers.cart.review_offer_requirements');
+            throw ValidationException::withMessages([
+                'promotional_offers' => $firstIssue,
+            ]);
         }
         if (($currentQuote['wholesale_minimum']['enabled'] ?? false) && ! ($currentQuote['wholesale_minimum']['meets_minimum'] ?? true)) {
             throw ValidationException::withMessages([
@@ -296,12 +346,14 @@ class OrderService
             'payment_status' => 'unpaid',
             'original_merchandise_agorot' => $this->originalMerchandise($quote),
             'offer_discount_agorot' => $this->offerDiscount($quote),
+            'promotional_offer_discount_agorot' => (int) ($quote['promotional_discount_agorot'] ?? 0),
             'merchandise_coupon_discount_agorot' => (int) $quote['merchandise_discount_agorot'],
             'delivery_fee_agorot' => (int) $quote['delivery_fee_agorot'],
             'delivery_coupon_discount_agorot' => (int) $quote['delivery_discount_agorot'],
             'final_total_agorot' => (int) $quote['final_order_total_agorot'],
             'currency' => 'ILS',
             'accepted_quote_fingerprint' => $quote['fingerprint'],
+            'promotional_offers_snapshot' => ! empty($quote['promotional_offers']) ? $quote['promotional_offers'] : null,
             'submitted_at' => now(),
             'policy_accepted_at' => now(),
             'terms_version' => $data['terms_version'],
@@ -317,10 +369,25 @@ class OrderService
                 $user,
                 $data['delivery_region_id'],
                 $phone,
+                null,
+                $promoOptions,
             ));
         }
 
         $this->createItems($order, $quote);
+
+        app(OrderInvoiceService::class)->issueForOrder($order);
+
+        if (! empty($quote['promotional_offers'])) {
+            $this->promotionalOffers->reserveForOrder(
+                $order,
+                $quote['promotional_offers'],
+                $quote['lines'],
+                $quote['gift_lines'] ?? [],
+                $user,
+                $phone,
+            );
+        }
 
         $couponCodes = collect($quote['applied'])->pluck('code')->all();
         if ($couponCodes !== []) {
@@ -361,6 +428,7 @@ class OrderService
         foreach ($quote['lines'] as $line) {
             OrderItem::create([
                 'order_id' => $order->id,
+                'line_type' => 'standard',
                 'product_id' => $line['product_id'],
                 'variant_id' => $line['variant_id'],
                 'sku' => $line['sku'],
@@ -379,11 +447,46 @@ class OrderService
                     'version' => $line['offer_version'],
                     'collection_type' => $line['offer_collection_type'],
                 ],
+                'promotional_offer_id' => $line['promotional_offer_id'] ?? null,
+                'promotional_offer_discount_agorot' => (int) ($line['promotional_offer_discount_agorot'] ?? 0),
+                'promotional_offer_snapshot' => $line['promotional_offer_snapshot'] ?? null,
                 'coupon_discount_agorot' => 0,
                 'final_line_total_agorot' => $line['line_subtotal_agorot'],
                 'currency' => 'ILS',
             ]);
         }
+
+        foreach ($quote['gift_lines'] ?? [] as $giftLine) {
+            OrderItem::create([
+                'order_id' => $order->id,
+                'line_type' => 'gift',
+                'product_id' => $giftLine['product_id'],
+                'variant_id' => $giftLine['variant_id'],
+                'sku' => $giftLine['sku'],
+                'product_type' => $giftLine['product_type'],
+                'product_name' => $giftLine['product_name'],
+                'variant_name' => $giftLine['variant_name'],
+                'quantity' => $giftLine['quantity'],
+                'original_unit_price_agorot' => $giftLine['original_unit_price_agorot'],
+                'promotional_unit_price_agorot' => $giftLine['promotional_unit_price_agorot'],
+                'final_unit_price_agorot' => 0,
+                'line_subtotal_agorot' => 0,
+                'offer_id' => $giftLine['offer_id'] ?? null,
+                'offer_snapshot' => ($giftLine['offer_id'] ?? null) === null ? null : [
+                    'offer_id' => $giftLine['offer_id'],
+                    'name' => $giftLine['offer_name'] ?? null,
+                    'version' => $giftLine['offer_version'] ?? 0,
+                    'collection_type' => $giftLine['offer_collection_type'] ?? null,
+                ],
+                'promotional_offer_id' => $giftLine['promotional_offer_id'] ?? null,
+                'promotional_offer_discount_agorot' => (int) ($giftLine['promotional_offer_discount_agorot'] ?? 0),
+                'promotional_offer_snapshot' => $giftLine['promotional_offer_snapshot'] ?? null,
+                'coupon_discount_agorot' => 0,
+                'final_line_total_agorot' => 0,
+                'currency' => 'ILS',
+            ]);
+        }
+
         $this->coupons->applyOrderAllocations($order, $quote['applied']);
     }
 
@@ -424,7 +527,14 @@ class OrderService
                 'product_name' => $line['product_name'],
                 'variant_name' => $line['variant_name'],
                 'quantity' => $line['quantity'],
-            ])->values()->all(),
+                'is_gift' => false,
+            ])->concat(collect($quote['gift_lines'] ?? [])->map(fn (array $gLine) => [
+                'product_name' => $gLine['product_name'],
+                'variant_name' => $gLine['variant_name'],
+                'quantity' => $gLine['quantity'],
+                'is_gift' => true,
+            ]))->values()->all(),
+            'promotional_offer_discount_agorot' => $order->promotional_offer_discount_agorot,
             'merchandise_coupon_discount_agorot' => $order->merchandise_coupon_discount_agorot,
             'delivery_coupon_discount_agorot' => $order->delivery_coupon_discount_agorot,
             'delivery_fee_agorot' => $order->delivery_fee_agorot,

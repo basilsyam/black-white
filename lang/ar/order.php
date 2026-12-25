@@ -73,4 +73,16 @@ return [
         'invalid_custom_semantics' => 'الحالات المخصصة تقبل دلالة المتابعة أو التأكيد فقط.',
         'core_status_protected' => 'الحالات الأساسية للنظام محمية ولا يمكن أرشفتها.',
     ],
+    'order_confirmed_banner' => 'تم تأكيد طلبك',
+    'invoice' => [
+        'title' => 'فاتورة الطلب',
+        'number' => 'رقم الفاتورة',
+        'issued_at' => 'تاريخ الإصدار',
+        'print_button' => 'طباعة الفاتورة',
+        'customer_section' => 'بيانات الزبون',
+        'delivery_section' => 'عنوان التوصيل',
+        'payment_section' => 'الدفع',
+        'offers_section' => 'العروض المطبقة',
+        'order_modified_notice' => 'ملاحظة: تم تعديل الطلب بعد إصدار هذه الفاتورة التاريخية. الإجمالي الحالي للطلب: :current_total ₪.',
+    ],
 ];

@@ -62,7 +62,8 @@ class RestoreService
             $tablesData = json_decode($dbRaw, true, 512, JSON_THROW_ON_ERROR);
             $manifest = json_decode($manifestRaw, true, 512, JSON_THROW_ON_ERROR);
             $required = config('backup.included_tables', []);
-            if (! is_array($tablesData) || array_diff(array_keys($tablesData), $required) !== []
+            $allowedExtra = ['customer_password_recovery_tokens'];
+            if (! is_array($tablesData) || array_diff(array_keys($tablesData), [...$required, ...$allowedExtra]) !== []
                 || array_diff($required, array_keys($tablesData)) !== []
                 || collect($tablesData['users'])->where('account_type', 'owner')->where('active', true)->count() !== 1) {
                 throw new RuntimeException(__('reports.backup_verification_failed'));
@@ -87,6 +88,10 @@ class RestoreService
                 }
 
                 try {
+                    if (Schema::connection($conn->getName())->hasTable('customer_password_recovery_tokens')) {
+                        $conn->table('customer_password_recovery_tokens')->delete();
+                    }
+
                     foreach (array_reverse(array_keys($tablesData)) as $table) {
                         if (Schema::connection($conn->getName())->hasTable($table)) {
                             $conn->table($table)->delete();
@@ -94,7 +99,7 @@ class RestoreService
                     }
 
                     foreach ($tablesData as $table => $rows) {
-                        if (! Schema::connection($conn->getName())->hasTable($table) || empty($rows)) {
+                        if ($table === 'customer_password_recovery_tokens' || ! Schema::connection($conn->getName())->hasTable($table) || empty($rows)) {
                             continue;
                         }
                         foreach (array_chunk($rows, 200) as $chunk) {

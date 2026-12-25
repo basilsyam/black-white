@@ -15,12 +15,36 @@ function write(key, value) {
 }
 
 function cartState() {
-    const state = read(CART_KEY, { version: 1, lines: [], codes: [], region: null });
+    const state = read(CART_KEY, {
+        version: 1,
+        lines: [],
+        codes: [],
+        region: null,
+        gifts: [],
+        selected_offers: [],
+        declined_offers: [],
+    });
+    const codes = Array.isArray(state.codes)
+        ? state.codes.filter((code) => typeof code === 'string' && code.trim() !== '').slice(0, 1)
+        : [];
+    const gifts = Array.isArray(state.gifts)
+        ? state.gifts.filter((g) => g && Number.isInteger(g.offer_id) && Number.isInteger(g.variant_id) && g.quantity > 0)
+        : [];
+    const selectedOffers = Array.isArray(state.selected_offers)
+        ? state.selected_offers.filter((id) => Number.isInteger(id) && id > 0)
+        : [];
+    const declinedOffers = Array.isArray(state.declined_offers)
+        ? state.declined_offers.filter((id) => Number.isInteger(id) && id > 0)
+        : [];
+
     return {
         version: 1,
         lines: Array.isArray(state.lines) ? state.lines.filter((line) => Number.isInteger(line.variant_id) && line.quantity > 0) : [],
-        codes: Array.isArray(state.codes) ? state.codes.filter((code) => typeof code === 'string') : [],
+        codes,
         region: typeof state.region === 'string' ? state.region : null,
+        gifts,
+        selected_offers: selectedOffers,
+        declined_offers: declinedOffers,
     };
 }
 
@@ -58,10 +82,23 @@ function removeLine(variantId, quantity = null) {
     saveCart(state);
 }
 
+function setGiftSelection(offerId, variantId, quantity = 1) {
+    const state = cartState();
+    state.gifts = state.gifts.filter((g) => g.offer_id !== offerId);
+    if (variantId > 0 && quantity > 0) {
+        state.gifts.push({ offer_id: offerId, variant_id: variantId, quantity });
+    }
+    saveCart(state);
+}
+
 function escapeHtml(value) {
     const element = document.createElement('div');
     element.textContent = String(value ?? '');
     return element.innerHTML;
+}
+
+function formatIls(agorot) {
+    return `${(Number(agorot || 0) / 100).toFixed(2)} ₪`;
 }
 
 async function quote(url, csrf, state, phone = null) {
@@ -74,7 +111,10 @@ async function quote(url, csrf, state, phone = null) {
         },
         body: JSON.stringify({
             lines: state.lines.map(({ variant_id, quantity }) => ({ variant_id, quantity })),
-            codes: state.codes,
+            codes: state.codes.slice(0, 1),
+            gift_selections: state.gifts,
+            selected_offer_ids: state.selected_offers,
+            declined_offer_ids: state.declined_offers,
             delivery_region_id: state.region,
             phone,
         }),
@@ -91,9 +131,18 @@ function renderCartPage(page) {
     const regionSelect = page.querySelector('[data-cart-region]');
     const summary = page.querySelector('[data-cart-summary]');
     const items = page.querySelector('[data-cart-items]');
+    const giftsBox = page.querySelector('[data-cart-gifts]');
+    const promoControls = page.querySelector('[data-cart-promo-controls]');
     const coupons = page.querySelector('[data-cart-coupons]');
+    const couponFeedback = page.querySelector('[data-cart-coupon-feedback]');
     const empty = page.querySelector('[data-cart-empty]');
     const checkout = page.querySelector('[data-cart-checkout]');
+    let strings = {};
+    try {
+        strings = JSON.parse(page.dataset.promoStrings || '{}');
+    } catch {
+        strings = {};
+    }
 
     if (state.region) {
         regionSelect.value = state.region;
@@ -105,6 +154,9 @@ function renderCartPage(page) {
     if (state.lines.length === 0) {
         empty.hidden = false;
         items.textContent = '';
+        if (giftsBox) giftsBox.textContent = '';
+        if (promoControls) promoControls.textContent = '';
+        if (couponFeedback) couponFeedback.textContent = '';
         summary.textContent = '';
         checkout.hidden = true;
         coupons.textContent = '';
@@ -128,19 +180,145 @@ function renderCartPage(page) {
         .then((payload) => {
             const removeLabel = escapeHtml(page.dataset.removeText || 'Remove');
             const unavailableText = escapeHtml(page.dataset.wholesaleUnavailable || '');
-            items.innerHTML = payload.lines.map((line) => `
-                <article>
-                    <strong><bdi dir="auto">${escapeHtml(line.product_name)}</bdi></strong>
-                    <span><bdi dir="auto">${escapeHtml(line.variant_name)}</bdi></span>
-                    <span>${line.quantity}</span>
-                    <button type="button" data-cart-dec="${line.variant_id}" aria-label="- ${escapeHtml(line.product_name)}">-</button>
-                    <button type="button" data-cart-inc="${line.variant_id}" aria-label="+ ${escapeHtml(line.product_name)}">+</button>
-                    <button type="button" data-cart-remove="${line.variant_id}" aria-label="${removeLabel} ${escapeHtml(line.product_name)}">${escapeHtml('×')}</button>
-                    ${line.available ? '' : `<b>${line.availability_reason === 'wholesale_unavailable' && unavailableText ? unavailableText : escapeHtml(line.availability_reason)}</b>`}
-                </article>
-            `).join('');
-            summary.textContent = `${(payload.merchandise_subtotal_agorot / 100).toFixed(2)} ILS — ${(payload.final_order_total_agorot / 100).toFixed(2)} ILS`;
 
+            items.innerHTML = (payload.lines || []).map((line) => {
+                const segmentsHtml = Array.isArray(line.segments) && line.segments.length > 0
+                    ? `<ul class="po-cart-segments">${line.segments.map((seg) => {
+                        const segTitle = seg.kind === 'promotional'
+                            ? escapeHtml((strings.qualifying_segment || '').replace('__OFFER__', seg.offer_name || ''))
+                            : escapeHtml(strings.regular_segment || '');
+                        const saved = seg.discount_agorot > 0
+                            ? ` · <em><bdi>${escapeHtml((strings.saved_badge || '').replace('__AMOUNT__', (seg.discount_agorot / 100).toFixed(2)))}</bdi></em>`
+                            : '';
+                        return `<li><span>${seg.quantity} × ${segTitle}:</span> <strong><bdi>${escapeHtml(formatIls(seg.subtotal_agorot))}</bdi></strong>${saved}</li>`;
+                    }).join('')}</ul>`
+                    : '';
+
+                return `
+                    <article class="po-cart-line">
+                        <div class="po-cart-line__top">
+                            <strong><bdi dir="auto">${escapeHtml(line.product_name)}</bdi></strong>
+                            <span><bdi dir="auto">${escapeHtml(line.variant_name)}</bdi></span>
+                            <span>× ${line.quantity}</span>
+                            <strong><bdi>${escapeHtml(formatIls(line.line_subtotal_agorot))}</bdi></strong>
+                            <div class="po-cart-line__btns">
+                                <button type="button" data-cart-dec="${line.variant_id}" aria-label="- ${escapeHtml(line.product_name)}">-</button>
+                                <button type="button" data-cart-inc="${line.variant_id}" aria-label="+ ${escapeHtml(line.product_name)}">+</button>
+                                <button type="button" data-cart-remove="${line.variant_id}" aria-label="${removeLabel} ${escapeHtml(line.product_name)}">${escapeHtml('×')}</button>
+                            </div>
+                        </div>
+                        ${segmentsHtml}
+                        ${line.available ? '' : `<b>${line.availability_reason === 'wholesale_unavailable' && unavailableText ? unavailableText : escapeHtml(line.availability_reason)}</b>`}
+                    </article>
+                `;
+            }).join('');
+
+            if (giftsBox) {
+                giftsBox.innerHTML = (payload.gift_lines || []).map((gLine) => `
+                    <article class="po-cart-line po-cart-line--gift">
+                        <div class="po-cart-line__top">
+                            <span class="po-pill po-pill--gold">${escapeHtml(strings.gift_badge || '')}</span>
+                            <strong><bdi dir="auto">${escapeHtml(gLine.product_name)} · ${escapeHtml(gLine.variant_name)}</bdi></strong>
+                            <span>× ${gLine.quantity}</span>
+                            <strong><bdi>${escapeHtml(strings.free_price || '0.00 ₪')}</bdi></strong>
+                        </div>
+                        <small><bdi>${escapeHtml((strings.linked_to_offer || '').replace('__OFFER__', gLine.promotional_offer_name || ''))}</bdi></small>
+                    </article>
+                `).join('');
+            }
+
+            if (promoControls) {
+                const blocks = [];
+
+                // Blocking issues & opt-out controls
+                for (const issue of (payload.promotional_blocking_issues || [])) {
+                    const declineBtn = issue.offer_id
+                        ? `<button type="button" class="po-btn-outline" data-cart-decline-offer="${issue.offer_id}">${escapeHtml(strings.continue_without_offer || '')}</button>`
+                        : '';
+                    blocks.push(`<div class="po-notice" role="alert"><span>${escapeHtml(issue.message || '')}</span>${declineBtn}</div>`);
+                }
+
+                // Customer-choice gift prompts
+                for (const prompt of (payload.gift_prompts || [])) {
+                    const currentChoice = prompt.selected?.[0]?.variant_id || prompt.options?.[0]?.variant_id || '';
+                    const opts = (prompt.options || []).map((opt) => `
+                        <option value="${opt.variant_id}" ${Number(currentChoice) === Number(opt.variant_id) ? 'selected' : ''}>
+                            ${escapeHtml(opt.product_name)} — ${escapeHtml(opt.variant_name)}
+                        </option>
+                    `).join('');
+                    if (opts) {
+                        blocks.push(`
+                            <div class="po-rule-box">
+                                <strong><bdi>${escapeHtml(strings.choose_gift_heading || '')}: ${escapeHtml(prompt.offer_name)}</bdi> (×${prompt.required_gift_quantity})</strong>
+                                <div class="po-gift-picker__controls">
+                                    <select data-cart-gift-select="${prompt.offer_id}" data-gift-qty="${prompt.required_gift_quantity}">${opts}</select>
+                                    <button type="button" class="po-card__cta" data-cart-gift-apply="${prompt.offer_id}">${escapeHtml(strings.choose_gift_button || '')}</button>
+                                </div>
+                            </div>
+                        `);
+                    }
+                }
+
+                // Competing offers selector
+                for (const group of (payload.competing_offer_groups || [])) {
+                    const offerBtns = (group.offers || []).map((o) => `
+                        <div class="po-bundle-item">
+                            <div>
+                                <strong><bdi>${escapeHtml(o.name)}</bdi></strong>
+                                <span>(${escapeHtml(o.offer_type_label)})</span>
+                            </div>
+                            <button type="button" class="po-card__cta" data-cart-select-offer="${o.offer_id}">${escapeHtml(strings.select_this_offer || '')}</button>
+                        </div>
+                    `).join('');
+                    const allGroupIds = (group.offers || []).map((o) => o.offer_id).join(',');
+                    blocks.push(`
+                        <div class="po-rule-box">
+                            <strong>${escapeHtml(strings.competing_offers_heading || '')}</strong>
+                            ${offerBtns}
+                            <button type="button" class="po-btn-outline" data-cart-decline-group="${escapeHtml(allGroupIds)}">${escapeHtml(strings.continue_without_offer || '')}</button>
+                        </div>
+                    `);
+                }
+
+                if (state.declined_offers.length > 0) {
+                    blocks.push(`<button type="button" class="po-btn-outline" data-cart-restore-offers>${escapeHtml(strings.restore_declined_offers || '')}</button>`);
+                }
+
+                promoControls.innerHTML = blocks.join('');
+            }
+
+            if (couponFeedback) {
+                const reasonDict = strings.coupon_reasons || {};
+                const messages = [];
+                for (const app of (payload.applied || [])) {
+                    messages.push(`<p class="po-coupon-ok">${escapeHtml((strings.coupon_accepted || '').replace('__CODE__', app.code).replace('__AMOUNT__', (app.discount_agorot / 100).toFixed(2)))}</p>`);
+                }
+                for (const item of [...(payload.ineligible || []), ...(payload.no_benefit || [])]) {
+                    const reasonText = reasonDict[item.reason] || item.reason;
+                    messages.push(`<p class="po-coupon-err" role="alert"><bdi>${escapeHtml(item.code)}</bdi>: ${escapeHtml(reasonText)}</p>`);
+                }
+                for (const prov of (payload.provisional || [])) {
+                    if (prov.code && reasonDict[prov.reason]) {
+                        messages.push(`<p class="po-muted"><bdi>${escapeHtml(prov.code)}</bdi>: ${escapeHtml(reasonDict[prov.reason])}</p>`);
+                    }
+                }
+                couponFeedback.innerHTML = messages.join('');
+            }
+
+            const appliedOffersHtml = Array.isArray(payload.promotional_offers) && payload.promotional_offers.length > 0
+                ? `<div class="po-applied-summary"><strong>${escapeHtml(strings.applied_offers_heading || '')}:</strong><ul>${payload.promotional_offers.map((o) => `<li><bdi>${escapeHtml(o.name)}</bdi>${o.discount_agorot > 0 ? ` (−<bdi>${escapeHtml(formatIls(o.discount_agorot))}</bdi>)` : ''}</li>`).join('')}</ul></div>`
+                : '';
+
+            const totalDiscount = Number(payload.merchandise_discount_agorot || 0) + Number(payload.delivery_discount_agorot || 0);
+            summary.innerHTML = `
+                ${appliedOffersHtml}
+                <p><span>${escapeHtml(strings.subtotal_label || '')}:</span> <strong><bdi>${escapeHtml(formatIls(payload.merchandise_subtotal_agorot))}</bdi></strong></p>
+                ${totalDiscount > 0 ? `<p><span>${escapeHtml(strings.discount_label || '')}:</span> <strong>−<bdi>${escapeHtml(formatIls(totalDiscount))}</bdi></strong></p>` : ''}
+                <p><span>${escapeHtml(strings.delivery_label || '')}:</span> <strong><bdi>${escapeHtml(formatIls(payload.final_delivery_fee_agorot))}</bdi></strong></p>
+                <p><span>${escapeHtml(strings.total_label || '')}:</span> <strong><bdi>${escapeHtml(formatIls(payload.final_order_total_agorot))}</bdi></strong></p>
+            `;
+
+            const blocked = Boolean(payload.has_unavailable_lines) || Boolean(payload.has_blocking_promotional_issues);
             const minBox = page.querySelector('[data-cart-wholesale-min]');
             const min = payload.wholesale_minimum;
             if (minBox && min && min.enabled) {
@@ -153,19 +331,19 @@ function renderCartPage(page) {
                 minBox.innerHTML = `
                     <strong>${escapeHtml(page.dataset.minTitle || '')}</strong>
                     <div class="f18-min-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
-                    <p>${escapeHtml(page.dataset.minCurrent || '')}: <bdi dir="ltr">${cur} ILS</bdi> · ${escapeHtml(page.dataset.minThreshold || '')}: <bdi dir="ltr">${req} ILS</bdi></p>
-                    <p>${min.meets_minimum ? escapeHtml(page.dataset.minReached || '') : `${escapeHtml(page.dataset.minRemaining || '')}: <bdi dir="ltr">${rem} ILS</bdi>`}</p>
+                    <p>${escapeHtml(page.dataset.minCurrent || '')}: <bdi dir="ltr">${cur} ₪</bdi> · ${escapeHtml(page.dataset.minThreshold || '')}: <bdi dir="ltr">${req} ₪</bdi></p>
+                    <p>${min.meets_minimum ? escapeHtml(page.dataset.minReached || '') : `${escapeHtml(page.dataset.minRemaining || '')}: <bdi dir="ltr">${rem} ₪</bdi>`}</p>
                     <p class="f15-hint">${escapeHtml(page.dataset.minBasis || '')}</p>
                     ${min.meets_minimum ? '' : `<a class="f15-link-gold" href="${escapeHtml(page.dataset.catalogUrl || '/catalog')}">${escapeHtml(page.dataset.minContinue || '')}</a>`}
                 `;
-                checkout.hidden = !min.meets_minimum || Boolean(payload.has_unavailable_lines);
+                checkout.hidden = !min.meets_minimum || blocked;
             } else if (minBox) {
                 minBox.hidden = true;
-                checkout.hidden = Boolean(payload.has_unavailable_lines);
+                checkout.hidden = blocked;
             }
         })
         .catch((payload) => {
-            summary.textContent = payload?.errors?.lines?.[0] || payload?.message || page.dataset.errorText;
+            summary.textContent = payload?.errors?.lines?.[0] || payload?.errors?.codes?.[0] || payload?.message || page.dataset.errorText;
         });
 }
 
@@ -207,15 +385,28 @@ document.querySelectorAll('[data-cart-page]').forEach((page) => {
         if (!code) {
             return;
         }
+        const normalized = code.toUpperCase().replace(/[\s-]+/g, '');
+        if (!normalized) {
+            return;
+        }
         const state = cartState();
-        state.codes = [...new Set([...state.codes, code.toUpperCase().replace(/[\s-]+/g, '')])];
+        // Single-coupon per order rule: replace any prior code with the new single code.
+        state.codes = [normalized];
         saveCart(state);
         input.value = '';
         renderCartPage(page);
     });
 
     page.querySelector('[data-cart-clear]').addEventListener('click', () => {
-        saveCart({ version: 1, lines: [], codes: [], region: cartState().region });
+        saveCart({
+            version: 1,
+            lines: [],
+            codes: [],
+            region: cartState().region,
+            gifts: [],
+            selected_offers: [],
+            declined_offers: [],
+        });
         renderCartPage(page);
     });
 
@@ -233,6 +424,63 @@ document.querySelectorAll('[data-cart-page]').forEach((page) => {
             removeLine(variantId);
         }
         renderCartPage(page);
+    });
+
+    page.querySelector('[data-cart-promo-controls]')?.addEventListener('click', (event) => {
+        const giftApply = event.target.closest('[data-cart-gift-apply]');
+        if (giftApply) {
+            const offerId = Number(giftApply.dataset.cartGiftApply);
+            const select = page.querySelector(`[data-cart-gift-select="${offerId}"]`);
+            if (select) {
+                setGiftSelection(offerId, Number(select.value), Number(select.dataset.giftQty || 1));
+                renderCartPage(page);
+            }
+            return;
+        }
+
+        const selectOfferBtn = event.target.closest('[data-cart-select-offer]');
+        if (selectOfferBtn) {
+            const offerId = Number(selectOfferBtn.dataset.cartSelectOffer);
+            const state = cartState();
+            state.selected_offers = [...new Set([...state.selected_offers, offerId])];
+            state.declined_offers = state.declined_offers.filter((id) => id !== offerId);
+            saveCart(state);
+            renderCartPage(page);
+            return;
+        }
+
+        const declineBtn = event.target.closest('[data-cart-decline-offer]');
+        if (declineBtn) {
+            const offerId = Number(declineBtn.dataset.cartDeclineOffer);
+            const state = cartState();
+            state.declined_offers = [...new Set([...state.declined_offers, offerId])];
+            state.selected_offers = state.selected_offers.filter((id) => id !== offerId);
+            saveCart(state);
+            renderCartPage(page);
+            return;
+        }
+
+        const declineGroupBtn = event.target.closest('[data-cart-decline-group]');
+        if (declineGroupBtn) {
+            const ids = String(declineGroupBtn.dataset.cartDeclineGroup || '')
+                .split(',')
+                .map((v) => Number(v))
+                .filter((id) => Number.isInteger(id) && id > 0);
+            const state = cartState();
+            state.declined_offers = [...new Set([...state.declined_offers, ...ids])];
+            state.selected_offers = state.selected_offers.filter((id) => !ids.includes(id));
+            saveCart(state);
+            renderCartPage(page);
+            return;
+        }
+
+        if (event.target.closest('[data-cart-restore-offers]')) {
+            const state = cartState();
+            state.declined_offers = [];
+            state.selected_offers = [];
+            saveCart(state);
+            renderCartPage(page);
+        }
     });
 
     page.querySelector('[data-cart-coupons]').addEventListener('click', (event) => {
@@ -301,4 +549,5 @@ window.bwCart = {
     saveCart,
     addLine,
     removeLine,
+    setGiftSelection,
 };

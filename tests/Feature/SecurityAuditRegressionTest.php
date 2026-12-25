@@ -6,11 +6,15 @@ use App\Models\AdminNotification;
 use App\Models\BackupRecord;
 use App\Models\DeliveryRegion;
 use App\Models\User;
+use App\Services\BackupService;
 use App\Services\CatalogService;
+use App\Services\CustomerRecoveryService;
 use App\Services\InventoryService;
 use App\Services\OrderManagementService;
+use App\Services\RestoreService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class SecurityAuditRegressionTest extends TestCase
@@ -254,5 +258,70 @@ class SecurityAuditRegressionTest extends TestCase
         $this->actingAs($owner)
             ->post(route('admin.backups.restore', $backup))
             ->assertStatus(503);
+    }
+
+    public function test_backup_restore_invalidates_prior_recovery_tokens_and_allows_new_tokens(): void
+    {
+        $tmpBackupDir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'bw-sec-restore-'.uniqid('', true);
+        mkdir($tmpBackupDir, 0700, true);
+        config(['backup.storage_path' => $tmpBackupDir]);
+
+        try {
+            $owner = $this->makeOwner();
+            $customer = User::forceCreate([
+                'name' => 'Recovery Customer',
+                'email' => 'rec_restore@example.test',
+                'phone' => '+970599223344',
+                'phone_canonical' => '+970599223344',
+                'password' => bcrypt('OldPassword123!'),
+                'account_type' => 'customer',
+                'active' => true,
+            ]);
+
+            $recovery = app(CustomerRecoveryService::class);
+            $issuedOld = $recovery->issue($owner, $customer, [
+                'verification_method' => 'established_phone_call',
+                'verification_outcome' => 'verified',
+                'reason' => 'Pre-restore reset',
+                'staff_password' => 'SecretPass123!',
+            ]);
+            $oldToken = basename((string) parse_url($issuedOld['url'], PHP_URL_PATH));
+
+            $backup = app(BackupService::class)->createBackup($owner, 'manual');
+            app(RestoreService::class)->restore($owner, $backup);
+
+            // Old token must be rejected and cannot reset password after restoration.
+            $this->get(route('password.reset.token', ['token' => $oldToken]))
+                ->assertRedirect(route('password.reset.form'));
+            $this->post(route('password.reset.store'), [
+                'password' => 'AttemptedOldReset123!',
+                'password_confirmation' => 'AttemptedOldReset123!',
+            ])->assertSessionHasErrors('token');
+            $this->assertTrue(Hash::check('OldPassword123!', $customer->fresh()->password));
+
+            // Newly issued token after restoration must work.
+            $issuedNew = $recovery->issue($owner, $customer->fresh(), [
+                'verification_method' => 'established_phone_call',
+                'verification_outcome' => 'verified',
+                'reason' => 'Post-restore reset',
+                'staff_password' => 'SecretPass123!',
+            ]);
+            $newToken = basename((string) parse_url($issuedNew['url'], PHP_URL_PATH));
+
+            $this->get(route('password.reset.token', ['token' => $newToken]))
+                ->assertRedirect(route('password.reset.form'));
+
+            $this->post(route('password.reset.store'), [
+                'password' => 'NewPassword123!',
+                'password_confirmation' => 'NewPassword123!',
+            ])->assertRedirect(route('login'));
+
+            $this->assertTrue(Hash::check('NewPassword123!', $customer->fresh()->password));
+        } finally {
+            foreach (glob($tmpBackupDir.DIRECTORY_SEPARATOR.'*') ?: [] as $file) {
+                @unlink($file);
+            }
+            @rmdir($tmpBackupDir);
+        }
     }
 }

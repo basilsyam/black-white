@@ -52,6 +52,7 @@ class Order extends Model
         'payment_status',
         'original_merchandise_agorot',
         'offer_discount_agorot',
+        'promotional_offer_discount_agorot',
         'merchandise_coupon_discount_agorot',
         'delivery_fee_agorot',
         'delivery_coupon_discount_agorot',
@@ -61,6 +62,7 @@ class Order extends Model
         'overpayment_detected',
         'currency',
         'accepted_quote_fingerprint',
+        'promotional_offers_snapshot',
         'submitted_at',
         'policy_accepted_at',
         'terms_version',
@@ -95,6 +97,7 @@ class Order extends Model
             'financial_review_requested_at' => 'datetime',
             'original_merchandise_agorot' => 'integer',
             'offer_discount_agorot' => 'integer',
+            'promotional_offer_discount_agorot' => 'integer',
             'merchandise_coupon_discount_agorot' => 'integer',
             'delivery_fee_agorot' => 'integer',
             'delivery_coupon_discount_agorot' => 'integer',
@@ -102,6 +105,7 @@ class Order extends Model
             'paid_amount_agorot' => 'integer',
             'refunded_amount_agorot' => 'integer',
             'overpayment_detected' => 'boolean',
+            'promotional_offers_snapshot' => 'array',
             'submitted_at' => 'datetime',
             'policy_accepted_at' => 'datetime',
         ];
@@ -172,6 +176,11 @@ class Order extends Model
         return $this->hasMany(CouponReservation::class, 'order_reference', 'order_number');
     }
 
+    public function promotionalOfferReservations(): HasMany
+    {
+        return $this->hasMany(PromotionalOfferReservation::class, 'order_reference', 'order_number');
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(OrderPayment::class)->latest('paid_at')->latest('id');
@@ -185,6 +194,11 @@ class Order extends Model
     public function refund(): HasOne
     {
         return $this->hasOne(OrderRefund::class);
+    }
+
+    public function invoice(): HasOne
+    {
+        return $this->hasOne(OrderInvoice::class);
     }
 
     public function financialAudits(): HasMany

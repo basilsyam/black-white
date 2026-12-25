@@ -180,10 +180,10 @@ class NotificationsAndWhatsAppTest extends TestCase
         $this->assertStringContainsString('received successfully', $enMsg->rendered_body);
         $this->assertStringContainsString('התקבלה בהצלחה', $heMsg->rendered_body);
 
-        // One receipt per order enforced
+        // One WhatsApp receipt per order enforced
         $dup = app(WhatsAppReceiptService::class)->ensureInitialReceiptRecord($arOrder);
         $this->assertSame($arMsg->id, $dup->id);
-        $this->assertSame(1, OutboundMessage::where('order_id', $arOrder->id)->count());
+        $this->assertSame(1, OutboundMessage::where('order_id', $arOrder->id)->where('channel', 'whatsapp')->count());
     }
 
     public function test_enabled_test_provider_handles_submission_retryable_permanent_and_historical_safeguard(): void

@@ -1,4 +1,6 @@
+import './ui-alerts';
 import './offer-admin';
+import './promotional-offer-admin';
 import './phone-field';
 import './f08-admin';
 import './f16-staff';

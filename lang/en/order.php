@@ -105,4 +105,16 @@ return [
         'invalid_custom_semantics' => 'Custom statuses must use follow_up or confirmed semantics.',
         'core_status_protected' => 'Core business statuses cannot be deleted or archived.',
     ],
+    'order_confirmed_banner' => 'Your order is confirmed',
+    'invoice' => [
+        'title' => 'Order Invoice',
+        'number' => 'Invoice Number',
+        'issued_at' => 'Issued At',
+        'print_button' => 'Print Invoice',
+        'customer_section' => 'Customer',
+        'delivery_section' => 'Delivery Address',
+        'payment_section' => 'Payment',
+        'offers_section' => 'Applied Offers',
+        'order_modified_notice' => 'Note: This order was modified after this historical invoice was issued. Current order total: :current_total ₪.',
+    ],
 ];

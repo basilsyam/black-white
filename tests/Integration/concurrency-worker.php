@@ -2,6 +2,7 @@
 
 use App\Models\Offer;
 use App\Models\Order;
+use App\Models\OrderReturnInquiry;
 use App\Models\ProductVariant;
 use App\Models\RefundReview;
 use App\Models\User;
@@ -13,6 +14,7 @@ use App\Services\OrderService;
 use App\Services\OrderWorkflowService;
 use App\Services\PaymentService;
 use App\Services\RefundService;
+use App\Services\ReturnInquiryService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
@@ -157,6 +159,20 @@ try {
             );
 
             return ['order_id' => $order->id, 'order_number' => $order->order_number];
+        })(),
+        'return-inspect' => (function () use ($actor, $payload) {
+            $inquiry = app(ReturnInquiryService::class)->receiveAndInspect(
+                $actor,
+                OrderReturnInquiry::findOrFail((int) $payload['inquiry_id']),
+                [
+                    'idempotency_key' => (string) $payload['idempotency_key'],
+                    'received_at' => (string) $payload['received_at'],
+                    'inspection_notes' => 'Concurrent return inspection',
+                    'items' => $payload['items'],
+                ],
+            );
+
+            return ['inquiry_id' => $inquiry->id];
         })(),
         default => throw new InvalidArgumentException('Unknown worker action.'),
     };

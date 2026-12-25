@@ -15,6 +15,9 @@ use App\Models\OrderRefund;
 use App\Models\OutboundMessage;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\PromotionalOffer;
+use App\Models\PromotionalOfferReservation;
+use App\Models\PromotionalOfferTarget;
 use App\Models\RefundReview;
 use App\Models\User;
 use App\Services\CatalogService;
@@ -24,6 +27,7 @@ use App\Services\OrderService;
 use App\Services\OrderWorkflowService;
 use App\Services\PaymentService;
 use App\Services\RefundService;
+use App\Services\ReturnInquiryService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -435,5 +439,207 @@ class ConcurrencyIntegrationTest extends MysqlTestCase
         $this->assertSame(0, Order::count());
         $this->assertSame(0, OrderIdempotency::count());
         $this->assertSame(0, NotificationOutbox::count());
+    }
+
+    public function test_concurrent_orders_cannot_exceed_last_remaining_promotional_offer_use(): void
+    {
+        $owner = $this->owner();
+        $product = $this->product($owner, 20);
+        $variant = $product->variants->first();
+
+        $offer = PromotionalOffer::create([
+            'name_ar' => 'عرض محدود',
+            'name_en' => 'Last Use Offer',
+            'name_he' => 'מבצע אחרון',
+            'description_ar' => 'وصف',
+            'description_en' => 'Desc',
+            'description_he' => 'תיאור',
+            'audience' => 'retail',
+            'offer_type' => 'quantity_fixed_price',
+            'qualifying_scope' => 'products',
+            'status' => 'active',
+            'rule_config' => ['required_quantity' => 2, 'fixed_total_price_agorot' => 15000],
+            'max_total_uses' => 1,
+            'allow_with_coupons' => true,
+            'created_by' => $owner->id,
+        ]);
+        PromotionalOfferTarget::create([
+            'promotional_offer_id' => $offer->id,
+            'role' => 'qualifying',
+            'target_type' => 'product',
+            'product_id' => $product->id,
+        ]);
+
+        $lines = [['variant_id' => $variant->id, 'quantity' => 2]];
+        $quote = app(OrderService::class)->quote($lines, [], null, 'west_bank', '970599123456');
+
+        $baseData = [
+            'lines' => $lines,
+            'codes' => [],
+            'delivery_region_id' => 'west_bank',
+            'full_name' => 'Promo Race',
+            'country_calling_code' => '+970',
+            'governorate' => 'Ramallah',
+            'street' => 'Main Street',
+            'building_identifier' => 'B1',
+            'additional_address' => null,
+            'delivery_instructions' => null,
+            'customer_notes' => null,
+            'quote_fingerprint' => $quote['fingerprint'],
+            'policy_acknowledged' => true,
+            'terms_version' => config('policy.versions.terms'),
+            'returns_version' => config('policy.versions.returns'),
+            'privacy_version' => config('policy.versions.privacy'),
+        ];
+
+        $results = $this->runConcurrent([
+            [
+                'action' => 'order-create',
+                'scope_hash' => hash('sha256', 'promo-race-1'),
+                'data' => [...$baseData, 'phone' => '599111222', 'idempotency_key' => 'promo-race-key-1'],
+            ],
+            [
+                'action' => 'order-create',
+                'scope_hash' => hash('sha256', 'promo-race-2'),
+                'data' => [...$baseData, 'phone' => '599333444', 'idempotency_key' => 'promo-race-key-2'],
+            ],
+        ]);
+
+        $this->assertCount(1, array_filter($results, fn (array $r) => $r['ok']), json_encode($results));
+        $this->assertSame(1, Order::count());
+        $this->assertSame(1, (int) PromotionalOfferReservation::where('promotional_offer_id', $offer->id)->whereIn('state', ['reserved', 'consumed'])->sum('uses_count'));
+    }
+
+    public function test_concurrent_order_confirmations_cannot_exceed_last_remaining_gift_stock(): void
+    {
+        $owner = $this->owner();
+        $product = $this->product($owner, 10);
+        $giftProduct = $this->product($owner, 1);
+        $variant = $product->variants->first();
+        $giftVariant = $giftProduct->variants->first();
+
+        $giftOffer = PromotionalOffer::create([
+            'name_ar' => 'هدية أخيرة',
+            'name_en' => 'Last Gift Offer',
+            'name_he' => 'מתנה אחרונה',
+            'description_ar' => 'وصف',
+            'description_en' => 'Desc',
+            'description_he' => 'תיאור',
+            'audience' => 'retail',
+            'offer_type' => 'buy_x_get_y_gift',
+            'qualifying_scope' => 'products',
+            'status' => 'active',
+            'rule_config' => [
+                'buy_quantity' => 1,
+                'gift_quantity' => 1,
+                'gift_source' => 'specific_targets',
+                'gift_scope' => 'variants',
+                'gift_selection_mode' => 'automatic',
+            ],
+            'allow_with_coupons' => true,
+            'created_by' => $owner->id,
+        ]);
+        PromotionalOfferTarget::create([
+            'promotional_offer_id' => $giftOffer->id,
+            'role' => 'qualifying',
+            'target_type' => 'product',
+            'product_id' => $product->id,
+        ]);
+        PromotionalOfferTarget::create([
+            'promotional_offer_id' => $giftOffer->id,
+            'role' => 'gift',
+            'target_type' => 'variant',
+            'variant_id' => $giftVariant->id,
+        ]);
+
+        $lines = [['variant_id' => $variant->id, 'quantity' => 1]];
+        $quote = app(OrderService::class)->quote($lines, [], null, 'west_bank', '970599123456');
+
+        $baseData = [
+            'lines' => $lines,
+            'codes' => [],
+            'delivery_region_id' => 'west_bank',
+            'full_name' => 'Gift Race',
+            'country_calling_code' => '+970',
+            'governorate' => 'Ramallah',
+            'street' => 'Main Street',
+            'building_identifier' => 'B1',
+            'quote_fingerprint' => $quote['fingerprint'],
+            'policy_acknowledged' => true,
+            'terms_version' => config('policy.versions.terms'),
+            'returns_version' => config('policy.versions.returns'),
+            'privacy_version' => config('policy.versions.privacy'),
+        ];
+
+        $order1 = app(OrderService::class)->create([...$baseData, 'phone' => '599111222', 'idempotency_key' => 'gift-race-1'], null, hash('sha256', 'g1'), 'en');
+        $order2 = app(OrderService::class)->create([...$baseData, 'phone' => '599333444', 'idempotency_key' => 'gift-race-2'], null, hash('sha256', 'g2'), 'en');
+
+        $results = $this->runConcurrent([
+            [
+                'action' => 'confirm',
+                'actor_id' => $owner->id,
+                'order_id' => $order1->id,
+                'expected_version' => $order1->version,
+                'idempotency_key' => 'confirm-gift-1',
+            ],
+            [
+                'action' => 'confirm',
+                'actor_id' => $owner->id,
+                'order_id' => $order2->id,
+                'expected_version' => $order2->version,
+                'idempotency_key' => 'confirm-gift-2',
+            ],
+        ]);
+
+        $this->assertCount(1, array_filter($results, fn (array $r) => $r['ok']), json_encode($results));
+        $this->assertSame(0, $giftVariant->fresh()->stock_quantity);
+    }
+
+    public function test_concurrent_return_inspections_cannot_double_restore_stock(): void
+    {
+        $owner = $this->owner();
+        $product = $this->product($owner, 5);
+        $variant = $product->variants->first();
+
+        $order = $this->manualOrder($owner, $variant, 1);
+        app(OrderWorkflowService::class)->confirm($owner, $order->fresh(), $order->version);
+        $this->assertSame(4, $variant->fresh()->stock_quantity);
+        $order->update(['submitted_at' => now()->subHours(2)]);
+
+        $item = $order->items()->firstOrFail();
+        $inquiries = app(ReturnInquiryService::class);
+        $inquiry = $inquiries->record($owner, $order->fresh(), [
+            'idempotency_key' => 'conc-return-1',
+            'request_type' => 'return',
+            'reason_category' => 'defect',
+            'description' => 'Concurrent return test',
+            'reported_at' => now()->subMinutes(5)->timezone('Asia/Hebron')->format('Y-m-d\TH:i'),
+            'items' => [$item->id => 1],
+        ]);
+        $inquiries->decide($owner, $inquiry, ['decision' => 'approved', 'reason' => 'Approved']);
+        $line = $inquiry->items()->firstOrFail();
+
+        $receivedAt = now()->timezone('Asia/Hebron')->format('Y-m-d\TH:i');
+        $results = $this->runConcurrent([
+            [
+                'action' => 'return-inspect',
+                'actor_id' => $owner->id,
+                'inquiry_id' => $inquiry->id,
+                'idempotency_key' => 'inspect-race-1',
+                'received_at' => $receivedAt,
+                'items' => [$line->id => ['resalable_quantity' => 1, 'damaged_quantity' => 0]],
+            ],
+            [
+                'action' => 'return-inspect',
+                'actor_id' => $owner->id,
+                'inquiry_id' => $inquiry->id,
+                'idempotency_key' => 'inspect-race-2',
+                'received_at' => $receivedAt,
+                'items' => [$line->id => ['resalable_quantity' => 1, 'damaged_quantity' => 0]],
+            ],
+        ]);
+
+        $this->assertCount(1, array_filter($results, fn (array $r) => $r['ok']), json_encode($results));
+        $this->assertSame(5, $variant->fresh()->stock_quantity);
     }
 }

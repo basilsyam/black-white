@@ -1,4 +1,4 @@
-<x-layout :title="__('info.'.$page.'.title')">
+<x-layout :title="__('info.'.$page.'.title')" :seo-metadata="app(\App\Support\StorefrontSeo::class)->infoMetadata($page)">
     @php $content = __('info.'.$page); $storeLinks = app(\App\Support\StorefrontLinks::class); @endphp
     <article class="info-page {{ $page === 'contact' ? 'contact-page' : '' }}">
         <h1>{{ $content['title'] }}</h1>

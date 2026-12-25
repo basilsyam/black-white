@@ -213,4 +213,14 @@ return [
         'no_agreement' => 'No Agreement',
         'void_reason' => 'Void reason',
     ],
+    'alerts' => [
+        'success' => 'Success',
+        'error' => 'Error',
+        'warning' => 'Warning',
+        'info' => 'Notice',
+        'dismiss' => 'Dismiss alert',
+        'confirm_title' => 'Confirm Action',
+        'confirm_ok' => 'Confirm',
+        'confirm_cancel' => 'Cancel',
+    ],
 ];

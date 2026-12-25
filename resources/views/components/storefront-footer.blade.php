@@ -13,6 +13,9 @@
             <a href="{{ route('catalog.bakhoor') }}">{{ __('catalog.bakhoor') }}</a>
             <a href="{{ route('catalog.gift_boxes') }}">{{ __('catalog.gift_boxes') }}</a>
             <a href="{{ route('catalog.offers') }}">{{ __('catalog.offers') }}</a>
+            @if(config('promotions.storefront_enabled', true))
+                <a href="{{ route('promotional-offers.index') }}">{{ __('promotional_offers.storefront.nav_link') }}</a>
+            @endif
         </nav>
         <nav aria-label="{{ __('footer.help') }}">
             <h2>{{ __('footer.help') }}</h2>

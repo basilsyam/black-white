@@ -9,6 +9,7 @@ class OrderItem extends Model
 {
     protected $fillable = [
         'order_id',
+        'line_type',
         'product_id',
         'variant_id',
         'sku',
@@ -28,6 +29,9 @@ class OrderItem extends Model
         'line_subtotal_agorot',
         'offer_id',
         'offer_snapshot',
+        'promotional_offer_id',
+        'promotional_offer_discount_agorot',
+        'promotional_offer_snapshot',
         'coupon_id',
         'coupon_snapshot',
         'coupon_discount_agorot',
@@ -48,6 +52,8 @@ class OrderItem extends Model
             'manual_price_at' => 'datetime',
             'line_subtotal_agorot' => 'integer',
             'offer_snapshot' => 'array',
+            'promotional_offer_discount_agorot' => 'integer',
+            'promotional_offer_snapshot' => 'array',
             'coupon_snapshot' => 'array',
             'coupon_discount_agorot' => 'integer',
             'final_line_total_agorot' => 'integer',
@@ -77,5 +83,15 @@ class OrderItem extends Model
     public function coupon(): BelongsTo
     {
         return $this->belongsTo(Coupon::class);
+    }
+
+    public function promotionalOffer(): BelongsTo
+    {
+        return $this->belongsTo(PromotionalOffer::class);
+    }
+
+    public function isGift(): bool
+    {
+        return $this->line_type === 'gift';
     }
 }

@@ -6,12 +6,14 @@ use Carbon\CarbonInterface;
 
 final class ReturnPolicyGuidance
 {
-    public static function late(?CarbonInterface $deliveredAt, CarbonInterface $reportedAt, string $type): ?bool
+    public static function late(?CarbonInterface $deliveredAt, CarbonInterface $reportedAt, string $type, ?string $reasonCategory = null): ?bool
     {
-        if ($deliveredAt === null) {
+        if ($deliveredAt === null || $reasonCategory === 'store_error') {
             return null;
         }
 
-        return $reportedAt->greaterThan($deliveredAt->copy()->addHours(in_array($type, ['defect', 'error'], true) ? 6 : 24));
+        $hours = ($type === 'defect' || $type === 'error' || $reasonCategory === 'defect') ? 6 : 24;
+
+        return $reportedAt->greaterThan($deliveredAt->copy()->addHours($hours));
     }
 }

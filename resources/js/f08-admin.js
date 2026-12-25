@@ -150,7 +150,10 @@ if (picksRoot) {
         const removeForm = e.target.closest('[data-remove-pick-form]');
         if (removeForm) {
             e.preventDefault();
-            if (!confirm(removeForm.dataset.confirm || 'Remove?')) return;
+            const ok = window.bwAlerts
+                ? await window.bwAlerts.confirm(removeForm.dataset.confirm || 'Remove?', removeForm)
+                : window.confirm(removeForm.dataset.confirm || 'Remove?');
+            if (!ok) return;
             const res = await fetch(removeForm.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: new FormData(removeForm) });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) { showStatus(data.message || picksRoot.dataset.error); return; }
@@ -193,7 +196,11 @@ if (picksRoot) {
         const bulkBtn = e.target.closest('[data-bulk-remove]');
         if (bulkBtn) {
             const ids = [...picksRoot.querySelectorAll('[data-pick-checkbox]:checked')].map((c) => Number(c.value));
-            if (!ids.length || !confirm(bulkBtn.dataset.confirm || 'Remove?')) return;
+            if (!ids.length) return;
+            const ok = window.bwAlerts
+                ? await window.bwAlerts.confirm(bulkBtn.dataset.confirm || 'Remove?', bulkBtn)
+                : window.confirm(bulkBtn.dataset.confirm || 'Remove?');
+            if (!ok) return;
             const res = await fetch(picksRoot.dataset.bulkUrl, {
                 method: 'DELETE',
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf() },
@@ -253,7 +260,12 @@ if (priceAdmin) {
         const form = e.target.closest('[data-price-section-form], [data-price-add-form], [data-price-update-form], [data-price-delete-form]');
         if (!form) return;
         e.preventDefault();
-        if (form.dataset.confirm && !confirm(form.dataset.confirm)) return;
+        if (form.dataset.confirm) {
+            const ok = window.bwAlerts
+                ? await window.bwAlerts.confirm(form.dataset.confirm, form)
+                : window.confirm(form.dataset.confirm);
+            if (!ok) return;
+        }
         const res = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: new FormData(form) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {

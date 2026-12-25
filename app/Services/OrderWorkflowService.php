@@ -26,6 +26,7 @@ class OrderWorkflowService
         private CouponService $coupons,
         private OrderStatusService $statuses,
         private FinancialService $financials,
+        private PromotionalOfferEngine $promotionalOffers,
     ) {}
 
     public function confirm(
@@ -179,9 +180,11 @@ class OrderWorkflowService
 
             if ($targetStatus->fulfillment_semantics === 'delivered') {
                 $this->evaluateCouponsForOrder($locked, true, $actor);
+                $this->promotionalOffers->consumeForOrder($locked, $locked->payment_status === 'paid', true, $actor);
             } elseif ($currentSemantics === 'delivered' && $targetStatus->fulfillment_semantics !== 'delivered') {
                 Gate::forUser($actor)->authorize('orders.reverse_status');
                 $this->returnCouponsToReserved($locked, $actor);
+                $this->promotionalOffers->returnToReservedForOrder($locked, $actor);
             }
 
             $this->recordHistory($locked, $actor, $targetStatus->code, 'status_changed', [
@@ -310,6 +313,8 @@ class OrderWorkflowService
                 $this->coupons->release($reservation, "Order {$targetCode}: {$reason}", $actor);
             }
 
+            $this->promotionalOffers->releaseForOrder($locked, "Order {$targetCode}: {$reason}", $actor);
+
             $previousStatus = $locked->status;
             $newVersion = $locked->version + 1;
             $needsFinancialReview = $locked->paid_amount_agorot > 0 || $locked->requires_financial_review;
@@ -370,11 +375,29 @@ class OrderWorkflowService
             }
 
             $previousTotal = $locked->final_total_agorot;
-            if ($locked->merchandise_coupon_discount_agorot + $locked->delivery_coupon_discount_agorot > 0) {
+            $hasReleasedPromos = ! empty($locked->promotional_offers_snapshot);
+            if ($locked->merchandise_coupon_discount_agorot + $locked->delivery_coupon_discount_agorot > 0 || $hasReleasedPromos) {
                 if (! $dropReleasedCoupons) {
                     throw ValidationException::withMessages(['status' => __('corrections.review_reconfirmation')]);
                 }
                 Gate::forUser($actor)->authorize('orders.edit_lines');
+                if ($hasReleasedPromos) {
+                    $locked->items()->where('line_type', 'gift')->delete();
+                    foreach ($locked->items()->where('line_type', 'standard')->get() as $sItem) {
+                        $baseSub = $sItem->final_unit_price_agorot * $sItem->quantity;
+                        $sItem->update([
+                            'promotional_offer_id' => null,
+                            'promotional_offer_discount_agorot' => 0,
+                            'promotional_offer_snapshot' => null,
+                            'line_subtotal_agorot' => $baseSub,
+                            'final_line_total_agorot' => max(0, $baseSub - $sItem->coupon_discount_agorot),
+                        ]);
+                    }
+                    $locked->update([
+                        'promotional_offer_discount_agorot' => 0,
+                        'promotional_offers_snapshot' => null,
+                    ]);
+                }
                 [$merchandise, $delivery] = $this->coupons->recalculateReserved(
                     $locked, $actor, $locked->phone_normalized, $locked->delivery_fee_agorot, $locked->delivery_region_snapshot['identifier']
                 );
@@ -625,21 +648,29 @@ class OrderWorkflowService
     private function validateStockAvailability($items, $variants, callable $neededCallback): void
     {
         $errors = [];
+        $neededByVariant = [];
+        $itemsByVariant = [];
 
         foreach ($items as $item) {
             $needed = $neededCallback($item);
             if ($needed <= 0) {
                 continue;
             }
+            $vid = (int) $item->variant_id;
+            $neededByVariant[$vid] = ($neededByVariant[$vid] ?? 0) + $needed;
+            $itemsByVariant[$vid][] = $item;
+        }
 
-            $variant = $variants->get($item->variant_id);
+        foreach ($neededByVariant as $vid => $totalNeeded) {
+            $variant = $variants->get($vid);
             $available = $variant ? $variant->stock_quantity : 0;
 
-            if ($variant === null || $variant->trashed() || $available < $needed) {
-                $errors["lines.{$item->id}"] = __('order.workflow.insufficient_stock', [
-                    'product' => $item->product_name,
-                    'variant' => $item->variant_name,
-                    'requested' => $needed,
+            if ($variant === null || $variant->trashed() || $available < $totalNeeded) {
+                $firstItem = $itemsByVariant[$vid][0];
+                $errors["lines.{$firstItem->id}"] = __('order.workflow.insufficient_stock', [
+                    'product' => $firstItem->product_name,
+                    'variant' => $firstItem->variant_name,
+                    'requested' => $totalNeeded,
                     'available' => $available,
                 ]);
             }

@@ -62,11 +62,21 @@ class CatalogController extends Controller
 
         $brands = Brand::visible()->orderBy('sort_order')->get();
         $categories = Category::visible()->orderBy('sort_order')->get();
-        $category = $categories->find($request->integer('category_id'));
+        $seo = app(StorefrontSeo::class);
+        $brandIds = array_values(array_filter(array_map('intval', (array) $request->query('brands', []))));
+        $singleBrandId = count($brandIds) === 1 ? $brandIds[0] : ($request->integer('brand_id') > 0 ? $request->integer('brand_id') : 0);
+        $selectedBrand = $singleBrandId > 0 ? $brands->find($singleBrandId) : null;
+        $category = $request->integer('category_id') > 0 ? $categories->find($request->integer('category_id')) : null;
+        $seoMetadata = match (true) {
+            $category !== null => $seo->metadata($category),
+            $selectedBrand !== null => $seo->metadata($selectedBrand),
+            default => $seo->collectionMetadata($collection ?? 'all'),
+        };
 
         return view('catalog.storefront.index', [
             'products' => $products,
-            'seoMetadata' => $category ? app(StorefrontSeo::class)->metadata($category) : [],
+            'seoMetadata' => $seoMetadata,
+            'pageTitle' => $seoMetadata['title'] ?? null,
             'collection' => $collection ?? 'all',
             'audience' => $audience,
             'brands' => $brands,
@@ -114,7 +124,12 @@ class CatalogController extends Controller
         abort_unless($brand->is_visible && ! $brand->trashed(), 404);
 
         if (! $request->expectsJson()) {
-            return redirect()->route('catalog.index', ['brands' => [$brand->id]], 302);
+            $params = ['brands' => [$brand->id]];
+            if (in_array($request->query('lang'), config('app.supported_locales', ['ar', 'en', 'he']), true)) {
+                $params['lang'] = $request->query('lang');
+            }
+
+            return redirect()->route('catalog.index', $params, 301);
         }
 
         $products = $this->catalog->storefrontQuery(['brand_id' => $brand->id], null, $this->audience->resolve($request->user()))->paginate(18)->withQueryString();
@@ -193,10 +208,11 @@ class CatalogController extends Controller
 
     public function slug(string $slug)
     {
-        $product = Product::query()
-            ->where('slug_ar', $slug)
-            ->orWhere('slug_en', $slug)
-            ->orWhere('slug_he', $slug)
+        $product = Product::published()
+            ->where(fn ($query) => $query
+                ->where('slug_ar', $slug)
+                ->orWhere('slug_en', $slug)
+                ->orWhere('slug_he', $slug))
             ->firstOrFail();
 
         return redirect()->route('catalog.product', $product, 301);

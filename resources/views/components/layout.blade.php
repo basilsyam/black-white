@@ -1,27 +1,58 @@
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" dir="{{ in_array(app()->getLocale(), ['ar', 'he'], true) ? 'rtl' : 'ltr' }}">
 <head>
-    @php($seo = app(\App\Support\StorefrontSeo::class)->page(request()))
+    @php
+        $seoService = app(\App\Support\StorefrontSeo::class);
+        $seo = $seoService->page(request());
+        $currentLocale = app()->getLocale();
+        $resolvedTitle = $seoMetadata['title'] ?? $structured['name'] ?? $title ?? config('app.name');
+        $resolvedDescription = $seoMetadata['description'] ?? $structured['description'] ?? null;
+        $resolvedImage = $seoMetadata['image'] ?? $structured['image'] ?? $seoService->absoluteUrl('pwa-512.png');
+    @endphp
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg+xml" sizes="any" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <title>{{ $seoMetadata['title'] ?? $title ?? __('ui.shop') }} | {{ config('app.name') }}</title>
     @if ($seo)
+        <meta name="robots" content="{{ $seo['robots'] }}">
         <link rel="canonical" href="{{ $seo['canonical'] }}">
-        @foreach ($seo['alternates'] as $locale => $href)
-            <link rel="alternate" hreflang="{{ $locale }}" href="{{ $href }}">
-        @endforeach
-        <link rel="alternate" hreflang="x-default" href="{{ $seo['alternates']['ar'] }}">
-        <meta property="og:url" content="{{ $seo['canonical'] }}">
-        <meta property="og:title" content="{{ $seoMetadata['title'] ?? $structured['name'] ?? $title ?? config('app.name') }}">
-        @php($description = $seoMetadata['description'] ?? $structured['description'] ?? null)
-        @if ($description)
-            <meta name="description" content="{{ $description }}">
-            <meta property="og:description" content="{{ $description }}">
+        @if ($seo['robots'] === 'index, follow')
+            @foreach ($seo['alternates'] as $locale => $href)
+                <link rel="alternate" hreflang="{{ $locale }}" href="{{ $href }}">
+            @endforeach
+            <link rel="alternate" hreflang="x-default" href="{{ $seo['x_default'] }}">
         @endif
-        @if (!empty($structured['image']))
-            <meta property="og:image" content="{{ $structured['image'] }}">
+        @if ($resolvedDescription)
+            <meta name="description" content="{{ $resolvedDescription }}">
+        @endif
+        <meta property="og:type" content="{{ $seo['og_type'] ?? 'website' }}">
+        <meta property="og:site_name" content="{{ config('app.name') }}">
+        <meta property="og:locale" content="{{ $seoService->ogLocale($currentLocale) }}">
+        @foreach ($seo['alternates'] as $altLocale => $altHref)
+            @if ($altLocale !== $currentLocale)
+                <meta property="og:locale:alternate" content="{{ $seoService->ogLocale($altLocale) }}">
+            @endif
+        @endforeach
+        <meta property="og:url" content="{{ $seo['canonical'] }}">
+        <meta property="og:title" content="{{ $resolvedTitle }}">
+        @if ($resolvedDescription)
+            <meta property="og:description" content="{{ $resolvedDescription }}">
+        @endif
+        @if ($resolvedImage)
+            <meta property="og:image" content="{{ $resolvedImage }}">
+            @if (!empty($seoMetadata['image_width']) && !empty($seoMetadata['image_height']))
+                <meta property="og:image:width" content="{{ $seoMetadata['image_width'] }}">
+                <meta property="og:image:height" content="{{ $seoMetadata['image_height'] }}">
+            @endif
+        @endif
+        <meta name="twitter:card" content="{{ !empty($structured['image']) ? 'summary_large_image' : 'summary' }}">
+        <meta name="twitter:title" content="{{ $resolvedTitle }}">
+        @if ($resolvedDescription)
+            <meta name="twitter:description" content="{{ $resolvedDescription }}">
+        @endif
+        @if ($resolvedImage)
+            <meta name="twitter:image" content="{{ $resolvedImage }}">
         @endif
         @if (!empty($structured))
             <script type="application/ld+json">{!! json_encode($structured, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) !!}</script>
@@ -46,14 +77,19 @@
 <x-f01-header :seo="$seo" />
 <x-demo-notice />
 <main id="main-content" tabindex="-1">
-    @if (session('notice'))<p role="status">{{ session('notice') }}</p>@endif
+    @if (session('notice'))<x-alert type="success" :message="session('notice')" />@endif
+    @if (session('warning'))<x-alert type="warning" :message="session('warning')" />@endif
+    @if (session('error'))<x-alert type="error" :message="session('error')" />@endif
     @if (isset($errors) && $errors->any())
-        <ul role="alert">
-            @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
-        </ul>
+        <x-alert type="error">
+            <ul class="bw-alert__list">
+                @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+            </ul>
+        </x-alert>
     @endif
     {{ $slot }}
 </main>
 <x-storefront-footer />
+<x-confirm-dialog />
 </body>
 </html>

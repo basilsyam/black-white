@@ -10,6 +10,7 @@ use App\Events\OrderWorkflowUpdated;
 use App\Models\User;
 use App\Policies\AccountPolicy;
 use App\Services\NotificationService;
+use App\Services\TelegramOrderNotificationService;
 use App\Services\WhatsApp\UnconfiguredWhatsAppProvider;
 use App\Support\Permissions;
 use App\Support\StorefrontLinks;
@@ -70,7 +71,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('public-cart', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
         RateLimiter::for('checkout-submit', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
-        Event::listen(OrderSubmitted::class, fn (OrderSubmitted $e) => app(NotificationService::class)->handleOrderSubmitted($e));
+        Event::listen(OrderSubmitted::class, function (OrderSubmitted $e): void {
+            app(NotificationService::class)->handleOrderSubmitted($e);
+            app(TelegramOrderNotificationService::class)->enqueueNewOrder($e->orderId);
+        });
         Event::listen(OrderWorkflowUpdated::class, fn (OrderWorkflowUpdated $e) => app(NotificationService::class)->handleOrderWorkflowUpdated($e));
         Event::listen(FinancialTransactionRecorded::class, fn (FinancialTransactionRecorded $e) => app(NotificationService::class)->handleFinancialTransaction($e));
         Event::listen(MerchantApplicationSubmitted::class, fn (MerchantApplicationSubmitted $e) => app(NotificationService::class)->handleMerchantApplication($e));

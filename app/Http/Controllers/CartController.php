@@ -36,6 +36,12 @@ class CartController extends Controller
             $request->user(),
             $data['delivery_region_id'],
             $data['phone'] ?? null,
+            null,
+            [
+                'gift_selections' => $data['gift_selections'] ?? [],
+                'selected_offer_ids' => $data['selected_offer_ids'] ?? [],
+                'declined_offer_ids' => $data['declined_offer_ids'] ?? [],
+            ],
         ));
     }
 }

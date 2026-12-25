@@ -1,4 +1,4 @@
-<x-layout :title="__('catalog.catalog')" :seo-metadata="$seoMetadata ?? []">
+<x-layout :title="$pageTitle ?? ($seoMetadata['title'] ?? __('catalog.catalog'))" :seo-metadata="$seoMetadata ?? []">
 @php
     $labels = [
       'ar' => ['filters'=>'تصفية حسب','clear'=>'مسح الكل','type'=>'نوع المنتج','brand'=>'الماركة','brand_search'=>'ابحث عن ماركة','category'=>'الأقسام','price'=>'السعر','size'=>'الحجم','sort'=>'ترتيب حسب','results'=>'المنتجات','empty'=>'لا توجد منتجات مطابقة للفلاتر.','apply'=>'عرض النتائج','close'=>'إغلاق','error'=>'تعذّر تحديث النتائج. حاول مجددًا.','more'=>'عرض المزيد'],

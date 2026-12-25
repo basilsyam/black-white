@@ -151,8 +151,13 @@ class OrderController extends Controller
             'refund',
             'financialAudits.actor',
             'returnInquiries.items.orderItem',
+            'returnInquiries.items.replacementVariant.product',
             'returnInquiries.recorder',
             'returnInquiries.decider',
+            'returnInquiries.receiver',
+            'returnInquiries.inspector',
+            'returnInquiries.audits.actor',
+            'returnInquiries.refundReview',
         ]);
 
         $statuses = OrderStatus::visible()->orderBy('sort_order')->get();
@@ -373,10 +378,23 @@ class OrderController extends Controller
     {
         return DB::transaction(function () use ($request, $order, $data, $edit) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            $fields = ['final_total_agorot', 'delivery_fee_agorot', 'merchandise_coupon_discount_agorot', 'delivery_coupon_discount_agorot', 'offer_discount_agorot'];
-            $before = $locked->only($fields);
+            $fields = [
+                'final_total_agorot',
+                'delivery_fee_agorot',
+                'merchandise_coupon_discount_agorot',
+                'delivery_coupon_discount_agorot',
+                'offer_discount_agorot',
+                'promotional_offer_discount_agorot',
+            ];
+            $before = [
+                ...$locked->only($fields),
+                'gift_units_count' => (int) $locked->items()->where('line_type', 'gift')->sum('quantity'),
+            ];
             $updated = $edit($locked);
-            $after = $updated->only($fields);
+            $after = [
+                ...$updated->only($fields),
+                'gift_units_count' => (int) $updated->items()->where('line_type', 'gift')->sum('quantity'),
+            ];
             if ($before === $after) {
                 return $updated;
             }

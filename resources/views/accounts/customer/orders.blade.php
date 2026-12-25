@@ -39,6 +39,9 @@
                     </div>
                     <div class="f16-order-actions">
                         <a class="f15-btn-primary" href="{{ route('account.orders.show', $order) }}">{{ __('f16.orders.view_details') }}</a>
+                        @if ($order->invoice)
+                            <a class="f15-btn-secondary" href="{{ route('account.orders.invoice', $order) }}" target="_blank" rel="noopener">{{ __('order.invoice.print_button') }}</a>
+                        @endif
                         <form method="post" action="{{ route('account.orders.reorder', $order) }}" data-f16-reorder
                             data-w-unavailable="{{ __('f16.orders.warnings.unavailable') }}"
                             data-w-out_of_stock="{{ __('f16.orders.warnings.out_of_stock') }}"

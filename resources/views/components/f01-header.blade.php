@@ -29,6 +29,9 @@
             <a href="{{ route('catalog.'.$link) }}" @if(request()->routeIs('catalog.'.$link)) aria-current="page" @endif><x-f01-icon :name="$link === 'gift_boxes' ? 'gift' : $link" /><span>{{ __('catalog.'.$link) }}</span></a>
         @endforeach
         <a href="{{ route('catalog.offers') }}" @if(request()->routeIs('catalog.offers', 'catalog.daily_offers')) aria-current="page" @endif><x-f01-icon name="offers" /><span>{{ __('catalog.offers') }}</span></a>
+        @if(config('promotions.storefront_enabled', true))
+            <a href="{{ route('promotional-offers.index') }}" @if(request()->routeIs('promotional-offers.*')) aria-current="page" @endif><x-f01-icon name="gift" /><span>{{ __('promotional_offers.storefront.nav_link') }}</span></a>
+        @endif
     </nav>
     <p data-offline role="status" tabindex="-1" hidden>{{ __('storefront.offline') }}</p>
 </header>
@@ -50,6 +53,9 @@
                 <a href="{{ route('catalog.'.$link) }}">{{ __('catalog.'.$link) }}</a>
             @endforeach
             <a href="{{ route('catalog.offers') }}">{{ __('catalog.offers') }}</a>
+            @if(config('promotions.storefront_enabled', true))
+                <a href="{{ route('promotional-offers.index') }}">{{ __('promotional_offers.storefront.nav_link') }}</a>
+            @endif
             <a href="{{ route('orders.track') }}">{{ __('phone.track_title') }}</a>
             @foreach(['account' => 'f01.account', 'wishlist' => 'order.wishlist', 'cart' => 'order.cart'] as $panel => $label)
                 <button type="button" data-f01-open="{{ $panel }}" aria-controls="f01-{{ $panel }}" aria-expanded="false"><x-f01-icon :name="$panel" />{{ __($label) }}</button>

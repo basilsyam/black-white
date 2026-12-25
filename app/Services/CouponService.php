@@ -6,6 +6,7 @@ use App\Models\Coupon;
 use App\Models\CouponAudit;
 use App\Models\CouponReservation;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Support\Money;
@@ -22,6 +23,7 @@ class CouponService
     public function __construct(
         private PricingService $pricing,
         private PricingAudience $audience,
+        private PromotionalOfferEngine $promotionalOffers,
     ) {}
 
     public function createCoupon(User $actor, array $data): Coupon
@@ -88,6 +90,7 @@ class CouponService
     /**
      * @param  array<int, array{variant_id:int, quantity?:int, manual_override_agorot?:int|null}>  $lines
      * @param  array<int, string>  $codes
+     * @param  array<string, mixed>  $promoOptions
      * @return array<string, mixed>
      */
     public function quote(
@@ -97,15 +100,20 @@ class CouponService
         ?string $phone = null,
         int $deliveryFeeAgorot = 0,
         ?string $deliveryRegion = null,
-        ?CarbonInterface $at = null
+        ?CarbonInterface $at = null,
+        array $promoOptions = []
     ): array {
         $at ??= now();
         $audience = $this->audience->resolve($user);
         $normalizedCodes = $this->normalizeCodes($codes);
-        $lineData = $this->quoteLines($lines, $user);
+        $phoneNormalized = PhoneNumber::normalize($phone);
+        $rawLines = $this->quoteLines($lines, $user);
+        $promoResult = $this->promotionalOffers->evaluate($rawLines, $audience, $user, $phoneNormalized, $promoOptions, $at);
+        $lineData = $promoResult['lines'];
+        $giftLines = $promoResult['gift_lines'];
+
         $coupons = $this->loadCoupons($normalizedCodes);
         $usage = $this->usageCounts($coupons->pluck('id')->all());
-        $phoneNormalized = PhoneNumber::normalize($phone);
         $merchandiseSubtotal = array_sum(array_column($lineData, 'line_subtotal_agorot'));
 
         $eligible = collect();
@@ -138,6 +146,14 @@ class CouponService
             $eligible->push($coupon);
         }
 
+        if ($promoResult['phone_dependent'] && $phoneNormalized === null) {
+            $provisional->push([
+                'code' => null,
+                'reason' => 'offer_phone_limit_check',
+                'phone_dependent' => true,
+            ]);
+        }
+
         $allocation = $this->allocateMerchandise($eligible, $lineData, $audience, $at);
         $delivery = $this->allocateDelivery($eligible, $deliveryFeeAgorot, $deliveryRegion, $audience, $at);
         $applied = $allocation['applied']->concat($delivery['applied']);
@@ -154,8 +170,18 @@ class CouponService
                 'variant_id' => $line['variant_id'],
                 'quantity' => $line['quantity'],
                 'line_subtotal_agorot' => $line['line_subtotal_agorot'],
+                'promotional_offer_discount_agorot' => $line['promotional_offer_discount_agorot'] ?? 0,
+                'coupon_eligible_subtotal_agorot' => $line['coupon_eligible_subtotal_agorot'] ?? 0,
                 'coupon_eligible' => $line['coupon_eligible'],
             ])->values()->all(),
+            'promotional_offers' => collect($promoResult['applied_offers'])->map(fn (array $o) => [
+                'offer_id' => $o['offer_id'],
+                'offer_version' => $o['offer_version'],
+                'applications' => $o['applications'],
+                'discount_agorot' => $o['discount_agorot'],
+                'gifts' => $o['gifts'],
+            ])->values()->all(),
+            'blocking_issues' => $promoResult['blocking_issues'],
             'delivery_region' => $deliveryRegion,
             'delivery_fee_agorot' => max(0, $deliveryFeeAgorot),
             'merchandise_discount_agorot' => $merchandiseDiscount,
@@ -171,6 +197,14 @@ class CouponService
             'audience' => $audience,
             'currency' => 'ILS',
             'lines' => $lineData,
+            'gift_lines' => $giftLines,
+            'promotional_offers' => $promoResult['applied_offers'],
+            'promotional_discount_agorot' => $promoResult['promotional_discount_agorot'],
+            'gift_prompts' => $promoResult['gift_prompts'],
+            'competing_offer_groups' => $promoResult['competing_offer_groups'],
+            'promotional_blocking_issues' => $promoResult['blocking_issues'],
+            'promotional_notices' => $promoResult['notices'],
+            'has_blocking_promotional_issues' => $promoResult['blocking_issues'] !== [],
             'merchandise_subtotal_agorot' => $merchandiseSubtotal,
             'merchandise_discount_agorot' => $merchandiseDiscount,
             'delivery_fee_agorot' => max(0, $deliveryFeeAgorot),
@@ -470,6 +504,7 @@ class CouponService
             };
             $result[] = [
                 'variant_id' => $variant->id,
+                'variant' => $variant,
                 'product_id' => $variant->product_id,
                 'product' => $variant->product,
                 'product_name' => $variant->product->localized('name'),
@@ -499,10 +534,7 @@ class CouponService
 
     private function normalizeCodes(array $codes): array
     {
-        $maxCodes = (int) config('coupons.max_entered_codes', 8);
-        if (count($codes) > $maxCodes) {
-            throw ValidationException::withMessages(['codes' => 'Too many coupon codes.']);
-        }
+        $maxCodes = (int) config('coupons.max_entered_codes', 1);
 
         $normalized = collect($codes)
             ->filter(fn ($code) => is_string($code) && trim($code) !== '')
@@ -511,6 +543,10 @@ class CouponService
             ->unique()
             ->sort()
             ->values();
+
+        if ($normalized->count() > $maxCodes) {
+            throw ValidationException::withMessages(['codes' => 'Only one coupon code is allowed per order.']);
+        }
 
         return $normalized->all();
     }
@@ -612,13 +648,21 @@ class CouponService
         $baselineTie = [];
         $perProductCandidates = [];
         $hasBenefit = [];
+        $blockedByOffer = [];
 
         foreach ($groups as $productId => $group) {
             $best = null;
             foreach ($merchandise as $coupon) {
                 if (! $coupon->isAvailableAt($audience, $at)
-                    || ! $group->contains(fn ($line) => $line['coupon_eligible'])
                     || ! $coupon->matchesMerchandiseLine($group->first()['product'])) {
+                    continue;
+                }
+
+                if (! $group->contains(fn ($line) => $line['coupon_eligible'])) {
+                    if ($group->contains(fn ($line) => ! empty($line['coupon_blocked_by_offer']))) {
+                        $blockedByOffer[$coupon->code] = true;
+                    }
+
                     continue;
                 }
 
@@ -651,10 +695,19 @@ class CouponService
 
             $eligibleSubtotal = 0;
             foreach ($groups as $productId => $group) {
-                if ($group->contains(fn ($line) => $line['coupon_eligible'])
-                    && $coupon->matchesMerchandiseLine($group->first()['product'])) {
-                    $eligibleSubtotal += $group->where('coupon_eligible', true)->sum('line_subtotal_agorot');
+                if (! $coupon->matchesMerchandiseLine($group->first()['product'])) {
+                    continue;
                 }
+                if (! $group->contains(fn ($line) => $line['coupon_eligible'])) {
+                    if ($group->contains(fn ($line) => ! empty($line['coupon_blocked_by_offer']))) {
+                        $blockedByOffer[$coupon->code] = true;
+                    }
+
+                    continue;
+                }
+                $eligibleSubtotal += $group->where('coupon_eligible', true)->sum(
+                    fn ($line) => (int) ($line['coupon_eligible_subtotal_agorot'] ?? $line['line_subtotal_agorot'])
+                );
             }
 
             $discount = min((int) $coupon->valueForAudience($audience), $eligibleSubtotal);
@@ -697,7 +750,9 @@ class CouponService
                     continue;
                 }
 
-                $subtotal = $group->where('coupon_eligible', true)->sum('line_subtotal_agorot');
+                $subtotal = $group->where('coupon_eligible', true)->sum(
+                    fn ($line) => (int) ($line['coupon_eligible_subtotal_agorot'] ?? $line['line_subtotal_agorot'])
+                );
                 if ($subtotal <= 0) {
                     continue;
                 }
@@ -755,7 +810,10 @@ class CouponService
                 continue;
             }
             if (! ($hasBenefit[$coupon->code] ?? false)) {
-                $noBenefit->push(['code' => $coupon->code, 'reason' => 'no_actual_discount']);
+                $reason = ($blockedByOffer[$coupon->code] ?? false)
+                    ? 'blocked_by_promotional_offer'
+                    : 'no_actual_discount';
+                $noBenefit->push(['code' => $coupon->code, 'reason' => $reason]);
 
                 continue;
             }
@@ -780,10 +838,14 @@ class CouponService
             if (! $line['coupon_eligible']) {
                 continue;
             }
-            $subtotal = (int) $line['line_subtotal_agorot'];
+            $subtotal = (int) ($line['coupon_eligible_subtotal_agorot'] ?? $line['line_subtotal_agorot']);
+            $qty = (int) ($line['coupon_eligible_quantity'] ?? $line['quantity']);
+            if ($subtotal <= 0 || $qty <= 0) {
+                continue;
+            }
             $discount += match ($method) {
                 'percentage' => $subtotal - Money::applyPercentageDiscount($subtotal, $value),
-                'fixed_unit' => min($value * (int) $line['quantity'], $subtotal),
+                'fixed_unit' => min($value * $qty, $subtotal),
                 default => 0,
             };
         }
@@ -872,7 +934,11 @@ class CouponService
     public function recalculateReserved(Order $order, User $actor, string $phone, int $fee, string $region): array
     {
         $phone = PhoneNumber::normalize($phone) ?? $phone;
-        $items = $order->items()->with(['product' => fn ($query) => $query->withTrashed()->with('categories')])->orderBy('id')->get();
+        $items = $order->items()
+            ->where('line_type', 'standard')
+            ->with(['product' => fn ($query) => $query->withTrashed()->with('categories')])
+            ->orderBy('id')
+            ->get();
         $subtotal = $items->sum('line_subtotal_agorot');
         $reservations = CouponReservation::where('order_reference', $order->order_number)
             ->whereIn('state', ['reserved', 'consumed'])->orderBy('coupon_id')->get();
@@ -911,10 +977,21 @@ class CouponService
             $eligible->push($coupon);
         }
 
-        $lines = $items->filter(fn ($item) => $item->product !== null)->map(fn ($item) => [
-            'variant_id' => $item->variant_id, 'product_id' => $item->product_id, 'product' => $item->product,
-            'line_subtotal_agorot' => $item->line_subtotal_agorot, 'quantity' => $item->quantity, 'coupon_eligible' => ! $item->is_manual_price,
-        ])->all();
+        $lines = $items->filter(fn ($item) => $item->product !== null)->map(function ($item) {
+            [$eligibleSub, $eligibleQty, $blocked] = $this->resolveItemCouponEligibility($item);
+
+            return [
+                'variant_id' => $item->variant_id,
+                'product_id' => $item->product_id,
+                'product' => $item->product,
+                'line_subtotal_agorot' => $item->line_subtotal_agorot,
+                'quantity' => $item->quantity,
+                'coupon_eligible' => $eligibleQty > 0,
+                'coupon_eligible_subtotal_agorot' => $eligibleSub,
+                'coupon_eligible_quantity' => $eligibleQty,
+                'coupon_blocked_by_offer' => $blocked,
+            ];
+        })->all();
         $merchandise = $this->allocateMerchandise($eligible, $lines, $audience, now());
         $delivery = $this->allocateDelivery($eligible, $fee, $region, $audience, now());
         $applied = $merchandise['applied']->concat($delivery['applied']);
@@ -949,15 +1026,23 @@ class CouponService
         $allocations = collect($applied)->where('type', 'merchandise')->flatMap(
             fn ($entry) => array_map(fn ($allocation) => [...$allocation, 'coupon_id' => $entry['coupon_id'], 'code' => $entry['code']], $entry['allocation'])
         )->keyBy('product_id');
-        foreach ($order->items()->orderBy('id')->get()->groupBy('product_id') as $productId => $items) {
+
+        foreach ($order->items()->where('line_type', 'standard')->orderBy('id')->get()->groupBy('product_id') as $productId => $items) {
             $allocation = $allocations->get($productId);
             $remaining = (int) ($allocation['discount_agorot'] ?? 0);
-            $subtotal = $items->where('is_manual_price', false)->sum('line_subtotal_agorot');
+            $eligibleMap = [];
+            $subtotal = 0;
+            foreach ($items as $item) {
+                [$eligSub] = $this->resolveItemCouponEligibility($item);
+                $eligibleMap[$item->id] = $eligSub;
+                $subtotal += $eligSub;
+            }
             foreach ($items as $item) {
                 $discount = 0;
-                if (! $item->is_manual_price && $subtotal > 0) {
-                    $discount = intdiv($remaining * $item->line_subtotal_agorot, $subtotal);
-                    $subtotal -= $item->line_subtotal_agorot;
+                $itemEligSub = $eligibleMap[$item->id] ?? 0;
+                if ($itemEligSub > 0 && $subtotal > 0) {
+                    $discount = intdiv($remaining * $itemEligSub, $subtotal);
+                    $subtotal -= $itemEligSub;
                     $remaining -= $discount;
                 }
                 $item->update([
@@ -968,6 +1053,47 @@ class CouponService
                 ]);
             }
         }
+    }
+
+    /**
+     * @param  OrderItem  $item
+     * @return array{0:int, 1:int, 2:bool}
+     */
+    private function resolveItemCouponEligibility($item): array
+    {
+        if ($item->is_manual_price || $item->line_type === 'gift') {
+            return [0, 0, false];
+        }
+
+        $snap = $item->promotional_offer_snapshot;
+        if (is_array($snap) && isset($snap['segments']) && is_array($snap['segments'])) {
+            $sub = 0;
+            $qty = 0;
+            $blocked = false;
+            foreach ($snap['segments'] as $seg) {
+                if (! empty($seg['coupon_eligible'])) {
+                    $sub += (int) ($seg['subtotal_agorot'] ?? 0);
+                    $qty += (int) ($seg['quantity'] ?? 0);
+                } else {
+                    $blocked = true;
+                }
+            }
+
+            return [$sub, $qty, $blocked];
+        }
+
+        if (is_array($snap) && array_key_exists('allow_with_coupons', $snap)) {
+            $qualQty = (int) ($snap['qualifying_quantity'] ?? $item->quantity);
+            $regQty = max(0, $item->quantity - $qualQty);
+            if ($snap['allow_with_coupons']) {
+                return [$item->line_subtotal_agorot, $item->quantity, false];
+            }
+            $regSub = $item->final_unit_price_agorot * $regQty;
+
+            return [min($item->line_subtotal_agorot, $regSub), $regQty, true];
+        }
+
+        return [$item->line_subtotal_agorot, $item->quantity, false];
     }
 
     private function couponSnapshot(Coupon $coupon, array $snapshot, string $audience, CarbonInterface $at): array

@@ -73,4 +73,16 @@ return [
         'invalid_custom_semantics' => 'סטטוסים מותאמים יכולים להשתמש רק ב-follow_up או confirmed.',
         'core_status_protected' => 'לא ניתן למחוק סטטוס ליבה של המערכת.',
     ],
+    'order_confirmed_banner' => 'הזמנתך אושרה',
+    'invoice' => [
+        'title' => 'חשבונית הזמנה',
+        'number' => 'מספר חשבונית',
+        'issued_at' => 'תאריך הנפקה',
+        'print_button' => 'הדפסת חשבונית',
+        'customer_section' => 'פרטי לקוח',
+        'delivery_section' => 'כתובת למשלוח',
+        'payment_section' => 'תשלום',
+        'offers_section' => 'מבצעים שהוחלו',
+        'order_modified_notice' => 'הערה: ההזמנה עודכנה לאחר הנפקת חשבונית היסטורית זו. סכום ההזמנה הנוכחי: :current_total ₪.',
+    ],
 ];

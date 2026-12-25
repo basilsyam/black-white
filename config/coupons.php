@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'max_entered_codes' => 8,
+    'max_entered_codes' => 1,
     'max_cart_lines' => 50,
     'pending_reminder_hours' => 48,
     'delivery_regions' => [

@@ -31,6 +31,12 @@
         @if ($order->customer_notes)
             <p>{{ __('ui.common.customer_notes') }}: <bdi dir="auto">{{ $order->customer_notes }}</bdi></p>
         @endif
+        @if ($order->invoice)
+            <p>
+                {{ __('order.invoice.number') }}: <bdi dir="ltr">{{ $order->invoice->invoice_number }}</bdi>
+                — <a href="{{ route('admin.orders.invoice', $order) }}" target="_blank" rel="noopener">{{ __('order.invoice.print_button') }}</a>
+            </p>
+        @endif
     </section>
 
     @can('orders.change_tracking')
@@ -41,6 +47,14 @@
                 @csrf
                 <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <label>{{ __('c01.request_type') }} <select name="request_type" required>@foreach (['return', 'exchange', 'defect', 'error'] as $type)<option value="{{ $type }}">{{ __('c01.types.'.$type) }}</option>@endforeach</select></label>
+                <label>{{ __('promotional_offers.returns.reason_category') }}
+                    <select name="reason_category">
+                        @foreach (['change_of_mind', 'defect', 'store_error'] as $cat)
+                            <option value="{{ $cat }}">{{ __('promotional_offers.returns.reason_categories.'.$cat) }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label><input type="checkbox" name="unopened_confirmed" value="1"> {{ __('promotional_offers.returns.unopened_confirmed') }}</label>
                 <label>{{ __('c01.reported_at') }} <input type="datetime-local" name="reported_at" value="{{ old('reported_at') }}" required></label>
                 <label>{{ __('c01.description') }} <textarea name="description" required maxlength="1000">{{ old('description') }}</textarea></label>
                 <fieldset><legend>{{ __('order.product') }}</legend>
@@ -48,7 +62,7 @@
                         <label><bdi dir="auto">{{ $item->product_name }} · {{ $item->variant_name }}</bdi> ({{ $item->quantity }})
                             <input type="number" name="items[{{ $item->id }}]" min="0" max="{{ $item->quantity }}" value="{{ old('items.'.$item->id, 0) }}" aria-label="{{ $item->product_name }} — {{ __('order.quantity') }}">
                         </label>
-                        @if ($item->offer_id || $item->offer_snapshot)<p class="c01-guidance">{{ __('c01.offer_warning') }}</p>@endif
+                        @if ($item->offer_id || $item->offer_snapshot || $item->promotional_offer_id || $item->promotional_offer_snapshot)<p class="c01-guidance">{{ __('c01.offer_warning') }}</p>@endif
                     @endforeach
                 </fieldset>
                 <button type="submit">{{ __('c01.record_inquiry') }}</button>
@@ -56,11 +70,15 @@
             @foreach ($order->returnInquiries as $inquiry)
                 <article class="c01-inquiry">
                     <h4>{{ __('c01.types.'.$inquiry->request_type) }} — {{ __('c01.'.$inquiry->status) }}</h4>
+                    <p>{{ __('promotional_offers.returns.reason_category') }}: {{ __('promotional_offers.returns.reason_categories.'.($inquiry->reason_category ?? 'change_of_mind')) }} · {{ __('promotional_offers.returns.shipping_bearer_label') }}: {{ __('promotional_offers.returns.shipping_bearers.'.($inquiry->shipping_bearer ?? 'customer')) }}</p>
+                    @if ($inquiry->gift_handling_note)
+                        <p class="c01-guidance">{{ $inquiry->gift_handling_note }}</p>
+                    @endif
                     <p>{{ __('c01.reported_at') }}: {{ $inquiry->reported_at->timezone('Asia/Hebron')->format('Y-m-d H:i') }} · {{ __('c01.recorded_at') }}: {{ $inquiry->recorded_at->timezone('Asia/Hebron')->format('Y-m-d H:i') }} ({{ $inquiry->recorder?->name }})</p>
                     <p>{{ $inquiry->description }}</p>
-                    <ul>@foreach ($inquiry->items as $line)<li><bdi dir="auto">{{ $line->orderItem?->product_name }}</bdi> × {{ $line->quantity }} @if ($line->orderItem?->offer_id || $line->orderItem?->offer_snapshot) — {{ __('c01.offer_warning') }} @endif</li>@endforeach</ul>
+                    <ul>@foreach ($inquiry->items as $line)<li><bdi dir="auto">{{ $line->orderItem?->product_name }}</bdi> × {{ $line->quantity }} @if ($line->orderItem?->offer_id || $line->orderItem?->offer_snapshot || $line->orderItem?->promotional_offer_id || $line->orderItem?->promotional_offer_snapshot) — {{ __('c01.offer_warning') }} @endif @if ($line->received_quantity > 0) · ({{ __('promotional_offers.returns.resalable_qty') }}: {{ $line->resalable_quantity }}, {{ __('promotional_offers.returns.damaged_qty') }}: {{ $line->damaged_quantity }}) @endif @if ($line->replacement_status === 'awaiting_customer_agreement') · {{ __('promotional_offers.returns.replacement_status_awaiting') }} @elseif ($line->replacement_status === 'fulfilled') · {{ __('promotional_offers.returns.replacement_status_fulfilled') }} ({{ $line->replacement_quantity }}) @endif</li>@endforeach</ul>
                     @if ($order->delivered_at)
-                        @if (\App\Support\ReturnPolicyGuidance::late($order->delivered_at, $inquiry->reported_at, $inquiry->request_type))<p class="c01-guidance">{{ __(in_array($inquiry->request_type, ['defect', 'error'], true) ? 'c01.late_defect' : 'c01.late_return') }}</p>@endif
+                        @if (\App\Support\ReturnPolicyGuidance::late($order->delivered_at, $inquiry->reported_at, $inquiry->request_type, $inquiry->reason_category))<p class="c01-guidance">{{ __(in_array($inquiry->request_type, ['defect', 'error'], true) || $inquiry->reason_category === 'defect' ? 'c01.late_defect' : 'c01.late_return') }}</p>@endif
                     @else <p class="c01-guidance">{{ __('c01.delivery_unknown') }}</p> @endif
                     @if ($inquiry->decided_at)<p>{{ __('c01.decision') }}: {{ $inquiry->decider?->name }} · {{ $inquiry->decided_at->timezone('Asia/Hebron')->format('Y-m-d H:i') }} · {{ $inquiry->decision_reason }}</p>@endif
                     @if ($inquiry->status === 'pending')
@@ -70,6 +88,58 @@
                             <label>{{ __('c01.reason') }} <input name="reason" required minlength="3" maxlength="1000"></label>
                             <button type="submit">{{ __('order.save') }}</button>
                         </form>
+                    @endif
+                    @if ($inquiry->status === 'approved')
+                        @can('stock.review_returns')
+                            @if ($inquiry->items->contains(fn ($l) => $l->received_quantity < $l->quantity))
+                                <form method="post" action="{{ route('admin.return_inquiries.inspect', $inquiry) }}" class="c01-subform">
+                                    @csrf
+                                    <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                                    <h5>{{ __('promotional_offers.returns.inspection_title') }}</h5>
+                                    <label>{{ __('promotional_offers.returns.received_at') }} <input type="datetime-local" name="received_at" required></label>
+                                    <label>{{ __('promotional_offers.returns.inspection_notes') }} <input name="inspection_notes" required minlength="3" maxlength="1000"></label>
+                                    @foreach ($inquiry->items as $line)
+                                        @php $rem = max(0, $line->quantity - $line->received_quantity); @endphp
+                                        @if ($rem > 0)
+                                            <fieldset>
+                                                <legend><bdi dir="auto">{{ $line->orderItem?->product_name }}</bdi> ({{ $rem }})</legend>
+                                                <label>{{ __('promotional_offers.returns.resalable_qty') }} <input type="number" name="items[{{ $line->id }}][resalable_quantity]" min="0" max="{{ $rem }}" value="0"></label>
+                                                <label>{{ __('promotional_offers.returns.damaged_qty') }} <input type="number" name="items[{{ $line->id }}][damaged_quantity]" min="0" max="{{ $rem }}" value="0"></label>
+                                            </fieldset>
+                                        @endif
+                                    @endforeach
+                                    <button type="submit">{{ __('promotional_offers.returns.record_inspection') }}</button>
+                                </form>
+                            @endif
+                        @endcan
+                        @can('orders.edit_lines')
+                            @if (in_array($inquiry->request_type, ['exchange', 'defect', 'error'], true))
+                                @foreach ($inquiry->items as $line)
+                                    @if ($line->replacement_status !== 'fulfilled')
+                                        <form method="post" action="{{ route('admin.return_inquiries.replacement', [$inquiry, $line]) }}" class="c01-subform">
+                                            @csrf
+                                            <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                                            <h5>{{ __('promotional_offers.returns.replacement_title') }}: <bdi dir="auto">{{ $line->orderItem?->product_name }}</bdi></h5>
+                                            <label>{{ __('promotional_offers.returns.replacement_qty') }} <input type="number" name="quantity" min="1" max="{{ $line->quantity }}" value="{{ $line->quantity }}"></label>
+                                            <label>{{ __('promotional_offers.returns.replacement_variant_id') }} <input type="number" name="replacement_variant_id" min="1" value="{{ $line->replacement_variant_id }}"></label>
+                                            <label>{{ __('promotional_offers.returns.replacement_notes') }} <input name="notes" required minlength="3" maxlength="1000"></label>
+                                            <button type="submit">{{ __('promotional_offers.returns.fulfill_replacement') }}</button>
+                                        </form>
+                                    @endif
+                                @endforeach
+                            @endif
+                        @endcan
+                        @can('refunds.request')
+                            @if ($inquiry->refund_review_id === null && $order->paid_amount_agorot > $order->refunded_amount_agorot)
+                                <form method="post" action="{{ route('admin.return_inquiries.refund_review', $inquiry) }}" class="c01-subform">
+                                    @csrf
+                                    <h5>{{ __('promotional_offers.returns.escalate_refund_title') }}</h5>
+                                    <label>{{ __('promotional_offers.returns.agreed_refund_amount') }} <input type="number" step="0.01" min="0.01" name="agreed_refund_amount" required></label>
+                                    <label>{{ __('promotional_offers.returns.refund_reason') }} <input name="reason" required minlength="3" maxlength="1000"></label>
+                                    <button type="submit">{{ __('promotional_offers.returns.escalate_refund_btn') }}</button>
+                                </form>
+                            @endif
+                        @endcan
                     @endif
                 </article>
             @endforeach
@@ -94,7 +164,12 @@
             <tbody>
                 @foreach ($order->items as $item)
                     <tr>
-                        <td><bdi dir="auto">{{ $item->product_name }}</bdi></td>
+                        <td>
+                            <bdi dir="auto">{{ $item->product_name }}</bdi>
+                            @if ($item->isGift())
+                                <strong>({{ __('promotional_offers.cart.gift_badge') }})</strong>
+                            @endif
+                        </td>
                         <td><bdi dir="auto">{{ $item->variant_name }}</bdi></td>
                         <td><bdi dir="ltr">{{ $item->sku }}</bdi></td>
                         <td>{{ $item->quantity }}</td>

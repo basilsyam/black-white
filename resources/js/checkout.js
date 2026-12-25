@@ -25,8 +25,22 @@ function cartState() {
     return {
         version: 1,
         lines: Array.isArray(state.lines) ? state.lines : [],
-        codes: Array.isArray(state.codes) ? state.codes : [],
+        codes: Array.isArray(state.codes) ? state.codes.slice(0, 1) : [],
         region: state.region,
+        gifts: Array.isArray(state.gifts) ? state.gifts : [],
+        selected_offers: Array.isArray(state.selected_offers) ? state.selected_offers : [],
+        declined_offers: Array.isArray(state.declined_offers) ? state.declined_offers : [],
+    };
+}
+
+function promoPayload(current, regionValue) {
+    return {
+        lines: current.lines.map(({ variant_id, quantity }) => ({ variant_id, quantity })),
+        codes: current.codes,
+        gift_selections: current.gifts,
+        selected_offer_ids: current.selected_offers,
+        declined_offer_ids: current.declined_offers,
+        delivery_region_id: regionValue,
     };
 }
 
@@ -54,7 +68,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
     function renderSummary(quote) {
         summaryTotal.textContent = formatSummary(quote);
         const list = document.createElement('ul');
-        for (const line of quote.lines || []) {
+        for (const line of [...(quote.lines || []), ...(quote.gift_lines || [])]) {
             const item = document.createElement('li');
             const name = document.createElement('span');
             const amount = document.createElement('bdi');
@@ -67,8 +81,8 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 image.loading = 'lazy';
                 item.append(image);
             }
-            name.textContent = `${line.product_name} · ${line.variant_name} × ${line.quantity}`;
-            amount.textContent = `${(line.line_subtotal_agorot / 100).toFixed(2)} ILS`;
+            name.textContent = `${line.product_name} · ${line.variant_name} × ${line.quantity}${line.is_gift ? ' 🎁' : ''}`;
+            amount.textContent = `${(line.line_subtotal_agorot / 100).toFixed(2)} ₪`;
             item.append(name, amount);
             list.append(item);
         }
@@ -126,11 +140,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': section.dataset.csrf,
                 },
-                body: JSON.stringify({
-                    lines: current.lines.map(({ variant_id, quantity }) => ({ variant_id, quantity })),
-                    codes: current.codes,
-                    delivery_region_id: current.region,
-                }),
+                body: JSON.stringify(promoPayload(current, current.region)),
             });
             const payload = await response.json();
             if (sequence !== requestSequence) {
@@ -145,14 +155,12 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
             }
             currentQuote = payload;
             fingerprint.value = payload.fingerprint;
-            cartInput.value = JSON.stringify({
-                lines: current.lines.map(({ variant_id, quantity }) => ({ variant_id, quantity })),
-                codes: current.codes,
-                delivery_region_id: current.region,
-            });
+            cartInput.value = JSON.stringify(promoPayload(current, current.region));
             renderSummary(payload);
-            error.textContent = '';
-            submit.disabled = isSubmitting || !navigator.onLine;
+            error.textContent = payload.has_blocking_promotional_issues
+                ? (payload.promotional_blocking_issues?.[0]?.message || '')
+                : '';
+            submit.disabled = isSubmitting || !navigator.onLine || Boolean(payload.has_blocking_promotional_issues);
         } catch {
             if (sequence === requestSequence) {
                 error.textContent = section.dataset.networkErrorText;
@@ -224,11 +232,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
             if (response.status === 409 && payload.quote) {
                 currentQuote = payload.quote;
                 fingerprint.value = payload.quote.fingerprint;
-                cartInput.value = JSON.stringify({
-                    lines: cartState().lines.map(({ variant_id, quantity }) => ({ variant_id, quantity })),
-                    codes: cartState().codes,
-                    delivery_region_id: region.value,
-                });
+                cartInput.value = JSON.stringify(promoPayload(cartState(), region.value));
                 renderSummary(payload.quote);
                 requireReconfirmation();
                 error.textContent = payload.message;
@@ -239,7 +243,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 return;
             }
             if (!response.ok) {
-                error.textContent = payload.errors?.lines?.[0] || payload.errors?.wholesale_minimum?.[0] || payload.errors?.phone?.[0] || payload.message || section.dataset.errorText;
+                error.textContent = payload.errors?.promotional_offers?.[0] || payload.errors?.lines?.[0] || payload.errors?.wholesale_minimum?.[0] || payload.errors?.phone?.[0] || payload.message || section.dataset.errorText;
                 isSubmitting = false;
                 submit.classList.remove('is-pending');
                 submit.removeAttribute('aria-busy');

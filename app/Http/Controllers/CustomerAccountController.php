@@ -103,7 +103,7 @@ class CustomerAccountController extends Controller
         $currentCount = max(0, $allCount - $completedCount - $cancelledCount);
 
         $query = $this->ownedOrdersQuery($user)
-            ->with(['items' => fn ($q) => $q->orderBy('id')])
+            ->with(['invoice', 'items' => fn ($q) => $q->orderBy('id')])
             ->orderByDesc('submitted_at')
             ->orderByDesc('id');
 

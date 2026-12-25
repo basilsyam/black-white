@@ -116,7 +116,7 @@ class CouponsTest extends TestCase
 
         $quote = app(CouponService::class)->quote(
             [['variant_id' => $variant->id, 'quantity' => 1]],
-            ['TEN', 'TWENTY', 'DELIVERY'],
+            ['TWENTY'],
             null,
             null,
             7000,
@@ -124,8 +124,29 @@ class CouponsTest extends TestCase
         );
 
         $this->assertSame('TWENTY', $quote['applied'][0]['code']);
-        $this->assertSame(3500, $quote['delivery_discount_agorot']);
-        $this->assertSame(3500, $quote['final_delivery_fee_agorot']);
+        $this->assertSame(4000, $quote['merchandise_discount_agorot']);
+
+        $deliveryQuote = app(CouponService::class)->quote(
+            [['variant_id' => $variant->id, 'quantity' => 1]],
+            ['DELIVERY'],
+            null,
+            null,
+            7000,
+            'inside_israel',
+        );
+
+        $this->assertSame(3500, $deliveryQuote['delivery_discount_agorot']);
+        $this->assertSame(3500, $deliveryQuote['final_delivery_fee_agorot']);
+
+        $this->expectException(ValidationException::class);
+        app(CouponService::class)->quote(
+            [['variant_id' => $variant->id, 'quantity' => 1]],
+            ['TEN', 'TWENTY', 'DELIVERY'],
+            null,
+            null,
+            7000,
+            'inside_israel',
+        );
     }
 
     public function test_fixed_order_coupon_applies_once_across_eligible_products(): void

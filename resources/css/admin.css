@@ -857,3 +857,75 @@ html[data-admin-sidebar='collapsed'] .admin-sidebar-footer a { justify-content: 
         animation-iteration-count: 1 !important;
     }
 }
+
+
+/* Promotional Offers Admin (OFFERS 01) */
+.promo-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.promo-header h2 { margin: 0 0 .25rem; }
+.promo-muted { color: var(--admin-text-muted); margin: 0; font-size: .92rem; }
+.promo-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.promo-filter-bar { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
+.promo-form { display: grid; gap: 1.25rem; max-width: 64rem; }
+.promo-card { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 10px; padding: 1.25rem; display: grid; gap: .9rem; }
+.promo-card h3 { margin: 0; font-size: 1.05rem; }
+.promo-card h4 { margin: .25rem 0; font-size: .9rem; color: var(--admin-text-muted); }
+.promo-preview-card { background: var(--admin-surface-muted); border-color: var(--admin-gold); }
+.promo-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.promo-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.promo-field { display: grid; gap: .35rem; align-content: start; }
+.promo-field label { font-weight: 600; font-size: .92rem; }
+.promo-help { color: var(--admin-text-muted); font-size: .84rem; margin: 0; }
+.promo-check-row { display: flex; align-items: center; gap: .55rem; font-weight: 500; }
+.promo-target-panel { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface-muted); }
+.promo-checkbox-list { display: grid; gap: .35rem; max-height: 15rem; overflow-y: auto; }
+.promo-checkbox-list label { display: flex; align-items: center; gap: .5rem; min-height: 32px; }
+.promo-bundle-rows { display: grid; gap: .6rem; }
+.promo-bundle-row { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(12rem, 1fr) 6rem auto; gap: .5rem; align-items: center; }
+.promo-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin: .35rem 0 0; }
+.promo-badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .82rem; font-weight: 600; border: 1px solid var(--admin-border); background: var(--admin-surface-muted); }
+.promo-badge-retail { border-color: var(--admin-gold); }
+.promo-badge-wholesale { background: var(--admin-sidebar); color: var(--admin-sidebar-text); border-color: var(--admin-sidebar); }
+.promo-badge-status-active { background: var(--admin-success-bg); color: var(--admin-success); border-color: var(--admin-success); }
+.promo-badge-status-paused, .promo-badge-status-expired { background: var(--admin-danger-bg); color: var(--admin-danger); border-color: var(--admin-danger); }
+.promo-row-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.promo-row-actions form { display: inline; margin: 0; }
+.promo-btn { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: .5rem .95rem; border-radius: 8px; border: 1px solid var(--admin-border-strong); background: var(--admin-surface); color: var(--admin-text); text-decoration: none; font-weight: 600; min-height: 40px; }
+.promo-btn-primary { background: var(--admin-gold); color: var(--admin-gold-contrast); border-color: var(--admin-gold); }
+.promo-btn-danger { background: var(--admin-danger-bg); color: var(--admin-danger); border-color: var(--admin-danger); }
+.promo-link-btn { background: none; border: none; padding: 0; color: inherit; text-decoration: underline; font-weight: 600; }
+.promo-link-danger { color: var(--admin-danger); }
+.promo-empty { padding: 1.5rem; text-align: center; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 10px; color: var(--admin-text-muted); }
+@media (max-width: 720px) { .promo-bundle-row { grid-template-columns: 1fr; } }
+
+/* Unified Black & White Alerts & Confirm Dialog */
+.bw-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.8rem 1rem;
+    margin: 0.75rem 0;
+    border-radius: 6px;
+    border: 1px solid #d4d0c7;
+    border-inline-start-width: 4px;
+    background: #faf9f6;
+    color: #161616;
+    font-size: 0.94rem;
+    line-height: 1.5;
+}
+.bw-alert--success { border-color: #2f7d4b; border-inline-start-color: #1f6b3a; background: #f1f8f4; }
+.bw-alert--error { border-color: #b42318; border-inline-start-color: #b42318; background: #fef3f2; }
+.bw-alert--warning { border-color: #b98900; border-inline-start-color: #b98900; background: #fffbeb; }
+.bw-alert--info { border-color: #4b5563; border-inline-start-color: #111111; background: #f5f5f3; }
+.bw-alert__icon { flex-shrink: 0; margin-top: 0.15rem; }
+.bw-alert__body { flex: 1; min-width: 0; }
+.bw-alert__list { margin: 0.25rem 0 0; padding-inline-start: 1.15rem; }
+.bw-alert__dismiss { background: transparent; border: 0; color: inherit; cursor: pointer; padding: 0.2rem; border-radius: 4px; }
+.bw-confirm-dialog { border: 1px solid #111; border-radius: 8px; padding: 0; max-width: min(440px, calc(100vw - 2rem)); width: 100%; background: #fff; color: #111; }
+.bw-confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+.bw-confirm-dialog__box { padding: 1.25rem; }
+.bw-confirm-dialog__title { margin: 0 0 0.5rem; font-size: 1.08rem; }
+.bw-confirm-dialog__message { margin: 0 0 1.25rem; font-size: 0.95rem; line-height: 1.5; }
+.bw-confirm-dialog__actions { display: flex; gap: 0.65rem; justify-content: flex-end; flex-wrap: wrap; }
+.bw-btn { padding: 0.5rem 1rem; border-radius: 5px; border: 1px solid #111; cursor: pointer; font-size: 0.92rem; }
+.bw-btn--primary { background: #111; color: #fff; }
+.bw-btn--secondary { background: #fff; color: #111; }

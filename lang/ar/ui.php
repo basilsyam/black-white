@@ -213,4 +213,14 @@ return [
         'no_agreement' => 'لا يوجد اتفاق',
         'void_reason' => 'سبب الإلغاء',
     ],
+    'alerts' => [
+        'success' => 'تم بنجاح',
+        'error' => 'خطأ',
+        'warning' => 'تنبيه',
+        'info' => 'معلومة',
+        'dismiss' => 'إغلاق التنبيه',
+        'confirm_title' => 'تأكيد الإجراء',
+        'confirm_ok' => 'تأكيد',
+        'confirm_cancel' => 'إلغاء',
+    ],
 ];

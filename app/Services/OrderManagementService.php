@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Events\OrderSubmitted;
 use App\Events\OrderWorkflowUpdated;
-use App\Models\Coupon;
 use App\Models\DeliveryRegion;
 use App\Models\NotificationOutbox;
 use App\Models\Order;
@@ -28,6 +27,7 @@ class OrderManagementService
         private OrderWorkflowService $workflow,
         private OrderService $orders,
         private FinancialService $financials,
+        private PromotionalOfferEngine $promotionalOffers,
     ) {}
 
     public function createManualOrder(User $actor, array $data): Order
@@ -242,6 +242,8 @@ class OrderManagementService
                 'final_total_agorot' => $finalTotal,
             ], $data['employee_note'] ?? null, 1);
 
+            app(OrderInvoiceService::class)->issueForOrder($order);
+
             if (! empty($data['send_initial_receipt'])) {
                 NotificationOutbox::create([
                     'order_id' => $order->id,
@@ -381,10 +383,12 @@ class OrderManagementService
             }
 
             $isConfirmed = in_array($semantics, ['confirmed', 'delivered'], true);
-            $existingItems = $locked->items()->orderBy('id')->lockForUpdate()->get()->keyBy('variant_id');
+            $allOrderItems = $locked->items()->orderBy('id')->lockForUpdate()->get();
+            $existingItems = $allOrderItems->where('line_type', 'standard')->keyBy('variant_id');
 
             $targetVariantIds = collect($linesInput)->pluck('variant_id')->map(fn ($id) => (int) $id);
-            $allVariantIds = $existingItems->keys()->merge($targetVariantIds)->unique()->sort()->values()->all();
+            $allVariantIds = $allOrderItems->pluck('variant_id')->filter()->map(fn ($id) => (int) $id)
+                ->merge($targetVariantIds)->unique()->sort()->values()->all();
 
             $variants = ProductVariant::withTrashed()
                 ->with(['product', 'offerAllocations.offer'])
@@ -541,6 +545,7 @@ class OrderManagementService
                     $lineSubtotal = $currentQuoted['line_subtotal_agorot'];
                     OrderItem::create([
                         'order_id' => $locked->id,
+                        'line_type' => 'standard',
                         'product_id' => $variant->product_id,
                         'variant_id' => $variant->id,
                         'sku' => $variant->sku,
@@ -568,16 +573,25 @@ class OrderManagementService
 
             }
 
-            // 3. Recalculate order totals & revalidate existing merchandise coupon reservations
-            $freshItems = $locked->items()->get();
-            $originalMerchandise = $freshItems->sum(fn (OrderItem $i) => $i->original_unit_price_agorot * $i->quantity);
-            $merchandiseAfterOffers = $freshItems->sum(fn (OrderItem $i) => $i->line_subtotal_agorot);
-            $offerDiscount = max(0, $originalMerchandise - $merchandiseAfterOffers);
+            // 3. Reconcile historical promotional offers & gifts, then recalculate totals & coupons
+            $offerImpacts = $this->promotionalOffers->reconcileOrderAfterLineEdit(
+                $locked,
+                $actor,
+                $isConfirmed,
+                $variants,
+                $restorationQuantities,
+                $discrepancyReasons
+            );
+
+            $freshStandardItems = $locked->items()->where('line_type', 'standard')->get();
+            $originalMerchandise = $freshStandardItems->sum(fn (OrderItem $i) => $i->original_unit_price_agorot * $i->quantity);
+            $unitOfferSubtotal = $freshStandardItems->sum(fn (OrderItem $i) => $i->promotional_unit_price_agorot * $i->quantity);
+            $offerDiscount = max(0, $originalMerchandise - $unitOfferSubtotal);
 
             [$merchCouponDiscount, $deliveryDiscount] = $this->coupons->recalculateReserved(
                 $locked, $actor, $locked->phone_normalized, $locked->delivery_fee_agorot, $locked->delivery_region_snapshot['identifier']
             );
-            $finalTotal = $locked->items()->sum('final_line_total_agorot') + $locked->delivery_fee_agorot - $deliveryDiscount;
+            $finalTotal = $locked->items()->where('line_type', 'standard')->sum('final_line_total_agorot') + $locked->delivery_fee_agorot - $deliveryDiscount;
             $needsFinancialReview = $locked->requires_financial_review || ($locked->paid_amount_agorot > $finalTotal);
             $newVersion = $locked->version + 1;
 
@@ -597,6 +611,7 @@ class OrderManagementService
 
             $this->workflow->recordHistory($locked, $actor, $locked->status, 'order_lines_updated', [
                 'changes' => $auditChanges,
+                'promotional_offer_impacts' => $offerImpacts,
                 'final_total_agorot' => $finalTotal,
                 'financial_review_flagged' => $needsFinancialReview,
             ], $reason, $newVersion);

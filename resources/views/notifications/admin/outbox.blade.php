@@ -2,12 +2,14 @@
     <h2>{{ __('notifications.outbound_messages') }}</h2>
     <p role="status">
         {{ $whatsappEnabled ? __('notifications.provider_enabled') : __('notifications.provider_disabled') }}
+        · Telegram: {{ ($telegramEnabled ?? false) ? __('notifications.provider_enabled') : __('notifications.provider_disabled') }}
     </p>
 
     <table>
         <thead>
             <tr>
                 <th>{{ __('ui.common.uuid') }}</th>
+                <th>{{ __('ui.common.channel') }}</th>
                 <th>{{ __('ui.common.order') }}</th>
                 <th>{{ __('ui.common.phone') }}</th>
                 <th>{{ __('ui.common.language') }}</th>
@@ -20,6 +22,7 @@
             @foreach ($messages as $msg)
                 <tr>
                     <td><bdi dir="ltr">{{ $msg->message_uuid }}</bdi></td>
+                    <td>{{ $msg->channel }}</td>
                     <td><a href="{{ route('admin.orders.show', $msg->order_id) }}">{{ $msg->order?->order_number }}</a></td>
                     <td><bdi dir="ltr">{{ $msg->recipient_phone }}</bdi></td>
                     <td>{{ $msg->language }}</td>

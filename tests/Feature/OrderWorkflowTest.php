@@ -475,7 +475,7 @@ class OrderWorkflowTest extends TestCase
             'source' => 'phone', 'language' => 'en', 'full_name' => 'Customer',
             'country_calling_code' => '+970', 'phone' => '599111222', 'delivery_region_id' => 'west_bank',
             'governorate' => 'Ramallah', 'street' => 'Main', 'building_identifier' => '1',
-            'idempotency_key' => 'manual-replay', 'confirm_now' => true, 'codes' => ['MANUAL10', 'SHIPFREE'],
+            'idempotency_key' => 'manual-replay', 'confirm_now' => true, 'codes' => ['MANUAL10'],
             'lines' => [
                 ['variant_id' => $variant->id, 'quantity' => 2],
                 ['variant_id' => $other->id, 'quantity' => 1, 'manual_price' => '75.00', 'manual_price_reason' => 'Agreed price'],
@@ -484,13 +484,13 @@ class OrderWorkflowTest extends TestCase
         $this->actingAs($owner)->post('/admin/orders', $payload)->assertRedirect();
         $this->post('/admin/orders', $payload)->assertRedirect();
         $order = Order::sole();
-        $this->assertSame(25500, $order->final_total_agorot);
+        $this->assertSame(27500, $order->final_total_agorot);
         $this->assertSame(2000, $order->merchandise_coupon_discount_agorot);
-        $this->assertSame(2000, $order->delivery_coupon_discount_agorot);
-        $this->assertEquals($order->final_total_agorot, $order->items()->sum('final_line_total_agorot'));
+        $this->assertSame(0, $order->delivery_coupon_discount_agorot);
+        $this->assertEquals($order->final_total_agorot, $order->items()->sum('final_line_total_agorot') + ($order->delivery_fee_agorot - $order->delivery_coupon_discount_agorot));
         $this->assertSame(0, $order->items()->where('variant_id', $other->id)->firstOrFail()->coupon_discount_agorot);
         $this->assertSame(8, $variant->fresh()->stock_quantity);
-        $this->assertDatabaseCount('coupon_reservations', 2);
+        $this->assertDatabaseCount('coupon_reservations', 1);
         $this->postJson('/admin/orders', [...$payload, 'full_name' => 'Different payload'])->assertConflict();
     }
 
@@ -510,24 +510,24 @@ class OrderWorkflowTest extends TestCase
             'per_phone_limit' => 1, 'status' => 'active',
         ]);
         $lines = [['variant_id' => $eligible->id, 'quantity' => 1], ['variant_id' => $other->id, 'quantity' => 1]];
-        $order = $this->submitWebsiteOrder($lines, ['SCOPED', 'REGION']);
+        $scopedOrder = $this->submitWebsiteOrder($lines, ['SCOPED']);
+        $deliveryOrder = $this->submitWebsiteOrder($lines, ['REGION']);
         $this->submitWebsiteOrder($lines, ['REGION'], '599111222');
         $delivery->update(['ends_at' => now()->subDay()]);
-        $this->actingAs($owner)->confirmOrderPatch("/admin/orders/{$order->id}/lines", [
-            'version' => $order->version, 'lines' => [$lines[1]],
+        $this->actingAs($owner)->confirmOrderPatch("/admin/orders/{$scopedOrder->id}/lines", [
+            'version' => $scopedOrder->version, 'lines' => [$lines[1]],
         ])->assertOk();
-        $order->refresh();
-        $this->assertSame(0, $order->merchandise_coupon_discount_agorot);
-        $this->assertSame(2000, $order->delivery_coupon_discount_agorot);
-        $this->assertSame(10000, $order->final_total_agorot);
-        $this->confirmOrderPatch("/admin/orders/{$order->id}/customer", [
-            'version' => $order->version, 'customer_name' => 'Customer', 'country_calling_code' => '+970',
+        $scopedOrder->refresh();
+        $this->assertSame(0, $scopedOrder->merchandise_coupon_discount_agorot);
+        $this->assertSame(12000, $scopedOrder->final_total_agorot);
+        $this->confirmOrderPatch("/admin/orders/{$deliveryOrder->id}/customer", [
+            'version' => $deliveryOrder->version, 'customer_name' => 'Customer', 'country_calling_code' => '+970',
             'phone' => '599111222', 'delivery_region_id' => 'west_bank', 'governorate' => 'Ramallah',
             'street' => 'Main', 'building_identifier' => '1',
         ])->assertOk();
-        $this->assertSame(0, $order->fresh()->delivery_coupon_discount_agorot);
+        $this->assertSame(0, $deliveryOrder->fresh()->delivery_coupon_discount_agorot);
         $this->assertDatabaseHas('coupon_reservations', [
-            'coupon_id' => $delivery->id, 'order_reference' => $order->order_number, 'state' => 'released',
+            'coupon_id' => $delivery->id, 'order_reference' => $deliveryOrder->order_number, 'state' => 'released',
         ]);
     }
 

@@ -51,8 +51,11 @@ class CheckoutRequest extends FormRequest
         $payload = json_decode((string) $this->input('cart'), true, 512, JSON_THROW_ON_ERROR);
 
         return [
-            'lines' => $payload['lines'] ?? [],
-            'codes' => $payload['codes'] ?? [],
+            'lines' => is_array($payload['lines'] ?? null) ? $payload['lines'] : [],
+            'codes' => is_array($payload['codes'] ?? null) ? $payload['codes'] : [],
+            'gift_selections' => is_array($payload['gift_selections'] ?? null) ? $payload['gift_selections'] : [],
+            'selected_offer_ids' => is_array($payload['selected_offer_ids'] ?? null) ? $payload['selected_offer_ids'] : [],
+            'declined_offer_ids' => is_array($payload['declined_offer_ids'] ?? null) ? $payload['declined_offer_ids'] : [],
             'delivery_region_id' => $this->input('delivery_region_id'),
         ];
     }

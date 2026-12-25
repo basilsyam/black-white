@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\OutboundMessageController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductImageController;
+use App\Http\Controllers\Admin\PromotionalOfferController as AdminPromotionalOfferController;
 use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReturnInquiryController;
@@ -36,13 +37,16 @@ use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerPasswordRecoveryController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MerchantApplicationController;
+use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\OrderTrackingController;
+use App\Http\Controllers\PromotionalOfferController;
 use App\Http\Controllers\SearchController;
 use App\Models\Product;
 use App\Services\BannerService;
 use App\Services\CatalogService;
 use App\Services\HomePicksService;
 use App\Services\HomePriceFilterService;
+use App\Services\PromotionalOfferStorefrontService;
 use App\Support\PricingAudience;
 use App\Support\RequestSchema;
 use App\Support\StorefrontSeo;
@@ -54,7 +58,8 @@ Route::get('/', function (
     CatalogService $catalog,
     PricingAudience $pricing,
     HomePicksService $picks,
-    HomePriceFilterService $priceService
+    HomePriceFilterService $priceService,
+    PromotionalOfferStorefrontService $promoOffers
 ) {
     $activeBanners = RequestSchema::hasTable('banners') ? $banners->activeBanners() : collect();
     $audience = $pricing->resolve(request()->user());
@@ -94,11 +99,19 @@ Route::get('/', function (
         : false;
     $f10Items = $f10Paginator->getCollection()->map(fn ($product) => $catalog->presentProduct($product, $audience));
 
-    return view('home', [
+    $promoEnabled = (bool) config('promotions.storefront_enabled', true);
+    $homePromotionalOffers = ($promoEnabled && RequestSchema::hasTable('promotional_offers'))
+        ? $promoOffers->homeOffers($audience, 6)
+        : collect();
+
+    return response()->view('home', [
         'banners' => $activeBanners,
         'sections' => $sections,
         'homeOffers' => $catalog->homeOfferItems($audience),
         'offerBoundary' => $catalog->homeOfferBoundary($audience),
+        'promotionalOffersEnabled' => $promoEnabled,
+        'homePromotionalOffers' => $homePromotionalOffers,
+        'currentAudience' => $audience,
         'homePicks' => $homePicks,
         'homePerfumes' => [
             'gender' => $f09Gender,
@@ -114,14 +127,14 @@ Route::get('/', function (
             'has_any' => $f10HasAny,
             'per_page' => 12,
         ],
-    ]);
+    ])->header('Vary', 'Cookie');
 })->middleware('cache.headers:private;no_store')->name('home');
 Route::get('/sitemap.xml', [StorefrontSeo::class, 'sitemap'])->name('sitemap');
 foreach (['about', 'returns', 'privacy', 'terms', 'contact'] as $page) {
     Route::view('/info/'.$page, 'info.page', ['page' => $page])->name('info.'.$page);
 }
 Route::get('/robots.txt', fn () => response(
-    "User-agent: *\nDisallow: /admin\nDisallow: /checkout\nDisallow: /cart\nDisallow: /orders\nDisallow: /profile\nDisallow: /account\nDisallow: /login\nDisallow: /register\nDisallow: /forgot-password\nDisallow: /password\nDisallow: /merchant\nSitemap: ".rtrim(config('app.url'), '/')."/sitemap.xml\n",
+    "User-agent: *\nDisallow: /admin\nDisallow: /checkout\nDisallow: /cart\nDisallow: /orders\nDisallow: /profile\nDisallow: /account\nDisallow: /login\nDisallow: /register\nDisallow: /forgot-password\nDisallow: /password\nDisallow: /merchant\nDisallow: /search\nSitemap: ".rtrim(config('app.url'), '/')."/sitemap.xml\n",
     200,
     ['Content-Type' => 'text/plain; charset=UTF-8']
 ))->name('robots');
@@ -134,6 +147,10 @@ Route::get('/__demo-health', function () {
 });
 
 Route::middleware(['cache.headers:private;no_store'])->group(function () {
+    Route::get('/promotional-offers', [PromotionalOfferController::class, 'index'])->name('promotional-offers.index');
+    Route::get('/promotional-offers/{promotionalOffer}', [PromotionalOfferController::class, 'show'])
+        ->whereNumber('promotionalOffer')
+        ->name('promotional-offers.show');
     Route::get('/orders/track', [OrderTrackingController::class, 'index'])->name('orders.track');
     Route::get('/orders/track/poll', [OrderTrackingController::class, 'poll'])->name('orders.track.poll');
     Route::get('/orders/track/print', [OrderTrackingController::class, 'print'])->name('orders.track.print');
@@ -150,6 +167,9 @@ Route::middleware(['cache.headers:private;no_store'])->group(function () {
     Route::get('/orders/{order}/success', [CheckoutController::class, 'success'])
         ->middleware('signed')
         ->name('orders.success');
+    Route::get('/orders/{order}/invoice', [OrderInvoiceController::class, 'guestShow'])
+        ->middleware('signed')
+        ->name('orders.invoice');
     Route::get('/merchant/apply', [MerchantApplicationController::class, 'index'])->name('merchant.apply');
     Route::post('/merchant/apply', [MerchantApplicationController::class, 'store'])
         ->middleware(['auth', 'throttle:merchant-application'])
@@ -215,6 +235,7 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::get('/', 'overview')->name('overview');
         Route::get('/orders', 'orders')->name('orders');
         Route::get('/orders/{order}', [OrderTrackingController::class, 'showOwned'])->name('orders.show');
+        Route::get('/orders/{order}/invoice', [OrderInvoiceController::class, 'accountShow'])->name('orders.invoice');
         Route::post('/orders/{order}/reorder', 'reorder')->name('orders.reorder');
         Route::get('/profile', 'profile')->name('profile');
         Route::patch('/profile', 'updateProfile')->name('profile.update');
@@ -355,6 +376,18 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::post('/offers/{offer}/duplicate', [OfferController::class, 'duplicate'])->name('offers.duplicate');
         Route::post('/offers/{offer}/resume', [OfferController::class, 'resume'])->name('offers.resume');
 
+        Route::get('/promotional-offers', [AdminPromotionalOfferController::class, 'index'])->name('promotional-offers.index');
+        Route::get('/promotional-offers/create', [AdminPromotionalOfferController::class, 'create'])->name('promotional-offers.create');
+        Route::get('/promotional-offers/targets', [AdminPromotionalOfferController::class, 'targets'])->name('promotional-offers.targets');
+        Route::post('/promotional-offers/preview', [AdminPromotionalOfferController::class, 'preview'])->name('promotional-offers.preview');
+        Route::get('/promotional-offers/history', [AdminPromotionalOfferController::class, 'history'])->name('promotional-offers.history');
+        Route::post('/promotional-offers', [AdminPromotionalOfferController::class, 'store'])->name('promotional-offers.store');
+        Route::get('/promotional-offers/{promotionalOffer}', [AdminPromotionalOfferController::class, 'show'])->name('promotional-offers.show');
+        Route::get('/promotional-offers/{promotionalOffer}/edit', [AdminPromotionalOfferController::class, 'edit'])->name('promotional-offers.edit');
+        Route::patch('/promotional-offers/{promotionalOffer}', [AdminPromotionalOfferController::class, 'update'])->name('promotional-offers.update');
+        Route::post('/promotional-offers/{promotionalOffer}/activate', [AdminPromotionalOfferController::class, 'activate'])->name('promotional-offers.activate');
+        Route::post('/promotional-offers/{promotionalOffer}/pause', [AdminPromotionalOfferController::class, 'pause'])->name('promotional-offers.pause');
+
         Route::get('/coupons', [AdminCouponController::class, 'index'])->name('coupons.index');
         Route::get('/coupons/create', [AdminCouponController::class, 'create'])->name('coupons.create');
         Route::post('/coupons', [AdminCouponController::class, 'store'])->name('coupons.store');
@@ -369,8 +402,12 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::get('/orders/create', [AdminOrderController::class, 'create'])->name('orders.create');
         Route::post('/orders', [AdminOrderController::class, 'store'])->name('orders.store');
         Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
+        Route::get('/orders/{order}/invoice', [OrderInvoiceController::class, 'adminShow'])->name('orders.invoice');
         Route::post('/orders/{order}/return-inquiries', [ReturnInquiryController::class, 'store'])->name('orders.return_inquiries.store');
         Route::post('/return-inquiries/{inquiry}/decision', [ReturnInquiryController::class, 'decide'])->name('return_inquiries.decide');
+        Route::post('/return-inquiries/{inquiry}/inspect', [ReturnInquiryController::class, 'inspect'])->name('return_inquiries.inspect');
+        Route::post('/return-inquiries/{inquiry}/items/{line}/replacement', [ReturnInquiryController::class, 'fulfillReplacement'])->name('return_inquiries.replacement');
+        Route::post('/return-inquiries/{inquiry}/refund-review', [ReturnInquiryController::class, 'escalateRefund'])->name('return_inquiries.refund_review');
         Route::post('/orders/{order}/confirm', [AdminOrderController::class, 'confirm'])->name('orders.confirm');
         Route::post('/orders/{order}/transition', [AdminOrderController::class, 'transition'])->name('orders.transition');
         Route::post('/orders/{order}/cancel', [AdminOrderController::class, 'cancel'])->name('orders.cancel');

@@ -14,7 +14,7 @@ class CouponValidationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'codes' => ['required', 'array', 'min:1', 'max:8'],
+            'codes' => ['required', 'array', 'min:1', 'max:1'],
             'codes.*' => ['required', 'string', 'max:64'],
             'phone' => ['nullable', 'string', 'max:32'],
             'delivery_region' => ['nullable', 'string', 'max:32'],

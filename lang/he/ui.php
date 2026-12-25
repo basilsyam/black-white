@@ -213,4 +213,14 @@ return [
         'no_agreement' => 'אין הסכמה',
         'void_reason' => 'סיבת ביטול',
     ],
+    'alerts' => [
+        'success' => 'הושלם בהצלחה',
+        'error' => 'שגיאה',
+        'warning' => 'אזהרה',
+        'info' => 'הודעה',
+        'dismiss' => 'סגירת התראה',
+        'confirm_title' => 'אישור פעולה',
+        'confirm_ok' => 'אישור',
+        'confirm_cancel' => 'ביטול',
+    ],
 ];

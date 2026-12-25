@@ -3,6 +3,7 @@
         $selected = collect($presented['variants'])->firstWhere('purchasable', true) ?? ($presented['variants'][0] ?? null);
         $brandUrl = $presented['brand'] ? route('catalog.index', ['brands' => [$presented['brand']['id']]]) : null;
         $businessPhone = app(\App\Support\StorefrontLinks::class)->get('whatsapp');
+        $canonicalProductUrl = app(\App\Support\StorefrontSeo::class)->url('catalog.product', ['product' => $product], app()->getLocale());
     @endphp
     <article class="f11-product" data-product-detail data-product-type="{{ $presented['product_type'] }}" data-wholesale-unavailable="{{ __('f18.wholesale_unavailable') }}" data-currency="{{ __('catalog.currency_ils') }}">
         <nav class="f11-breadcrumb" aria-label="{{ __('ui.navigation') }}"><a href="{{ route('home') }}">{{ __('ui.home') }}</a> / <a href="{{ route('catalog.index') }}">{{ __('catalog.all_products') }}</a> / <span>{{ $presented['name'] }}</span></nav>
@@ -34,8 +35,8 @@
                     <p data-detail-status role="status" aria-live="polite"></p>
                     <div class="f11-actions">
                         <button type="button" data-add-wishlist data-product-id="{{ $presented['id'] }}" data-variant-id="{{ $selected['id'] }}">{{ __('order.add_wishlist') }}</button>
-                        <button type="button" data-share data-share-url="{{ route('catalog.product', $product) }}">{{ __('order.share') }}</button>
-                        @if ($businessPhone)<a href="https://wa.me/{{ ltrim($businessPhone, '+') }}?text={{ rawurlencode(__('f11.inquiry', ['product' => $presented['name'], 'url' => route('catalog.product', $product)]) ) }}" target="_blank" rel="noopener noreferrer">{{ __('f11.ask_whatsapp') }}</a>@endif
+                        <button type="button" data-share data-share-url="{{ $canonicalProductUrl }}">{{ __('order.share') }}</button>
+                        @if ($businessPhone)<a href="https://wa.me/{{ ltrim($businessPhone, '+') }}?text={{ rawurlencode(__('f11.inquiry', ['product' => $presented['name'], 'url' => $canonicalProductUrl]) ) }}" target="_blank" rel="noopener noreferrer">{{ __('f11.ask_whatsapp') }}</a>@endif
                     </div>
                 @endif
             </div>

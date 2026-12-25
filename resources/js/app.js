@@ -1,4 +1,5 @@
 import './bootstrap';
+import './ui-alerts';
 import './accounts';
 import './phone-field';
 import './gallery';
@@ -6,6 +7,7 @@ import './banner-slider';
 import './search';
 import './coupon';
 import './cart';
+import './offer-interactive';
 import './checkout';
 import './share';
 import './notifications';
