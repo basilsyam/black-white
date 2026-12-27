@@ -434,7 +434,6 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::get('/outbound-messages', [OutboundMessageController::class, 'index'])->name('outbound-messages.index');
         Route::get('/outbound-messages/{outboundMessage}', [OutboundMessageController::class, 'show'])->name('outbound-messages.show');
         Route::post('/outbound-messages/{outboundMessage}/retry', [OutboundMessageController::class, 'retry'])->name('outbound-messages.retry');
-        Route::post('/outbound-messages/{outboundMessage}/approve-historical', [OutboundMessageController::class, 'approveHistorical'])->name('outbound-messages.approve_historical');
 
         Route::get('/dashboard', [ReportController::class, 'dashboard'])->name('dashboard');
         Route::get('/reports/orders', [ReportController::class, 'orders'])->name('reports.orders');

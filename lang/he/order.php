@@ -73,7 +73,7 @@ return [
         'invalid_custom_semantics' => 'סטטוסים מותאמים יכולים להשתמש רק ב-follow_up או confirmed.',
         'core_status_protected' => 'לא ניתן למחוק סטטוס ליבה של המערכת.',
     ],
-    'order_confirmed_banner' => 'הזמנתך אושרה',
+    'order_confirmed_banner' => 'הזמנתך התקבלה',
     'invoice' => [
         'title' => 'חשבונית הזמנה',
         'number' => 'מספר חשבונית',

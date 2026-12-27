@@ -293,7 +293,7 @@ class CatalogService
             'label_he' => $data['label_he'],
             'retail_price_agorot' => Money::toAgorot($data['retail_price']),
             'wholesale_price_agorot' => Money::toAgorot($data['wholesale_price']),
-            'stock_quantity' => 0,
+            'stock_quantity' => (int) ($data['stock_quantity'] ?? 0),
             'is_active' => (bool) ($data['is_active'] ?? true),
             'sort_order' => (int) ($data['sort_order'] ?? $defaultOrder),
             'stock_display_mode' => $data['stock_display_mode'] ?? null,

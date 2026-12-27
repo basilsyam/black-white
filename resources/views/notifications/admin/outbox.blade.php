@@ -1,8 +1,7 @@
 <x-admin-layout>
     <h2>{{ __('notifications.outbound_messages') }}</h2>
     <p role="status">
-        {{ $whatsappEnabled ? __('notifications.provider_enabled') : __('notifications.provider_disabled') }}
-        · Telegram: {{ ($telegramEnabled ?? false) ? __('notifications.provider_enabled') : __('notifications.provider_disabled') }}
+        {{ ($telegramEnabled ?? false) ? __('notifications.provider_enabled') : __('notifications.provider_disabled') }}
     </p>
 
     <table>

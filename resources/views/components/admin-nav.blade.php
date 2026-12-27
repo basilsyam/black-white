@@ -10,7 +10,7 @@
 
     @can('orders.view')
         <p>{{ __('ui.admin_ui.operations') }}</p>
-        <a href="{{ route('admin.orders.index') }}" @if(request()->routeIs('admin.orders.*', 'admin.order-statuses.*')) aria-current="page" @endif>
+        <a href="{{ route('admin.orders.index') }}" @if(request()->routeIs('admin.orders.*')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 11h7M9 15h7"/></svg>
             <span>{{ __('order.orders') }}</span>
         </a>
@@ -52,7 +52,7 @@
     @endcan
 
     @can('notifications.read_own')
-        <a href="{{ route('admin.notifications.index') }}" @if(request()->routeIs('admin.notifications.*', 'admin.outbound-messages.*')) aria-current="page" @endif>
+        <a href="{{ route('admin.notifications.index') }}" @if(request()->routeIs('admin.notifications.*') && !request()->routeIs('admin.notifications.preferences')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
             <span>{{ __('notifications.notifications') }}</span>
         </a>

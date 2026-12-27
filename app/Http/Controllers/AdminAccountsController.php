@@ -135,7 +135,7 @@ class AdminAccountsController extends Controller
     {
         Gate::authorize('reports.view_audit');
 
-        return view('accounts.admin.audit', ['entries' => AccountAudit::latest('id')->paginate(25)]);
+        return view('accounts.admin.audit', ['entries' => AccountAudit::with(['actor', 'target'])->latest('id')->paginate(25)]);
     }
 
     private function saved(Request $request, string $route, User $user)

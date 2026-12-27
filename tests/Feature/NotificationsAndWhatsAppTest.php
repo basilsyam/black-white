@@ -2,9 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\WhatsApp\OutboundWhatsAppMessage;
-use App\Contracts\WhatsApp\WhatsAppProviderInterface;
-use App\Contracts\WhatsApp\WhatsAppSendResult;
 use App\Models\AdminNotification;
 use App\Models\Order;
 use App\Models\OutboundMessage;
@@ -14,7 +11,6 @@ use App\Services\CatalogService;
 use App\Services\InventoryService;
 use App\Services\OrderService;
 use App\Services\PendingOrderReminderService;
-use App\Services\WhatsAppReceiptService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -159,87 +155,26 @@ class NotificationsAndWhatsAppTest extends TestCase
         $this->assertSame('new', $order->fresh()->status);
     }
 
-    public function test_localized_whatsapp_receipts_and_unconfigured_provider_behavior(): void
+    public function test_website_orders_use_telegram_outbox_instead_of_whatsapp_meta_api(): void
     {
         $owner = $this->makeOwner();
+        config([
+            'notifications.telegram_enabled' => false,
+            'notifications.telegram_bot_token' => '',
+            'notifications.telegram_sales_chat_id' => '',
+        ]);
 
-        $arOrder = $this->submitOrder($owner, 'ar');
-        $enOrder = $this->submitOrder($owner, 'en');
-        $heOrder = $this->submitOrder($owner, 'he');
+        $order = $this->submitOrder($owner, 'ar');
 
-        $arMsg = OutboundMessage::where('order_id', $arOrder->id)->firstOrFail();
-        $enMsg = OutboundMessage::where('order_id', $enOrder->id)->firstOrFail();
-        $heMsg = OutboundMessage::where('order_id', $heOrder->id)->firstOrFail();
+        $this->assertSame(0, OutboundMessage::where('order_id', $order->id)->where('channel', 'whatsapp')->count());
 
-        $this->assertSame('awaiting_provider_configuration', $arMsg->status);
-        $this->assertTrue($arMsg->requires_review);
-        $this->assertStringContainsString($arOrder->order_number, $arMsg->rendered_body);
-        $this->assertStringContainsString('تم استلام طلبك', $arMsg->rendered_body);
-        $this->assertStringNotContainsString('<bdi', $arMsg->rendered_body);
+        $telegramMsg = OutboundMessage::where('order_id', $order->id)->where('channel', 'telegram')->firstOrFail();
+        $this->assertSame('awaiting_provider_configuration', $telegramMsg->status);
+        $this->assertStringContainsString($order->order_number, $telegramMsg->rendered_body);
 
-        $this->assertStringContainsString('received successfully', $enMsg->rendered_body);
-        $this->assertStringContainsString('התקבלה בהצלחה', $heMsg->rendered_body);
-
-        // One WhatsApp receipt per order enforced
-        $dup = app(WhatsAppReceiptService::class)->ensureInitialReceiptRecord($arOrder);
-        $this->assertSame($arMsg->id, $dup->id);
-        $this->assertSame(1, OutboundMessage::where('order_id', $arOrder->id)->where('channel', 'whatsapp')->count());
-    }
-
-    public function test_enabled_test_provider_handles_submission_retryable_permanent_and_historical_safeguard(): void
-    {
-        $owner = $this->makeOwner();
-        $historicalOrder = $this->submitOrder($owner, 'en');
-        $historicalMsg = OutboundMessage::where('order_id', $historicalOrder->id)->firstOrFail();
-
-        // Enable provider with a test double
-        config(['notifications.whatsapp_enabled' => true]);
-        app()->instance(WhatsAppProviderInterface::class, new class implements WhatsAppProviderInterface
-        {
-            public int $calls = 0;
-
-            public function isConfigured(): bool
-            {
-                return true;
-            }
-
-            public function send(OutboundWhatsAppMessage $message): WhatsAppSendResult
-            {
-                $this->calls++;
-
-                return new WhatsAppSendResult(WhatsAppSendResult::STATUS_SUBMITTED, 'wamid.test.123');
-            }
-        });
-
-        // Historical message created while unconfigured is NOT auto-sent without explicit approval
-        $dispatched = app(WhatsAppReceiptService::class)->dispatchMessage($historicalMsg);
-        $this->assertSame('awaiting_provider_configuration', $dispatched->status);
-
-        // Explicit approval sends the message
-        $this->actingAs($owner)->post("/admin/outbound-messages/{$historicalMsg->id}/approve-historical")->assertRedirect();
-        $this->assertSame('submitted', $historicalMsg->fresh()->status);
-        $this->assertSame('wamid.test.123', $historicalMsg->fresh()->provider_message_id);
-
-        // Test retryable failure -> schedules next_retry_at
-        $retryOrder = $this->submitOrder($owner, 'ar');
-        $retryMsg = OutboundMessage::where('order_id', $retryOrder->id)->firstOrFail();
-
-        app()->instance(WhatsAppProviderInterface::class, new class implements WhatsAppProviderInterface
-        {
-            public function isConfigured(): bool
-            {
-                return true;
-            }
-
-            public function send(OutboundWhatsAppMessage $message): WhatsAppSendResult
-            {
-                return new WhatsAppSendResult(WhatsAppSendResult::STATUS_RETRYABLE_FAILURE, null, 'Temporary 503');
-            }
-        });
-
-        $retryMsg->update(['status' => 'pending', 'requires_review' => false]);
-        app(WhatsAppReceiptService::class)->dispatchMessage($retryMsg);
-        $this->assertSame('retryable_failure', $retryMsg->fresh()->status);
-        $this->assertNotNull($retryMsg->fresh()->next_retry_at);
+        $this->actingAs($owner)
+            ->get(route('admin.outbound-messages.index'))
+            ->assertOk()
+            ->assertSee($telegramMsg->message_uuid);
     }
 }

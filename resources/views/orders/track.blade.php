@@ -14,8 +14,10 @@
                 @endforeach
             </ol>
             <p data-track-stale role="status" hidden>{{ __('tracking.stale') }}</p>
+            <div class="order-track__actions">
             <button type="button" data-track-retry>{{ __('tracking.refresh') }}</button>
             <a href="{{ route('orders.track.print') }}">{{ __('tracking.print') }}</a>
+            </div>
             @if (app(\App\Support\StorefrontLinks::class)->get('whatsapp'))
                 <section class="c01-contact-card">
                     <h2>{{ __('c01.request_return') }}</h2>

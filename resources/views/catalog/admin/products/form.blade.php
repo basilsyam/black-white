@@ -8,7 +8,14 @@
             <input type="hidden" name="version" value="{{ $product->version }}">
         @endif
 
-        <input type="hidden" id="product_type" name="product_type" value="perfume">
+        <label for="product_type">{{ __('catalog.product_type') }}</label>
+        <select id="product_type" name="product_type" required data-product-type>
+            @foreach (\App\Models\Product::TYPES as $type)
+                <option value="{{ $type }}" @selected(old('product_type', $product?->product_type ?? 'perfume') === $type)>
+                    {{ __("catalog.types.{$type}") }}
+                </option>
+            @endforeach
+        </select>
 
         <label for="brand_id">{{ __('catalog.brand') }}</label>
         <select id="brand_id" name="brand_id">
@@ -91,17 +98,18 @@
         @if (! $product)
             <fieldset data-variant-builder>
                 <legend>{{ __('catalog.variants') }}</legend>
-                <p class="admin-catalog-tip">أضف كل حجم أو خيار لهذا المنتج. لكل خيار سعر تجزئة وسعر جملة مستقلان.</p>
+                <p class="admin-catalog-tip" data-variant-help>أضف كل حجم للعطر. لكل حجم سعر تجزئة وسعر جملة مستقلان.</p>
                 <div data-variant-rows>
-                    @php $oldVariants = old('variants', [['sku'=>'','label_ar'=>'','label_en'=>'','label_he'=>'','retail_price'=>'','wholesale_price'=>'']]); @endphp
+                    @php $oldVariants = old('variants', [['sku'=>'','label_ar'=>'','label_en'=>'','label_he'=>'','retail_price'=>'','wholesale_price'=>'','stock_quantity'=>'']]); @endphp
                     @foreach ($oldVariants as $i => $variant)
                         <div class="admin-variant-row" data-variant-row>
-                            <label>الحجم / الخيار <input name="variants[{{ $i }}][label_ar]" value="{{ $variant['label_ar'] ?? '' }}" required placeholder="مثال: 50 مل"></label>
+                            <label><span data-variant-label>الحجم (مل)</span> <input name="variants[{{ $i }}][label_ar]" value="{{ $variant['label_ar'] ?? '' }}" required placeholder="مثال: 50 مل" data-variant-input></label>
                             <input type="hidden" name="variants[{{ $i }}][label_en]" value="{{ $variant['label_en'] ?? ($variant['label_ar'] ?? '') }}">
                             <input type="hidden" name="variants[{{ $i }}][label_he]" value="{{ $variant['label_he'] ?? ($variant['label_ar'] ?? '') }}">
-                            <label>{{ __('catalog.sku') }} <input name="variants[{{ $i }}][sku]" value="{{ $variant['sku'] ?? '' }}" placeholder="اختياري — يُولّد تلقائيًا"></label>
+                            <input type="hidden" name="variants[{{ $i }}][sku]" value="{{ $variant['sku'] ?? '' }}">
                             <label>سعر التجزئة (₪) <input type="number" min="0" step="0.01" name="variants[{{ $i }}][retail_price]" value="{{ $variant['retail_price'] ?? '' }}" required></label>
                             <label>سعر الجملة (₪) <input type="number" min="0" step="0.01" name="variants[{{ $i }}][wholesale_price]" value="{{ $variant['wholesale_price'] ?? '' }}" required></label>
+                            <label>الكمية <input type="number" min="0" step="1" name="variants[{{ $i }}][stock_quantity]" value="{{ $variant['stock_quantity'] ?? '' }}" required></label>
                             <input type="hidden" name="variants[{{ $i }}][is_active]" value="1">
                             <button type="button" data-remove-variant>حذف</button>
                         </div>
@@ -146,25 +154,36 @@
             <p data-inline-image-status role="status" aria-live="polite" hidden></p>
         </section>
     @endcan
-</x-admin-layout>
-
-@push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const rows = document.querySelector('[data-variant-rows]');
     const add = document.querySelector('[data-add-variant]');
+    const type = document.querySelector('[data-product-type]');
     if (!rows || !add) return;
     const template = (i) => `<div class="admin-variant-row" data-variant-row>
-        <label>الحجم / الخيار <input name="variants[${i}][label_ar]" required placeholder="مثال: 100 مل"></label>
+        <label><span data-variant-label>الحجم (مل)</span> <input name="variants[${i}][label_ar]" required placeholder="مثال: 100 مل" data-variant-input></label>
         <input type="hidden" name="variants[${i}][label_en]">
         <input type="hidden" name="variants[${i}][label_he]">
-        <label>{{ __('catalog.sku') }} <input name="variants[${i}][sku]" placeholder="اختياري — يُولّد تلقائيًا"></label>
+        <input type="hidden" name="variants[${i}][sku]">
         <label>سعر التجزئة (₪) <input type="number" min="0" step="0.01" name="variants[${i}][retail_price]" required></label>
         <label>سعر الجملة (₪) <input type="number" min="0" step="0.01" name="variants[${i}][wholesale_price]" required></label>
+        <label>الكمية <input type="number" min="0" step="1" name="variants[${i}][stock_quantity]" required></label>
         <input type="hidden" name="variants[${i}][is_active]" value="1">
         <button type="button" data-remove-variant>حذف</button>
     </div>`;
     add.addEventListener('click', () => { rows.insertAdjacentHTML('beforeend', template(rows.querySelectorAll('[data-variant-row]').length)); });
+    const updateType = () => {
+        const isBakhoor = type?.value === 'bakhoor';
+        const isBox = type?.value === 'gift_box';
+        const label = isBakhoor ? 'الوزن (غرام)' : isBox ? 'الحجم' : 'الحجم (مل)';
+        const placeholder = isBakhoor ? 'مثال: 250 غرام' : isBox ? 'مثال: صغير' : 'مثال: 50 مل';
+        document.querySelectorAll('[data-variant-label]').forEach(el => el.textContent = label);
+        document.querySelectorAll('[data-variant-input]').forEach(el => el.placeholder = placeholder);
+        const help = document.querySelector('[data-variant-help]');
+        if (help) help.textContent = isBakhoor ? 'أضف أوزان البخور بالغرام.' : isBox ? 'أضف أحجام البوكس: صغير، وسط أو كبير.' : 'أضف كل حجم للعطر مثل 50 مل و100 مل.';
+    };
+    type?.addEventListener('change', updateType);
+    updateType();
     rows.addEventListener('click', (e) => { if (e.target.matches('[data-remove-variant]') && rows.querySelectorAll('[data-variant-row]').length > 1) e.target.closest('[data-variant-row]').remove(); });
     rows.addEventListener('input', (e) => {
         if (e.target.name?.match(/label_ar\]$/)) {
@@ -175,4 +194,4 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
-@endpush
+</x-admin-layout>

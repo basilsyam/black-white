@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Events\OrderSubmitted;
 use App\Exceptions\OrderQuoteChangedException;
 use App\Models\DeliveryRegion;
-use App\Models\NotificationOutbox;
 use App\Models\Order;
 use App\Models\OrderHistory;
 use App\Models\OrderIdempotency;
@@ -411,13 +410,6 @@ class OrderService
                 'final_total_agorot' => $quote['final_order_total_agorot'],
             ],
             'created_at' => now(),
-        ]);
-
-        NotificationOutbox::create([
-            'order_id' => $order->id,
-            'purpose' => 'initial_whatsapp_receipt',
-            'state' => 'pending',
-            'payload' => $this->receiptPayload($order, $quote),
         ]);
 
         return $order->load(['items', 'deliveryRegion']);

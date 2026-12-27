@@ -87,6 +87,7 @@ class ProductRequest extends FormRequest
             $rules['variants.*.label_he'] = ['required', 'string', 'max:120'];
             $rules['variants.*.retail_price'] = ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'];
             $rules['variants.*.wholesale_price'] = ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['variants.*.stock_quantity'] = ['nullable', 'integer', 'min:0', 'max:1000000'];
             $rules['variants.*.is_active'] = ['nullable', 'boolean'];
             $rules['variants.*.sort_order'] = ['nullable', 'integer', 'min:-9999', 'max:999999'];
         }

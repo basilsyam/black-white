@@ -38,7 +38,7 @@
             </select>
             <input type="number" name="lines[0][quantity]" value="1" min="1" required>
         </fieldset>
-        <label><input type="checkbox" name="send_initial_receipt" value="1"> {{ __('ui.common.send_initial_whatsapp_receipt') }}</label>
+        <label><input type="checkbox" name="send_initial_receipt" value="1"> {{ __('ui.common.send_telegram_notification') }}</label>
         @can('orders.confirm')
             <label><input type="checkbox" name="confirm_now" value="1"> {{ __('order.workflow.confirm_order') }}</label>
         @endcan

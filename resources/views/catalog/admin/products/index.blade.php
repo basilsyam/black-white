@@ -1,8 +1,18 @@
 <x-admin-layout>
+    <style>
+        .products-index-filters { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+        .products-index-filters > * { min-width: 0; width: 100%; }
+        .products-index-table { max-width: 100%; overflow-x: auto; border-radius: 12px; }
+        .products-index-table table { min-width: 650px; width: 100%; }
+        .products-index-table th, .products-index-table td { padding: 14px; vertical-align: middle; }
+        .products-index-table td:last-child { min-width: 180px; }
+        .products-index-table td:last-child a, .products-index-table td:last-child button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; margin-block: 4px; }
+        @media(max-width: 480px) { .products-index-filters { grid-template-columns: 1fr; } }
+    </style>
     <h2>{{ __('catalog.products') }}</h2>
     <p><a href="{{ route('admin.products.create') }}">{{ __('catalog.create') }}</a></p>
 
-    <form method="get" action="{{ route('admin.products.index') }}">
+    <form class="products-index-filters" method="get" action="{{ route('admin.products.index') }}">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('catalog.search') }}">
         <select name="type">
             <option value="">{{ __('catalog.product_type') }}</option>
@@ -26,6 +36,7 @@
         <button type="submit">{{ __('catalog.filter') }}</button>
     </form>
 
+    <div class="products-index-table">
     <table>
         <thead>
             <tr>
@@ -58,9 +69,6 @@
                         @else
                             <a href="{{ route('admin.products.show', $product) }}">{{ __('catalog.view') }}</a>
                             <a href="{{ route('admin.products.edit', $product) }}">{{ __('catalog.edit') }}</a>
-                            @can('promotions.manage_discounts')
-                                <a href="{{ route('admin.offers.create', ['product_id' => $product->id]) }}" data-quick-offer data-close="{{ __('f01.close') }}" data-error="{{ __('ui.common.error') }}">{{ __('f07.quick') }}</a>
-                            @endcan
                             @can('settings.manage_home_picks')
                                 @php($isPicked = in_array($product->id, $pickedIds ?? [], true))
                                 <form method="post" action="{{ route('admin.picks.membership', $product) }}" style="display:inline" data-picks-toggle-form>
@@ -75,6 +83,7 @@
             @endforeach
         </tbody>
     </table>
+    </div>
 
     {{ $products->links() }}
 </x-admin-layout>

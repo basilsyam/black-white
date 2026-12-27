@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Contracts\WhatsApp\WhatsAppProviderInterface;
 use App\Events\FinancialTransactionRecorded;
 use App\Events\MerchantApplicationSubmitted;
 use App\Events\OrderSubmitted;
@@ -11,7 +10,6 @@ use App\Models\User;
 use App\Policies\AccountPolicy;
 use App\Services\NotificationService;
 use App\Services\TelegramOrderNotificationService;
-use App\Services\WhatsApp\UnconfiguredWhatsAppProvider;
 use App\Support\Permissions;
 use App\Support\StorefrontLinks;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,7 +28,6 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(StorefrontLinks::class);
-        $this->app->bind(WhatsAppProviderInterface::class, UnconfiguredWhatsAppProvider::class);
     }
 
     /**

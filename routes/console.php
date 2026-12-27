@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Services\Accounts;
 use App\Services\BackupService;
 use App\Services\PendingOrderReminderService;
-use App\Services\WhatsAppReceiptService;
+use App\Services\TelegramOrderNotificationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -59,14 +59,16 @@ Artisan::command('notifications:check-reminders', function (PendingOrderReminder
     return 0;
 })->purpose('Check pending orders and emit idempotent reminders');
 
-Artisan::command('notifications:process-outbox', function (WhatsAppReceiptService $receipts) {
-    if (! $receipts->isIntegrationEnabled()) {
-        $this->info('WhatsApp provider is disabled. Skipping external dispatch.');
+Artisan::command('notifications:process-outbox', function (TelegramOrderNotificationService $telegram) {
+    if (! $telegram->isConfigured()) {
+        $this->info('Telegram integration is disabled. Skipping external dispatch.');
 
         return 0;
     }
 
     $messages = OutboundMessage::query()
+        ->with('order')
+        ->where('channel', TelegramOrderNotificationService::CHANNEL)
         ->whereIn('status', ['pending', 'retryable_failure'])
         ->where('requires_review', false)
         ->where(fn ($q) => $q->whereNull('next_retry_at')->orWhere('next_retry_at', '<=', now()))
@@ -75,13 +77,15 @@ Artisan::command('notifications:process-outbox', function (WhatsAppReceiptServic
         ->get();
 
     foreach ($messages as $message) {
-        $receipts->dispatchMessage($message);
+        if ($message->order !== null) {
+            $telegram->deliver($message->order, $message);
+        }
     }
 
-    $this->info("Processed {$messages->count()} outbound message(s).");
+    $this->info("Processed {$messages->count()} outbound Telegram message(s).");
 
     return 0;
-})->purpose('Process eligible outbound WhatsApp messages');
+})->purpose('Process eligible outbound Telegram messages');
 
 Schedule::command('notifications:check-reminders')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('notifications:process-outbox')->everyMinute()->withoutOverlapping(10);

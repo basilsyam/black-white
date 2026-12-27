@@ -105,7 +105,7 @@ return [
         'invalid_custom_semantics' => 'Custom statuses must use follow_up or confirmed semantics.',
         'core_status_protected' => 'Core business statuses cannot be deleted or archived.',
     ],
-    'order_confirmed_banner' => 'Your order is confirmed',
+    'order_confirmed_banner' => 'We have received your order',
     'invoice' => [
         'title' => 'Order Invoice',
         'number' => 'Invoice Number',

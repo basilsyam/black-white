@@ -126,6 +126,8 @@ async function quote(url, csrf, state, phone = null) {
     return payload;
 }
 
+import { renderCartErrors } from './cart-validation';
+
 function renderCartPage(page) {
     const state = cartState();
     const regionSelect = page.querySelector('[data-cart-region]');
@@ -343,7 +345,8 @@ function renderCartPage(page) {
             }
         })
         .catch((payload) => {
-            summary.textContent = payload?.errors?.lines?.[0] || payload?.errors?.codes?.[0] || payload?.message || page.dataset.errorText;
+            checkout.hidden = true;
+            renderCartErrors(summary, payload || {}, () => renderCartPage(page));
         });
 }
 

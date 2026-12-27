@@ -73,7 +73,7 @@ return [
         'invalid_custom_semantics' => 'الحالات المخصصة تقبل دلالة المتابعة أو التأكيد فقط.',
         'core_status_protected' => 'الحالات الأساسية للنظام محمية ولا يمكن أرشفتها.',
     ],
-    'order_confirmed_banner' => 'تم تأكيد طلبك',
+    'order_confirmed_banner' => 'تم استلام طلبك',
     'invoice' => [
         'title' => 'فاتورة الطلب',
         'number' => 'رقم الفاتورة',

@@ -1,4 +1,5 @@
 import { isBrowserOffline, isLoopbackOrigin } from './network-state';
+import { renderCartErrors } from './cart-validation';
 
 const CART_KEY = 'bw.cart.v1';
 const ATTEMPT_KEY = 'bw.checkout.attempt.v1';
@@ -130,6 +131,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
     async function refreshQuote() {
         const sequence = ++requestSequence;
         submit.disabled = true;
+        fingerprint.value = '';
         summary.setAttribute('aria-busy', 'true');
         const current = cartState();
         current.region = region.value;
@@ -149,6 +151,10 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 return;
             }
             if (!response.ok) {
+                currentQuote = null;
+                fingerprint.value = '';
+                summaryTotal.textContent = '—';
+                renderCartErrors(summary, payload, refreshQuote);
                 error.textContent = payload.errors?.lines?.[0] || payload.message || section.dataset.errorText;
                 return;
             }
@@ -165,7 +171,10 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
             submit.disabled = isSubmitting || isBrowserOffline() || Boolean(payload.has_blocking_promotional_issues);
         } catch {
             if (sequence === requestSequence) {
+                currentQuote = null;
+                summaryTotal.textContent = '—';
                 error.textContent = section.dataset.networkErrorText;
+                summary.textContent = section.dataset.networkErrorText;
             }
         } finally {
             if (sequence === requestSequence) {
@@ -246,11 +255,16 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 return;
             }
             if (!response.ok) {
+                if (Object.keys(payload.errors || {}).some(key => /^lines\.\d+\.variant_id$/.test(key))) {
+                    currentQuote = null;
+                    fingerprint.value = '';
+                    renderCartErrors(summary, payload, refreshQuote);
+                }
                 error.textContent = payload.errors?.promotional_offers?.[0] || payload.errors?.lines?.[0] || payload.errors?.wholesale_minimum?.[0] || payload.errors?.phone?.[0] || payload.message || section.dataset.errorText;
                 isSubmitting = false;
                 submit.classList.remove('is-pending');
                 submit.removeAttribute('aria-busy');
-                submit.disabled = !navigator.onLine;
+                submit.disabled = isBrowserOffline() || !currentQuote || Boolean(currentQuote?.has_blocking_promotional_issues);
                 return;
             }
 

@@ -1,8 +1,6 @@
 <?php
 
 return [
-    'whatsapp_enabled' => (bool) env('WHATSAPP_ENABLED', false),
-    'whatsapp_provider' => env('WHATSAPP_PROVIDER', 'unconfigured'),
     'telegram_enabled' => (bool) env('TELEGRAM_ENABLED', false),
     'telegram_bot_token' => env('TELEGRAM_BOT_TOKEN'),
     'telegram_sales_chat_id' => env('TELEGRAM_SALES_CHAT_ID'),

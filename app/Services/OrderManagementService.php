@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Events\OrderSubmitted;
 use App\Events\OrderWorkflowUpdated;
 use App\Models\DeliveryRegion;
-use App\Models\NotificationOutbox;
 use App\Models\Order;
 use App\Models\OrderIdempotency;
 use App\Models\OrderItem;
@@ -245,12 +244,6 @@ class OrderManagementService
             app(OrderInvoiceService::class)->issueForOrder($order);
 
             if (! empty($data['send_initial_receipt'])) {
-                NotificationOutbox::create([
-                    'order_id' => $order->id,
-                    'purpose' => 'initial_whatsapp_receipt',
-                    'state' => 'pending',
-                    'payload' => ['order_number' => $order->order_number, 'language' => $language, 'total_agorot' => $finalTotal],
-                ]);
                 DB::afterCommit(fn () => OrderSubmitted::dispatch($order->id));
             }
 

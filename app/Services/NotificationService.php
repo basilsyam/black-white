@@ -16,8 +16,6 @@ use Illuminate\Support\Collection;
 
 class NotificationService
 {
-    public function __construct(private WhatsAppReceiptService $receipts) {}
-
     /**
      * Resolve active eligible recipients (owner + active employees holding required permission).
      *
@@ -102,13 +100,6 @@ class NotificationService
             priority: 'high',
             isCritical: true,
         );
-
-        if ($order->source === 'website' || $order->outbox()->where('purpose', 'initial_whatsapp_receipt')->exists()) {
-            $outbound = $this->receipts->ensureInitialReceiptRecord($order);
-            if ($this->receipts->isIntegrationEnabled() && ! $outbound->requires_review) {
-                $this->receipts->dispatchMessage($outbound);
-            }
-        }
     }
 
     public function handleOrderWorkflowUpdated(OrderWorkflowUpdated $event): void
