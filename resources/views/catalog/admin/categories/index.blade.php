@@ -13,6 +13,7 @@
                 <th>{{ __('catalog.internal_code') }}</th>
                 <th>{{ __('catalog.name_ar') }}</th>
                 <th>{{ __('catalog.name_en') }}</th>
+                <th>{{ __('catalog.name_he') }}</th>
                 <th>{{ __('catalog.parent_category') }}</th>
                 <th>{{ __('catalog.sort_order') }}</th>
                 <th>{{ __('catalog.is_visible') }}</th>
@@ -25,6 +26,7 @@
                     <td>{{ $category->internal_code }}</td>
                     <td>{{ $category->name_ar }}</td>
                     <td>{{ $category->name_en }}</td>
+                    <td><bdi dir="auto">{{ $category->name_he }}</bdi></td>
                     <td>{{ $category->parent?->localized('name') ?? '—' }}</td>
                     <td>{{ $category->sort_order }}</td>
                     <td>{{ $category->is_visible ? '✓' : '—' }}</td>

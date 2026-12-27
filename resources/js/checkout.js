@@ -1,3 +1,5 @@
+import { isBrowserOffline, isLoopbackOrigin } from './network-state';
+
 const CART_KEY = 'bw.cart.v1';
 const ATTEMPT_KEY = 'bw.checkout.attempt.v1';
 
@@ -160,7 +162,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
             error.textContent = payload.has_blocking_promotional_issues
                 ? (payload.promotional_blocking_issues?.[0]?.message || '')
                 : '';
-            submit.disabled = isSubmitting || !navigator.onLine || Boolean(payload.has_blocking_promotional_issues);
+            submit.disabled = isSubmitting || isBrowserOffline() || Boolean(payload.has_blocking_promotional_issues);
         } catch {
             if (sequence === requestSequence) {
                 error.textContent = section.dataset.networkErrorText;
@@ -175,6 +177,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
     region.addEventListener('change', refreshQuote);
     window.addEventListener('storage', (event) => { if (event.key === CART_KEY) refreshQuote(); });
     window.addEventListener('offline', () => {
+        if (isLoopbackOrigin()) return;
         ++requestSequence;
         submit.disabled = true;
     });
@@ -183,7 +186,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        if (!navigator.onLine || !currentQuote || submit.disabled || isSubmitting) return;
+        if (isBrowserOffline() || !currentQuote || submit.disabled || isSubmitting) return;
         const policyAck = form.querySelector('[name="policy_acknowledged"]');
         if (policyAck && !policyAck.checked) {
             policyAck.reportValidity();

@@ -49,6 +49,11 @@
 
         <div class="admin-workspace">
             <header class="admin-topbar">
+                <button type="button" class="admin-icon-button admin-desktop-sidebar-toggle" data-admin-sidebar-toggle
+                    aria-label="{{ __('ui.admin_ui.collapse') }}" aria-expanded="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+                </button>
+
                 <button type="button" class="admin-icon-button admin-mobile-menu" data-admin-drawer-open
                     aria-label="{{ __('ui.admin_ui.open_menu') }}" aria-controls="admin-mobile-drawer" aria-expanded="false">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>

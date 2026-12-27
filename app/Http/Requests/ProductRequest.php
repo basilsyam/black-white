@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Product;
+use App\Support\CatalogInputNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -95,11 +96,27 @@ class ProductRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $productId = $this->route('product')?->id;
+        $normalized = CatalogInputNormalizer::normalizeLocalizedRecord(
+            $this->all(),
+            'products',
+            'PRD',
+            $productId
+        );
+
+        $effectiveCode = (string) ($normalized['internal_code'] ?? $this->input('internal_code', 'PRD'));
+        if (is_array($this->input('variants'))) {
+            $normalized['variants'] = CatalogInputNormalizer::normalizeVariants(
+                $this->input('variants'),
+                $effectiveCode
+            );
+        }
+
+        $this->merge(array_merge($normalized, [
             'brand_id' => $this->input('brand_id') ?: null,
             'perfume_gender' => $this->input('product_type') === 'perfume' ? ($this->input('perfume_gender') ?: null) : null,
             'add_to_picks' => $this->boolean('add_to_picks'),
-            'sort_order' => $this->input('sort_order', 0),
+            'sort_order' => $this->filled('sort_order') ? $this->input('sort_order') : 0,
             'is_coming_soon' => $this->boolean('is_coming_soon'),
             'hide_when_sold_out' => $this->boolean('hide_when_sold_out'),
             'allow_sold_out_page' => $this->has('allow_sold_out_page') ? $this->boolean('allow_sold_out_page') : true,
@@ -108,6 +125,6 @@ class ProductRequest extends FormRequest
             'is_best_seller' => $this->boolean('is_best_seller'),
             'is_featured_home' => $this->boolean('is_featured_home'),
             'stock_display_quantity' => $this->input('stock_display_quantity') !== '' ? $this->input('stock_display_quantity') : null,
-        ]);
+        ]));
     }
 }

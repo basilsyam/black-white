@@ -123,10 +123,7 @@ class HomeF08F09F10Test extends TestCase
                 'Pick Box Gamma',
                 'Pick Perfume Alpha',
                 'Pick Bakhoor Beta',
-                'Perfumes',
-                'Selected gift boxes',
                 'Shop by Price',
-                'Selected bakhoor',
             ], false);
 
         // Reorder with stale version returns 409 Conflict
@@ -201,32 +198,19 @@ class HomeF08F09F10Test extends TestCase
         $this->assertDatabaseCount('home_curated_items', 1);
     }
 
-    public function test_f09_gender_filtering_and_pagination_are_strict(): void
+    public function test_f09_gender_section_is_removed_from_home_while_catalog_perfumes_remains(): void
     {
-        $men = $this->makeProduct(['name_en' => 'Strict Men Scent', 'perfume_gender' => 'men']);
-        $women = $this->makeProduct(['name_en' => 'Strict Women Scent', 'perfume_gender' => 'women']);
-        $unisex = $this->makeProduct(['name_en' => 'Strict Unisex Scent', 'perfume_gender' => 'unisex']);
         $unassigned = $this->makeProduct(['name_en' => 'Unassigned Scent', 'perfume_gender' => null]);
 
-        $this->getJson(route('catalog.home_perfumes', ['gender' => 'men', 'per_page' => 12]))
+        $this->get('/')
             ->assertOk()
-            ->assertJsonFragment(['gender' => 'men'])
-            ->assertSee('Strict Men Scent')
-            ->assertDontSee('Strict Women Scent')
-            ->assertDontSee('Strict Unisex Scent')
-            ->assertDontSee('Unassigned Scent');
-
-        $this->getJson(route('catalog.home_perfumes', ['gender' => 'unisex', 'per_page' => 6]))
-            ->assertOk()
-            ->assertJsonFragment(['gender' => 'unisex', 'per_page' => 6])
-            ->assertSee('Strict Unisex Scent')
-            ->assertDontSee('Strict Men Scent')
-            ->assertDontSee('Strict Women Scent');
+            ->assertDontSee('data-f09-section', false)
+            ->assertDontSee('home-perfumes-gender', false);
 
         // Unassigned perfume still appears in ordinary catalog route
         $this->get(route('catalog.perfumes'))
             ->assertOk()
-            ->assertSee('Unassigned Scent');
+            ->assertSee($unassigned->name_en);
     }
 
     public function test_f10_shop_by_price_cumulative_strict_thresholds_and_admin_settings(): void

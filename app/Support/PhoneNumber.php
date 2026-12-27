@@ -117,11 +117,88 @@ final class PhoneNumber
         return 'PS';
     }
 
+    public static function nationalInput(?string $phone): string
+    {
+        if (! is_string($phone) || trim($phone) === '') {
+            return '';
+        }
+
+        $trimmed = trim($phone);
+        if (preg_match('/^\+972(5[69]\d{7})$/', $trimmed, $m)) {
+            return $m[1];
+        }
+        if (str_starts_with($trimmed, '+')) {
+            try {
+                $util = PhoneNumberUtil::getInstance();
+                $parsed = $util->parse($trimmed);
+                if ($util->isValidNumber($parsed)) {
+                    return (string) $parsed->getNationalNumber();
+                }
+            } catch (NumberParseException) {
+                // Fall back to the stored string so legacy numbers remain visible.
+            }
+        }
+
+        return $trimmed;
+    }
+
+    public static function hasDuplicateCallingCode(?string $callingCode, ?string $phone): bool
+    {
+        if (! is_string($callingCode) || ! preg_match('/^\+[1-9]\d{0,3}$/', $callingCode) || ! is_string($phone)) {
+            return false;
+        }
+
+        $raw = trim($phone);
+        if ($raw === '') {
+            return false;
+        }
+
+        $codeDigits = substr($callingCode, 1);
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+
+        if (str_starts_with($raw, '+') || str_starts_with($raw, '00')) {
+            return true;
+        }
+
+        // e.g. user picked +972 and typed 972599982722 (with 972 prefix and total length > national)
+        if (str_starts_with($digits, $codeDigits) && strlen($digits) > strlen($codeDigits) + 6) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public static function whatsappDigits(?string $phone): ?string
+    {
+        if (! is_string($phone) || trim($phone) === '') {
+            return null;
+        }
+
+        $trimmed = trim($phone);
+        $candidate = preg_match('/^[1-9]\d{6,14}$/', $trimmed) ? '+'.$trimmed : $trimmed;
+        $e164 = self::normalizeE164($candidate);
+        if ($e164 === null) {
+            return null;
+        }
+
+        $digits = substr($e164, 1);
+
+        return preg_match('/^[1-9]\d{6,14}$/', $digits) ? $digits : null;
+    }
+
     private static function parse(string $input, ?string $region): ?string
     {
+        $trimmed = trim($input);
+        if (preg_match('/^\+972(5[69]\d{7})$/', $trimmed, $m)) {
+            return '+972'.$m[1];
+        }
+        if ($region === 'IL' && preg_match('/^0?(5[69]\d{7})$/', preg_replace('/[\s().-]+/', '', $trimmed) ?? '', $m)) {
+            return '+972'.$m[1];
+        }
+
         try {
             $util = PhoneNumberUtil::getInstance();
-            $parsed = $util->parse($input, $region);
+            $parsed = $util->parse($trimmed, $region);
 
             return $util->isValidNumber($parsed) ? $util->format($parsed, PhoneNumberFormat::E164) : null;
         } catch (NumberParseException) {

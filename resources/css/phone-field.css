@@ -1,7 +1,16 @@
-.phone-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: .75rem; align-items: end; }
-.phone-field > label:last-child { grid-column: 1 / -1; }
-.phone-field label { display: grid; gap: .35rem; }
-.phone-field input, .phone-field select { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--f01-border, #aaa); border-radius: 8px; padding: .6rem .75rem; background: var(--f01-bg, #fff); color: var(--f01-text, #111); font: inherit; }
-.phone-field input:focus-visible, .phone-field select:focus-visible { outline: 2px solid var(--f01-gold, #a48648); outline-offset: 2px; }
-.phone-field select { direction: ltr; }
-@media (max-width: 420px) { .phone-field { grid-template-columns: 1fr; } .phone-field > label:last-child { grid-column: auto; } }
+.phone-field { display: grid; grid-template-columns: 1fr; gap: .5rem; align-items: start; width: 100%; }
+.phone-field__pair { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: .75rem; direction: ltr; align-items: end; width: 100%; }
+.phone-field__col { display: grid; gap: .35rem; min-width: 0; }
+.phone-field__label { display: block; text-align: start; }
+[dir="rtl"] .phone-field__label { text-align: right; }
+.phone-field input,
+.phone-field select { min-width: 0; width: 100%; height: 44px; min-height: 44px; border: 1px solid var(--f01-border, #aaa); border-radius: 8px; padding: .5rem .75rem; background: var(--f01-bg, #fff); color: var(--f01-text, #111); font: inherit; box-sizing: border-box; }
+.phone-field select { direction: ltr; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone-field__pair input { direction: ltr; text-align: left; unicode-bidi: plaintext; }
+.phone-field input:focus-visible,
+.phone-field select:focus-visible { outline: 2px solid var(--f01-gold, #a48648); outline-offset: 2px; }
+.phone-field__hint,
+.phone-field__current { margin: .15rem 0 0; font-size: .88rem; color: var(--f01-muted, #555); line-height: 1.5; }
+@media (max-width: 560px) {
+    .phone-field__pair { grid-template-columns: 1fr; }
+}

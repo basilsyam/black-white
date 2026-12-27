@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OutboundMessage;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\PhoneNumber;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
@@ -129,17 +130,28 @@ class TelegramOrderNotificationService
         $chatId = trim((string) config('notifications.telegram_sales_chat_id'));
         $text = $message?->rendered_body ?: $this->formatArabicMessage($order);
         $chunks = $this->splitMessageSafely($text, $order->order_number);
+        $whatsappUrl = $this->buildWhatsappUrl($order);
 
         $lastMessageId = null;
 
         try {
-            foreach ($chunks as $chunk) {
+            $totalChunks = count($chunks);
+            foreach ($chunks as $idx => $chunk) {
+                $payload = [
+                    'chat_id' => $chatId,
+                    'text' => $chunk,
+                    'disable_web_page_preview' => true,
+                ];
+                if ($whatsappUrl !== null && $idx === $totalChunks - 1) {
+                    $payload['reply_markup'] = [
+                        'inline_keyboard' => [[
+                            ['text' => 'تواصل عبر واتساب', 'url' => $whatsappUrl],
+                        ]],
+                    ];
+                }
+
                 $response = Http::timeout(10)
-                    ->post("https://api.telegram.org/bot{$token}/sendMessage", [
-                        'chat_id' => $chatId,
-                        'text' => $chunk,
-                        'disable_web_page_preview' => true,
-                    ]);
+                    ->post("https://api.telegram.org/bot{$token}/sendMessage", $payload);
 
                 if (! $response->successful()) {
                     $status = $response->status();
@@ -247,7 +259,8 @@ class TelegramOrderNotificationService
         $lines[] = "التاريخ: {$date}";
         $lines[] = "المصدر: {$sourceLabel} | الفئة: {$audienceLabel}";
         $lines[] = 'الزبون: '.$this->sanitize($order->customer_name);
-        $lines[] = 'الهاتف: '.$this->sanitize($order->phone_e164 ?: $order->phone_normalized);
+        $phoneDisplay = $this->sanitize($order->phone_e164 ?: $order->phone_display ?: $order->phone_normalized);
+        $lines[] = 'الهاتف: '.($phoneDisplay !== '' ? $phoneDisplay : 'غير متوفر');
         $lines[] = 'العنوان: '.($addressParts !== [] ? implode(' - ', $addressParts) : '—');
 
         if ($order->delivery_instructions) {
@@ -351,6 +364,14 @@ class TelegramOrderNotificationService
         }
 
         return $labelled;
+    }
+
+    public function buildWhatsappUrl(Order $order): ?string
+    {
+        $raw = $order->phone_e164 ?: $order->phone_normalized;
+        $digits = PhoneNumber::whatsappDigits($raw);
+
+        return $digits !== null ? "https://wa.me/{$digits}" : null;
     }
 
     private function recordFailure(

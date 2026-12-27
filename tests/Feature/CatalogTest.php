@@ -16,6 +16,21 @@ class CatalogTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_brand_save_keeps_editor_ready_and_list_shows_hebrew(): void
+    {
+        $this->actingAs($this->makeOwner());
+        $this->post(route('admin.brands.store'), [
+            'name_en' => 'Dior', 'name_ar' => 'ديور', 'name_he' => 'דיור',
+            'sort_order' => 0, 'is_visible' => 1,
+        ])->assertRedirect(route('admin.brands.create'));
+
+        $this->get(route('admin.brands.create'))
+            ->assertOk()->assertSee(route('admin.brands.index'), false)
+            ->assertDontSee('name="internal_code"', false);
+        $this->get(route('admin.brands.index'))->assertOk()->assertSee('דיור');
+        $this->assertSame(0, Brand::firstOrFail()->sort_order);
+    }
+
     private function makeOwner(): User
     {
         return User::forceCreate([
@@ -106,25 +121,25 @@ class CatalogTest extends TestCase
     {
         $catalog = app(CatalogService::class);
         $catalog->createProduct($this->productPayload([
-            'name_en' => 'Men published perfume',
+            'name_en' => 'Featured published perfume',
             'publication_status' => 'published',
-            'perfume_gender' => 'men',
+            'is_featured_home' => true,
         ]));
         $catalog->createProduct($this->productPayload([
             'name_en' => 'Hidden draft perfume',
             'publication_status' => 'draft',
-            'perfume_gender' => 'men',
+            'is_featured_home' => true,
         ]));
         $catalog->createProduct($this->productPayload([
-            'name_en' => 'Unclassified perfume',
+            'name_en' => 'Non-featured perfume',
             'publication_status' => 'published',
-            'perfume_gender' => null,
+            'is_featured_home' => false,
         ]));
 
         $this->get('/?lang=en')->assertOk()
-            ->assertSee('Men published perfume')
+            ->assertSee('Featured published perfume')
             ->assertDontSee('Hidden draft perfume')
-            ->assertDontSee('Unclassified perfume')
+            ->assertDontSee('Non-featured perfume')
             ->assertSee('199.90')
             ->assertDontSee('140.50');
     }
@@ -142,8 +157,39 @@ class CatalogTest extends TestCase
             ]));
         }
         $this->get('/?lang=en')->assertOk()
-            ->assertSeeInOrder(['Perfumes', 'Featured Perfume Test', 'Selected gift boxes', 'Featured Gift Test', 'Selected bakhoor', 'Featured Bakhoor Test'])
+            ->assertSeeInOrder(['Selected perfumes', 'Featured Perfume Test', 'Selected gift boxes', 'Featured Gift Test', 'Selected bakhoor', 'Featured Bakhoor Test'])
             ->assertDontSee('140.50');
+    }
+
+    public function test_brand_and_category_auto_fill_blank_locales_slugs_and_internal_codes(): void
+    {
+        $owner = $this->makeOwner();
+
+        $this->actingAs($owner)->post('/admin/brands', [
+            'name_en' => 'Dior',
+            'name_ar' => 'ديور',
+            'is_visible' => '1',
+        ])->assertRedirect();
+
+        $dior = Brand::where('name_en', 'Dior')->firstOrFail();
+        $this->assertSame('ديور', $dior->name_ar);
+        $this->assertSame('Dior', $dior->name_he);
+        $this->assertSame('BR-DIOR', $dior->internal_code);
+        $this->assertSame('dior', $dior->slug_en);
+        $this->assertSame('dior', $dior->slug_ar);
+        $this->assertSame('dior', $dior->slug_he);
+
+        $this->actingAs($owner)->post('/admin/categories', [
+            'name_ar' => 'عطور شرقية',
+            'is_visible' => '1',
+        ])->assertRedirect();
+
+        $cat = Category::where('name_ar', 'عطور شرقية')->firstOrFail();
+        $this->assertSame('عطور شرقية', $cat->name_en);
+        $this->assertNotEmpty($cat->internal_code);
+        $this->assertMatchesRegularExpression('/^[a-z0-9-]+$/', $cat->slug_en);
+        $this->assertMatchesRegularExpression('/^[a-z0-9-]+$/', $cat->slug_ar);
+        $this->assertMatchesRegularExpression('/^[a-z0-9-]+$/', $cat->slug_he);
     }
 
     public function test_brand_and_category_crud_archive_and_restore(): void

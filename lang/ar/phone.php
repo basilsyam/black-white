@@ -1,3 +1,27 @@
 <?php
 
-return ['country' => 'مفتاح دولة الهاتف', 'search' => 'ابحث عن دولة أو مفتاح', 'copy' => 'نسخ الرقم', 'track_title' => 'متابعة الطلب', 'track_help' => 'أدخل مرجع الطلب ورقم الهاتف المستخدم عند الطلب.', 'track_action' => 'عرض حالة الطلب', 'track_invalid' => 'تعذر العثور على طلب بهذه المعلومات.', 'reference' => 'مرجع الطلب', 'order_summary' => 'ملخص الطلب', 'subtotal' => 'قيمة المنتجات', 'delivery' => 'التوصيل', 'discount' => 'الخصم', 'payment_method' => 'طريقة الدفع', 'payment_methods' => ['cash_on_delivery' => 'نقدًا عند الاستلام', 'bank_transfer_on_delivery' => 'تحويل بنك فلسطين عند الاستلام']];
+return [
+    'country' => 'مفتاح دولة الهاتف',
+    'calling_code_label' => 'مفتاح الدولة',
+    'mobile_label' => 'رقم الجوال',
+    'example' => 'مثال: اختر +972 وأدخل 599982722 ← النتيجة +972599982722 (دون تكرار مفتاح الدولة).',
+    'country_required' => 'يرجى اختيار الدولة ومفتاح الاتصال أولًا.',
+    'duplicate_calling_code' => 'لا تكرر مفتاح الدولة (:code) داخل حقل رقم الجوال؛ أدخل الرقم المحلي فقط.',
+    'invalid_mobile' => 'رقم الجوال غير صالح للدولة المختارة.',
+    'search' => 'ابحث عن دولة أو مفتاح',
+    'copy' => 'نسخ الرقم',
+    'track_title' => 'متابعة الطلب',
+    'track_help' => 'أدخل مرجع الطلب ورقم الهاتف المستخدم عند الطلب.',
+    'track_action' => 'عرض حالة الطلب',
+    'track_invalid' => 'تعذر العثور على طلب بهذه المعلومات.',
+    'reference' => 'مرجع الطلب',
+    'order_summary' => 'ملخص الطلب',
+    'subtotal' => 'قيمة المنتجات',
+    'delivery' => 'التوصيل',
+    'discount' => 'الخصم',
+    'payment_method' => 'طريقة الدفع',
+    'payment_methods' => [
+        'cash_on_delivery' => 'نقدًا عند الاستلام',
+        'bank_transfer_on_delivery' => 'تحويل بنك فلسطين عند الاستلام',
+    ],
+];

@@ -1,3 +1,5 @@
+import { isBrowserOffline, isLoopbackOrigin } from './network-state';
+
 const installButtons = [...document.querySelectorAll('[data-install-pwa]')];
 const indicator = document.querySelector('[data-offline]');
 let prompt;
@@ -18,20 +20,33 @@ installButtons.forEach(button => button.addEventListener('click', async () => {
 window.addEventListener('appinstalled', () => { installButtons.forEach(button => { button.hidden = true; }); });
 
 function updateConnection() {
-    if (indicator) indicator.hidden = navigator.onLine;
+    if (indicator) indicator.hidden = !isBrowserOffline();
 }
 window.addEventListener('online', updateConnection);
 window.addEventListener('offline', updateConnection);
 updateConnection();
 document.addEventListener('submit', event => {
-    if (!navigator.onLine && event.target.method.toLowerCase() !== 'get') {
+    if (isBrowserOffline() && event.target.method.toLowerCase() !== 'get') {
         event.preventDefault();
         event.stopImmediatePropagation();
         indicator?.focus();
     }
 }, true);
 
-const manifest = document.querySelector('link[rel="manifest"]');
-if (manifest && 'serviceWorker' in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register(new URL('sw.js', manifest.href)).catch(() => {});
+if ('serviceWorker' in navigator) {
+    if (isLoopbackOrigin()) {
+        navigator.serviceWorker.getRegistrations()
+            .then(registrations => Promise.all(registrations.map(reg => reg.unregister())))
+            .catch(() => {});
+        if ('caches' in window) {
+            caches.keys()
+                .then(keys => Promise.all(keys.filter(key => key.startsWith('bw-storefront-')).map(key => caches.delete(key))))
+                .catch(() => {});
+        }
+    } else {
+        const manifest = document.querySelector('link[rel="manifest"]');
+        if (manifest && window.isSecureContext) {
+            navigator.serviceWorker.register(new URL('sw.js', manifest.href), { updateViaCache: 'none' }).catch(() => {});
+        }
+    }
 }

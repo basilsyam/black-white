@@ -46,7 +46,7 @@ class CategoryController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['category' => $category], 201)
-            : redirect()->route('admin.categories.index')->with('notice', __('catalog.saved'));
+            : redirect()->route('admin.categories.create')->with('notice', __('catalog.saved'));
     }
 
     public function edit(Category $category)
@@ -63,7 +63,7 @@ class CategoryController extends Controller
 
         return $request->expectsJson()
             ? response()->noContent()
-            : redirect()->route('admin.categories.index')->with('notice', __('catalog.saved'));
+            : redirect()->route('admin.categories.edit', $category)->with('notice', __('catalog.saved'));
     }
 
     public function archive(Request $request, Category $category)

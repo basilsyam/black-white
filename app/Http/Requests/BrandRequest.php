@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CatalogInputNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -40,9 +41,17 @@ class BrandRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'sort_order' => $this->input('sort_order', 0),
+        $brandId = $this->route('brand')?->id;
+        $normalized = CatalogInputNormalizer::normalizeLocalizedRecord(
+            $this->all(),
+            'brands',
+            'BR',
+            $brandId
+        );
+
+        $this->merge(array_merge($normalized, [
+            'sort_order' => $this->filled('sort_order') ? $this->input('sort_order') : 0,
             'is_visible' => $this->boolean('is_visible'),
-        ]);
+        ]));
     }
 }

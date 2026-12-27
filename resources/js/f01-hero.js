@@ -8,20 +8,23 @@ if (hero) {
 
     let size = sourceSize();
     let source = media[size];
-    const osReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let fallbackUsed = false;
 
-    const motionAllowed = () => (
-        document.documentElement.dataset.reduceMotion !== '1'
-        && !osReducedMotion.matches
-        && !navigator.connection?.saveData
-    );
+    const motionAllowed = () => document.documentElement.dataset.reduceMotion !== '1';
 
-    // Ensure muted boolean properties are set before playback attempt for autoplay policy compliance.
     video.defaultMuted = true;
     video.muted = true;
     video.loop = true;
     video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('loop', '');
+
+    const markPlaying = () => {
+        if (motionAllowed() && !video.paused) {
+            video.classList.add('is-playing');
+        }
+    };
 
     const play = () => {
         if (!motionAllowed()) {
@@ -29,10 +32,12 @@ if (hero) {
             video.classList.remove('is-playing');
             return;
         }
-        video.play().catch(() => {
-            // Keep approved poster visible when browser/OS blocks autoplay; no aggressive retry loop.
-            video.classList.remove('is-playing');
-        });
+        const attempt = video.play();
+        if (attempt && typeof attempt.then === 'function') {
+            attempt.then(markPlaying).catch(() => {
+                video.classList.remove('is-playing');
+            });
+        }
     };
 
     const attach = () => {
@@ -47,8 +52,22 @@ if (hero) {
     };
 
     if (source?.webm || source?.mp4) {
-        video.addEventListener('playing', () => {
-            if (motionAllowed()) video.classList.add('is-playing');
+        video.addEventListener('playing', markPlaying);
+        video.addEventListener('canplay', () => {
+            if (motionAllowed() && video.paused) {
+                play();
+            }
+        });
+        video.addEventListener('timeupdate', () => {
+            if (!video.classList.contains('is-playing') && !video.paused && video.readyState >= 2) {
+                markPlaying();
+            }
+        });
+        video.addEventListener('ended', () => {
+            if (motionAllowed()) {
+                video.currentTime = 0;
+                play();
+            }
         });
 
         video.addEventListener('error', () => {
@@ -56,12 +75,13 @@ if (hero) {
             if (!fallbackUsed && source.mp4 && video.src !== source.mp4) {
                 fallbackUsed = true;
                 video.src = source.mp4;
-                if (motionAllowed() && !document.hidden && navigator.onLine) play();
+                video.load();
+                if (motionAllowed() && !document.hidden) play();
             }
         });
 
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && motionAllowed() && navigator.onLine) {
+            if (!document.hidden && motionAllowed()) {
                 attach();
                 if (video.paused) play();
             }
@@ -78,27 +98,24 @@ if (hero) {
             if (event.detail?.reduced) {
                 video.pause();
                 video.classList.remove('is-playing');
-            } else if (!document.hidden && motionAllowed() && navigator.onLine) {
+            } else if (!document.hidden && motionAllowed()) {
                 attach();
                 play();
             }
         });
 
-        osReducedMotion.addEventListener?.('change', () => {
-            if (!motionAllowed()) {
-                video.pause();
-                video.classList.remove('is-playing');
-            } else if (!document.hidden && navigator.onLine) {
+        const resumeOnInteract = () => {
+            if (motionAllowed() && video.paused) {
                 attach();
                 play();
             }
-        });
+        };
+        window.addEventListener('pointerdown', resumeOnInteract, { once: true, passive: true });
+        window.addEventListener('keydown', resumeOnInteract, { once: true, passive: true });
 
-        if (motionAllowed() && navigator.onLine) {
-            requestAnimationFrame(() => {
-                attach();
-                play();
-            });
+        if (motionAllowed()) {
+            attach();
+            play();
         }
 
         let resizeTimer;
@@ -112,11 +129,11 @@ if (hero) {
                 fallbackUsed = false;
                 video.classList.remove('is-playing');
                 video.removeAttribute('src');
-                if (motionAllowed() && !document.hidden && navigator.onLine) {
+                if (motionAllowed() && !document.hidden) {
                     attach();
                     play();
                 }
-            }, 400);
+            }, 250);
         }, { passive: true });
     }
 }

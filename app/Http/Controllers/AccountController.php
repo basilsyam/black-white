@@ -7,6 +7,7 @@ use App\Http\Requests\CustomerRegisterRequest;
 use App\Models\User;
 use App\Services\Accounts;
 use App\Services\CustomerAccountService;
+use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -93,10 +94,23 @@ class AccountController extends Controller
     public function profile(AccountRequest $request, CustomerAccountService $customerAccounts)
     {
         $user = $request->user();
+        $validated = $request->validated();
+
         if ($user->account_type === 'customer') {
-            $customerAccounts->updateProfileName($user, $request->validated()['name']);
+            $customerAccounts->updateProfileName($user, $validated['name']);
         } else {
-            $user->update($request->validated());
+            $rawPhone = trim((string) ($validated['phone'] ?? ''));
+            $normalizedPhone = null;
+            if ($rawPhone !== '') {
+                $region = strtoupper(trim((string) ($validated['phone_region'] ?? '')));
+                $callingCode = PhoneNumber::regions()[$region] ?? null;
+                $normalizedPhone = PhoneNumber::normalizeWithCallingCode($callingCode, $rawPhone, $region);
+            }
+
+            $user->forceFill([
+                'name' => $validated['name'],
+                'phone' => $normalizedPhone,
+            ])->save();
         }
 
         return $request->expectsJson()
@@ -109,6 +123,10 @@ class AccountController extends Controller
         $default = match ($user->account_type) {
             'customer' => route('account.overview'),
             'merchant' => route('merchant.status'),
+            'owner' => route('admin.dashboard'),
+            'employee' => $user->can('reports.view')
+                ? route('admin.dashboard')
+                : ($user->can('orders.view') ? route('admin.orders.index') : route('profile')),
             default => route('home'),
         };
 

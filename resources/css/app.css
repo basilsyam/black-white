@@ -16,13 +16,13 @@
 @import './storefront-ui.css';
 @import './promotional-offers.css';
 
-.f01-hero { position: relative; width: 100%; color: #fff; }
+.f01-hero { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 85vh; overflow: hidden; color: #fff; background: #111; }
+@media (orientation: portrait) and (max-width: 599px) { .f01-hero { aspect-ratio: 9 / 16; max-height: 82vh; } }
+@media (orientation: portrait) and (min-width: 600px) { .f01-hero { aspect-ratio: 3 / 4; max-height: 82vh; } }
+@media (orientation: landscape) and (min-aspect-ratio: 2/1) { .f01-hero { aspect-ratio: 64 / 27; max-height: 82vh; } }
 .f01-hero > picture { position: absolute; inset: 0; }
-.f01-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.f01-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; opacity: 0; pointer-events: none; }
-@media (orientation: portrait) and (max-width: 599px) { .f01-video { aspect-ratio: 9 / 16; } }
-@media (orientation: portrait) and (min-width: 600px) { .f01-video { aspect-ratio: 3 / 4; } }
-@media (orientation: landscape) and (min-aspect-ratio: 2/1) { .f01-video { aspect-ratio: 64 / 27; } }
+.f01-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.f01-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
 .f01-video.is-playing { opacity: 1; }
 .f01-hero:has(.f01-video.is-playing) > picture { visibility: hidden; }
 .f01-video-control { position: absolute; z-index: 2; inset-inline-end: 1rem; bottom: 1rem; width: 44px; height: 44px; border: 1px solid white; border-radius: 50%; color: white; background: #0008; }
@@ -157,3 +157,37 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .bw-btn { padding: 0.5rem 1rem; border-radius: 5px; border: 1px solid #111; cursor: pointer; font-size: 0.92rem; }
 .bw-btn--primary { background: #111; color: #fff; }
 .bw-btn--secondary { background: #fff; color: #111; }
+
+/* Phone Field LTR & Responsive Layout */
+.phone-field__pair {
+    display: grid;
+    grid-template-columns: minmax(140px, 0.9fr) minmax(160px, 1.4fr);
+    gap: 0.65rem;
+    direction: ltr;
+    align-items: end;
+}
+.phone-field__pair select,
+.phone-field__pair input {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: plaintext;
+}
+.phone-field__mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.phone-field__mobile-label {
+    text-align: start;
+}
+.phone-field__hint,
+.phone-field__current {
+    font-size: 0.88rem;
+    color: #555;
+    margin-top: 0.35rem;
+}
+@media (max-width: 560px) {
+    .phone-field__pair {
+        grid-template-columns: 1fr;
+    }
+}

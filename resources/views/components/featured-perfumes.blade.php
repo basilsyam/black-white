@@ -1,8 +1,5 @@
 @props(['items', 'banner' => null, 'collection' => 'perfumes'])
-@php
-    $demo = $collection !== 'offers' && $items->isEmpty() && app()->environment('local');
-@endphp
-@if($items->isNotEmpty() || $demo)
+@if($items->isNotEmpty())
     @php
         $desktop = $banner?->desktopMedia?->url('desktop');
         $mobile = $banner?->mobileMedia?->url('mobile');
@@ -16,12 +13,6 @@
         $phrase = $collection === 'offers' ? __('f07.phrase') : ($collection === 'perfumes' ? __('f02.phrase') : __("f03.{$collection}.phrase"));
         $label = $collection === 'offers' ? __('f07.all') : ($collection === 'perfumes' ? __('f02.all') : __("f03.{$collection}.all"));
         $sectionId = 'featured-'.$collection;
-        $demoImage = match ($collection) {
-            'perfumes' => 'media/demo/perfume.webp',
-            'bakhoor' => 'media/demo/bakhoor.webp',
-            'gift_boxes' => 'media/demo/gift_box.webp',
-            default => null,
-        };
         $desktopDimensions = $banner?->desktopMedia?->variants['desktop'] ?? [];
         $mobileDimensions = $banner?->mobileMedia?->variants['mobile'] ?? [];
         $defaultDesktopHeight = $collection === 'offers' ? 724 : ($collection === 'perfumes' ? 480 : 640);
@@ -47,24 +38,6 @@
             @foreach($items as $item)
                 <x-product-card :item="$item" :home-offer="$collection === 'offers'" />
             @endforeach
-            @if($demo)
-                @foreach(range(1, 5) as $number)
-                    <article class="f02-card">
-                        <div class="f02-photo f02-demo-photo">
-                            @if($demoImage)
-                                <img src="{{ asset($demoImage) }}" alt="{{ __('f03.demo_names.'.$collection, ['number' => $number]) }}" width="400" height="400" loading="lazy" decoding="async">
-                            @else
-                                <span>{{ __('f02.no_image') }}</span>
-                            @endif
-                        </div>
-                        <div class="f02-meta">{{ $title }} · {{ __('f02.demo') }}</div>
-                        <strong class="f02-name">{{ __('f03.demo_names.'.$collection, ['number' => $number]) }}</strong>
-                        @if($collection === 'perfumes')<div class="f02-sizes"><span>{{ __('f02.demo_size') }}</span></div>@endif
-                        <div class="f02-price"><strong><bdi>{{ 100 + $number * 25 }} ₪</bdi></strong></div>
-                        <span class="f02-status">{{ __('f02.demo_only') }}</span>
-                    </article>
-                @endforeach
-            @endif
         </div>
     </section>
 @endif

@@ -41,7 +41,6 @@ use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\PromotionalOfferController;
 use App\Http\Controllers\SearchController;
-use App\Models\Product;
 use App\Services\BannerService;
 use App\Services\CatalogService;
 use App\Services\HomePicksService;
@@ -66,7 +65,7 @@ Route::get('/', function (
     $sections = [];
     $hasProducts = RequestSchema::hasTable('products');
     $canLoad = $hasProducts && RequestSchema::hasColumn('products', 'is_featured_home');
-    foreach (['gift_boxes', 'bakhoor'] as $collection) {
+    foreach (['perfumes', 'gift_boxes', 'bakhoor'] as $collection) {
         $sections[$collection] = [
             'items' => $canLoad ? $catalog->storefrontQuery([], $collection, $audience)->where('is_featured_home', true)->limit(24)->get()
                 ->map(fn ($product) => $catalog->presentProduct($product, $audience)) : collect(),
@@ -75,16 +74,6 @@ Route::get('/', function (
     }
 
     $homePicks = $picks->storefrontItems($audience, 12, 0);
-
-    $f09Gender = in_array(request()->query('f09_gender'), Product::PERFUME_GENDERS, true)
-        ? request()->query('f09_gender')
-        : 'men';
-    $f09Page = max(1, request()->integer('f09_page', 1));
-    $f09Paginator = $hasProducts && RequestSchema::hasColumn('products', 'perfume_gender')
-        ? $catalog->storefrontQuery(['perfume_gender' => $f09Gender, 'sort' => 'newest_created'], 'perfumes', $audience)
-            ->paginate(12, ['*'], 'f09_page', $f09Page)
-        : new LengthAwarePaginator([], 0, 12);
-    $f09Items = $f09Paginator->getCollection()->map(fn ($product) => $catalog->presentProduct($product, $audience));
 
     $activePriceFilters = $priceService->activeFilters();
     $f10Selected = $activePriceFilters->firstWhere('id', request()->integer('f10_filter'))
@@ -113,12 +102,6 @@ Route::get('/', function (
         'homePromotionalOffers' => $homePromotionalOffers,
         'currentAudience' => $audience,
         'homePicks' => $homePicks,
-        'homePerfumes' => [
-            'gender' => $f09Gender,
-            'items' => $f09Items,
-            'paginator' => $f09Paginator,
-            'per_page' => 12,
-        ],
         'homePrice' => [
             'filters' => $activePriceFilters,
             'selected' => $f10Selected,
@@ -198,7 +181,6 @@ Route::middleware(['cache.headers:private;no_store'])->prefix('catalog')->name('
     Route::get('/offers', [CatalogController::class, 'index'])->defaults('collection', 'offers')->name('offers');
     Route::get('/home-offers', [CatalogController::class, 'homeOffers'])->name('home_offers');
     Route::get('/home-picks', [CatalogController::class, 'homePicks'])->name('home_picks');
-    Route::get('/home-perfumes', [CatalogController::class, 'homePerfumes'])->name('home_perfumes');
     Route::get('/home-price-products', [CatalogController::class, 'homePriceProducts'])->name('home_price_products');
     Route::get('/daily-offers', [CatalogController::class, 'index'])->defaults('collection', 'daily_offers')->name('daily_offers');
     Route::get('/brands', [CatalogController::class, 'brands'])->name('brands');

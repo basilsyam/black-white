@@ -41,6 +41,13 @@ if (asyncProductForm && asyncProductStatus) {
             }
             asyncProductStatus.textContent = data.show_url ? `Saved (${data.show_url})` : 'Saved';
             asyncProductStatus.hidden = false;
+            const upload = document.querySelector('[data-inline-image-upload]');
+            const uploadForm = upload?.querySelector('[data-inline-image-form]');
+            if (upload && uploadForm && data.product?.id) {
+                uploadForm.action = asyncProductForm.dataset.imageUrlTemplate.replace('__PRODUCT__', data.product.id);
+                upload.hidden = false;
+                upload.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
             asyncProductForm.dataset.submitting = 'false';
         } catch {
             asyncProductStatus.textContent = 'Network error';
@@ -54,6 +61,26 @@ if (asyncProductForm && asyncProductStatus) {
         }
     });
 }
+
+document.querySelectorAll('[data-inline-image-form]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const status = form.parentElement?.querySelector('[data-inline-image-status]');
+        const button = form.querySelector('[type="submit"]');
+        button.disabled = true;
+        try {
+            const response = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: new FormData(form) });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.message || 'Upload failed');
+            status.textContent = form.parentElement?.dataset.successText || 'Uploaded';
+            status.hidden = false;
+            form.reset();
+        } catch (error) {
+            status.textContent = error.message;
+            status.hidden = false;
+        } finally { button.disabled = false; }
+    });
+});
 
 // 3. Compact Picks toggle in admin products index
 document.addEventListener('submit', async (event) => {

@@ -5,6 +5,8 @@ import './phone-field';
 import './f08-admin';
 import './f16-staff';
 import './f19-resilience';
+import './brand-save';
+import './category-save';
 const root = document.documentElement;
 
 const setTheme = (theme) => {
@@ -80,7 +82,7 @@ document.querySelectorAll('.admin-content table').forEach((table) => {
 });
 
 document.querySelectorAll('form').forEach((form) => {
-    if (form.matches('[data-f16-staff-search-form], [data-f16-staff-recovery], [data-f16-staff-mutation], [data-offer-form], [data-picks-toggle-form]')) {
+    if (form.matches('[data-f16-staff-search-form], [data-f16-staff-recovery], [data-f16-staff-mutation], [data-offer-form], [data-picks-toggle-form], [data-brand-ajax], [data-category-ajax]')) {
         return;
     }
     const isPost = (form.method || 'get').toLowerCase() === 'post';
@@ -176,4 +178,34 @@ document.querySelectorAll('input[type="search"][name="q"]:not([data-f16-staff-q]
         clearTimeout(timer);
         timer = setTimeout(() => input.form?.requestSubmit(), Number(input.dataset.adminDebounce || 400));
     });
+});
+
+/* Live English slug placeholder hints for catalog forms */
+document.querySelectorAll('form:has([data-catalog-locales])').forEach((form) => {
+    const slugEnInput = form.querySelector('[data-catalog-slug="en"]');
+    const nameEnInput = form.querySelector('[data-catalog-name="en"]');
+    const nameInputs = [...form.querySelectorAll('[data-catalog-name]')];
+    const defaultSlugPlaceholder = slugEnInput?.getAttribute('placeholder') || '';
+
+    const toEnglishSlug = (str) => str
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+    const syncPreviews = () => {
+        const primarySource = nameEnInput?.value.trim()
+            || nameInputs.map((el) => el.value.trim()).find(Boolean)
+            || '';
+
+        if (slugEnInput && !slugEnInput.value) {
+            const s = toEnglishSlug(primarySource);
+            slugEnInput.placeholder = s || defaultSlugPlaceholder;
+        }
+    };
+
+    nameInputs.forEach((input) => input.addEventListener('input', syncPreviews));
+    syncPreviews();
 });

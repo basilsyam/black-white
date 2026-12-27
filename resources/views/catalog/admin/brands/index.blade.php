@@ -13,6 +13,7 @@
                 <th>{{ __('catalog.internal_code') }}</th>
                 <th>{{ __('catalog.name_ar') }}</th>
                 <th>{{ __('catalog.name_en') }}</th>
+                <th>{{ __('catalog.name_he') }}</th>
                 <th>{{ __('catalog.sort_order') }}</th>
                 <th>{{ __('catalog.is_visible') }}</th>
                 <th></th>
@@ -24,6 +25,7 @@
                     <td>{{ $brand->internal_code }}</td>
                     <td>{{ $brand->name_ar }}</td>
                     <td>{{ $brand->name_en }}</td>
+                    <td><bdi dir="auto">{{ $brand->name_he }}</bdi></td>
                     <td>{{ $brand->sort_order }}</td>
                     <td>{{ $brand->is_visible ? '✓' : '—' }}</td>
                     <td>

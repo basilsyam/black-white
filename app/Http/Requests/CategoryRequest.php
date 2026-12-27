@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CatalogInputNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -41,10 +42,18 @@ class CategoryRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $categoryId = $this->route('category')?->id;
+        $normalized = CatalogInputNormalizer::normalizeLocalizedRecord(
+            $this->all(),
+            'categories',
+            'CAT',
+            $categoryId
+        );
+
+        $this->merge(array_merge($normalized, [
             'parent_id' => $this->input('parent_id') ?: null,
-            'sort_order' => $this->input('sort_order', 0),
+            'sort_order' => $this->filled('sort_order') ? $this->input('sort_order') : 0,
             'is_visible' => $this->boolean('is_visible'),
-        ]);
+        ]));
     }
 }

@@ -45,7 +45,7 @@ class BrandController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['brand' => $brand], 201)
-            : redirect()->route('admin.brands.index')->with('notice', __('catalog.saved'));
+            : redirect()->route('admin.brands.create')->with('notice', __('catalog.saved'));
     }
 
     public function edit(Brand $brand)
@@ -61,7 +61,7 @@ class BrandController extends Controller
 
         return $request->expectsJson()
             ? response()->noContent()
-            : redirect()->route('admin.brands.index')->with('notice', __('catalog.saved'));
+            : redirect()->route('admin.brands.edit', $brand)->with('notice', __('catalog.saved'));
     }
 
     public function archive(Request $request, Brand $brand)

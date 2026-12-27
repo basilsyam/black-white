@@ -109,7 +109,7 @@ class PricingOffersTest extends TestCase
             'retail_enabled' => true, 'retail_method' => 'percentage', 'retail_value' => 1000,
             'placement' => 'home_and_offers', 'retail_ends_at' => now()->addHour(),
         ]);
-        $this->get('/?lang=en')->assertOk()->assertSeeInOrder(['f01-hero-title', 'featured-offers', 'home-perfumes-gender']);
+        $this->get('/?lang=en')->assertOk()->assertSeeInOrder(['f01-hero-title', 'featured-offers']);
         $copy = $service->copyAsDraft($owner, $offer);
         $this->assertSame('draft', $copy->status);
         $this->assertSame(0, $copy->allocations()->count());

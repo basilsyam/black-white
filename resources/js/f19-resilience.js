@@ -1,3 +1,5 @@
+import { isBrowserOffline, isLoopbackOrigin } from './network-state';
+
 const MOTION_KEY = 'bw.reduce_motion.v1';
 
 // Lightweight single-region accessible toast manager
@@ -101,8 +103,9 @@ function initMotionToggle() {
 }
 
 // Reconnect notification (never auto-replays writes!)
-let wasOffline = !navigator.onLine;
+let wasOffline = isBrowserOffline();
 window.addEventListener('offline', () => {
+    if (isLoopbackOrigin()) return;
     wasOffline = true;
     const msg = document.body.dataset.f19Offline;
     if (msg) showToast(msg, 'warning', 0);

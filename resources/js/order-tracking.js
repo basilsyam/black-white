@@ -1,3 +1,5 @@
+import { isBrowserOffline, isLoopbackOrigin } from './network-state';
+
 document.querySelectorAll('[data-track-poll]').forEach((section) => {
     const stale = section.querySelector('[data-track-stale]');
     let timer = null;
@@ -7,10 +9,10 @@ document.querySelectorAll('[data-track-poll]').forEach((section) => {
     let delay = 45000;
     const schedule = () => {
         clearTimeout(timer);
-        if (!terminal && !document.hidden && navigator.onLine) timer = setTimeout(refresh, delay);
+        if (!terminal && !document.hidden && !isBrowserOffline()) timer = setTimeout(refresh, delay);
     };
     const refresh = async () => {
-        if (inFlight || document.hidden || !navigator.onLine) return;
+        if (inFlight || document.hidden || isBrowserOffline()) return;
         inFlight = true;
         try {
             const headers = { Accept: 'application/json' };
@@ -37,6 +39,10 @@ document.querySelectorAll('[data-track-poll]').forEach((section) => {
     section.querySelector('[data-track-retry]').addEventListener('click', refresh);
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { refresh(); schedule(); } });
     window.addEventListener('online', refresh);
-    window.addEventListener('offline', () => { clearTimeout(timer); stale.hidden = false; });
+    window.addEventListener('offline', () => {
+        if (isLoopbackOrigin()) return;
+        clearTimeout(timer);
+        stale.hidden = false;
+    });
     schedule();
 });

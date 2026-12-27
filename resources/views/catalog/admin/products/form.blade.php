@@ -1,33 +1,14 @@
 <x-admin-layout>
     <h2>{{ $product ? __('catalog.edit') : __('catalog.create') }} — {{ __('catalog.products') }}</h2>
     <div data-async-product-status role="status" aria-live="polite" hidden></div>
-    <form method="post" action="{{ $product ? route('admin.products.update', $product) : route('admin.products.store') }}" data-async-product-form>
+    <form method="post" action="{{ $product ? route('admin.products.update', $product) : route('admin.products.store') }}" data-async-product-form data-image-url-template="{{ route('admin.products.images.store', ['product' => '__PRODUCT__']) }}">
         @csrf
         @if ($product)
             @method('PATCH')
             <input type="hidden" name="version" value="{{ $product->version }}">
         @endif
 
-        <label for="product_type">{{ __('catalog.product_type') }}</label>
-        <select id="product_type" name="product_type" required>
-            @foreach (\App\Models\Product::TYPES as $type)
-                <option value="{{ $type }}" @selected(old('product_type', $product?->product_type ?? 'perfume') === $type)>
-                    {{ __("catalog.types.{$type}") }}
-                </option>
-            @endforeach
-        </select>
-
-        <div data-perfume-gender-wrap>
-            <label for="perfume_gender">{{ __('f08.perfumes.gender_label') }}</label>
-            <select id="perfume_gender" name="perfume_gender">
-                <option value="">{{ __('f08.perfumes.uncategorized') }}</option>
-                @foreach (\App\Models\Product::PERFUME_GENDERS as $gender)
-                    <option value="{{ $gender }}" @selected(old('perfume_gender', $product?->perfume_gender) === $gender)>
-                        {{ __("f08.perfumes.genders.{$gender}") }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
+        <input type="hidden" id="product_type" name="product_type" value="perfume">
 
         <label for="brand_id">{{ __('catalog.brand') }}</label>
         <select id="brand_id" name="brand_id">
@@ -52,7 +33,10 @@
             @endforeach
         </fieldset>
 
-        @include('catalog.admin._localized_fields', ['record' => $product])
+        @include('catalog.admin._localized_fields', ['record' => $product, 'withDescription' => true])
+        <p class="admin-catalog-tip">{{ __('catalog.ux.product_image_after_save') }}</p>
+        <details class="admin-advanced-details" hidden>
+            <summary>{{ __('catalog.ux.advanced_product_fields') }}</summary>
         @foreach (['ar', 'en', 'he'] as $locale)
             <label>{{ __('f11.additional_info') }} ({{ strtoupper($locale) }}) <textarea name="additional_info_{{ $locale }}" maxlength="5000">{{ old('additional_info_'.$locale, $product?->{'additional_info_'.$locale}) }}</textarea></label>
         @endforeach
@@ -103,25 +87,32 @@
             <input id="sort_order" type="number" name="sort_order" min="-9999" max="999999" value="{{ old('sort_order', $product?->sort_order ?? 0) }}">
         </fieldset>
 
+        </details>
         @if (! $product)
-            <fieldset>
+            <fieldset data-variant-builder>
                 <legend>{{ __('catalog.variants') }}</legend>
-                <label for="v0_sku">{{ __('catalog.sku') }}</label>
-                <input id="v0_sku" name="variants[0][sku]" value="{{ old('variants.0.sku') }}" required>
-                <label for="v0_label_ar">{{ __('catalog.label_ar') }}</label>
-                <input id="v0_label_ar" name="variants[0][label_ar]" value="{{ old('variants.0.label_ar') }}" required>
-                <label for="v0_label_en">{{ __('catalog.label_en') }}</label>
-                <input id="v0_label_en" name="variants[0][label_en]" value="{{ old('variants.0.label_en') }}" required>
-                <label for="v0_label_he">{{ __('catalog.label_he') }}</label>
-                <input id="v0_label_he" name="variants[0][label_he]" value="{{ old('variants.0.label_he') }}" required>
-                <label for="v0_retail">{{ __('catalog.retail_price') }}</label>
-                <input id="v0_retail" name="variants[0][retail_price]" value="{{ old('variants.0.retail_price') }}" required>
-                <label for="v0_wholesale">{{ __('catalog.wholesale_price') }}</label>
-                <input id="v0_wholesale" name="variants[0][wholesale_price]" value="{{ old('variants.0.wholesale_price') }}" required>
-                <input type="hidden" name="variants[0][is_active]" value="1">
+                <p class="admin-catalog-tip">أضف كل حجم أو خيار لهذا المنتج. لكل خيار سعر تجزئة وسعر جملة مستقلان.</p>
+                <div data-variant-rows>
+                    @php $oldVariants = old('variants', [['sku'=>'','label_ar'=>'','label_en'=>'','label_he'=>'','retail_price'=>'','wholesale_price'=>'']]); @endphp
+                    @foreach ($oldVariants as $i => $variant)
+                        <div class="admin-variant-row" data-variant-row>
+                            <label>الحجم / الخيار <input name="variants[{{ $i }}][label_ar]" value="{{ $variant['label_ar'] ?? '' }}" required placeholder="مثال: 50 مل"></label>
+                            <input type="hidden" name="variants[{{ $i }}][label_en]" value="{{ $variant['label_en'] ?? ($variant['label_ar'] ?? '') }}">
+                            <input type="hidden" name="variants[{{ $i }}][label_he]" value="{{ $variant['label_he'] ?? ($variant['label_ar'] ?? '') }}">
+                            <label>{{ __('catalog.sku') }} <input name="variants[{{ $i }}][sku]" value="{{ $variant['sku'] ?? '' }}" placeholder="اختياري — يُولّد تلقائيًا"></label>
+                            <label>سعر التجزئة (₪) <input type="number" min="0" step="0.01" name="variants[{{ $i }}][retail_price]" value="{{ $variant['retail_price'] ?? '' }}" required></label>
+                            <label>سعر الجملة (₪) <input type="number" min="0" step="0.01" name="variants[{{ $i }}][wholesale_price]" value="{{ $variant['wholesale_price'] ?? '' }}" required></label>
+                            <input type="hidden" name="variants[{{ $i }}][is_active]" value="1">
+                            <button type="button" data-remove-variant>حذف</button>
+                        </div>
+                    @endforeach
+                </div>
+                <button type="button" data-add-variant>إضافة حجم آخر</button>
             </fieldset>
         @endif
 
+        <details class="admin-advanced-details">
+            <summary>{{ __('catalog.ux.advanced_product_fields') }}</summary>
         @if(! $product)
             <input type="hidden" name="creation_command" value="{{ old('creation_command', (string) \Illuminate\Support\Str::uuid()) }}">
             @can('promotions.manage_discounts')
@@ -137,6 +128,51 @@
                 </fieldset>
             @endcan
         @endif
+        </details>
         <button type="submit">{{ __('catalog.save') }}</button>
     </form>
+    @can('catalog.manage_media')
+        <section class="admin-inline-image-upload" data-inline-image-upload data-success-text="{{ __('media.uploaded') }}" hidden>
+            <h3>{{ __('media.product_images') }}</h3>
+            <p>{{ __('catalog.ux.product_image_after_save') }}</p>
+            <form method="post" enctype="multipart/form-data" data-inline-image-form>
+                @csrf
+                <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple required>
+                <label>{{ __('ui.common.alt') }} (AR) <input name="alt_ar"></label>
+                <label>{{ __('ui.common.alt') }} (EN) <input name="alt_en"></label>
+                <label>{{ __('ui.common.alt') }} (HE) <input name="alt_he"></label>
+                <button type="submit">{{ __('media.upload_images') }}</button>
+            </form>
+            <p data-inline-image-status role="status" aria-live="polite" hidden></p>
+        </section>
+    @endcan
 </x-admin-layout>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const rows = document.querySelector('[data-variant-rows]');
+    const add = document.querySelector('[data-add-variant]');
+    if (!rows || !add) return;
+    const template = (i) => `<div class="admin-variant-row" data-variant-row>
+        <label>الحجم / الخيار <input name="variants[${i}][label_ar]" required placeholder="مثال: 100 مل"></label>
+        <input type="hidden" name="variants[${i}][label_en]">
+        <input type="hidden" name="variants[${i}][label_he]">
+        <label>{{ __('catalog.sku') }} <input name="variants[${i}][sku]" placeholder="اختياري — يُولّد تلقائيًا"></label>
+        <label>سعر التجزئة (₪) <input type="number" min="0" step="0.01" name="variants[${i}][retail_price]" required></label>
+        <label>سعر الجملة (₪) <input type="number" min="0" step="0.01" name="variants[${i}][wholesale_price]" required></label>
+        <input type="hidden" name="variants[${i}][is_active]" value="1">
+        <button type="button" data-remove-variant>حذف</button>
+    </div>`;
+    add.addEventListener('click', () => { rows.insertAdjacentHTML('beforeend', template(rows.querySelectorAll('[data-variant-row]').length)); });
+    rows.addEventListener('click', (e) => { if (e.target.matches('[data-remove-variant]') && rows.querySelectorAll('[data-variant-row]').length > 1) e.target.closest('[data-variant-row]').remove(); });
+    rows.addEventListener('input', (e) => {
+        if (e.target.name?.match(/label_ar\]$/)) {
+            const row = e.target.closest('[data-variant-row]');
+            row.querySelector('[name$="[label_en]"]').value = e.target.value;
+            row.querySelector('[name$="[label_he]"]').value = e.target.value;
+        }
+    });
+});
+</script>
+@endpush

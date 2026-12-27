@@ -22,6 +22,9 @@ class AccountRequest extends FormRequest
         if (is_string($username = $this->input('username'))) {
             $this->merge(['username' => strtolower(trim($username))]);
         }
+        if ($this->routeIs('profile.update')) {
+            return;
+        }
         if (is_string($phone = $this->input('phone'))) {
             $normalized = $this->filled('phone_region')
                 ? PhoneNumber::normalizeWithCallingCode($this->input('country_calling_code'), $phone, $this->input('phone_region'))
@@ -48,9 +51,28 @@ class AccountRequest extends FormRequest
         if ($this->routeIs('profile.update')) {
             return [
                 'name' => ['required', 'string', 'max:100'],
-                'phone' => ['nullable', 'string', 'regex:/\A\+[1-9][0-9]{6,14}\z/', function ($attribute, $value, $fail) {
-                    if (PhoneNumber::normalizeE164($value) === null) {
-                        $fail(__('accounts.phone_format'));
+                'phone_region' => ['nullable', 'string', 'size:2'],
+                'country_calling_code' => ['nullable', 'string', 'regex:/\A\+[1-9][0-9]{0,3}\z/'],
+                'phone' => ['nullable', 'string', 'max:32', function ($attribute, $value, $fail) {
+                    $raw = trim((string) $value);
+                    if ($raw === '') {
+                        return;
+                    }
+                    $region = strtoupper(trim((string) $this->input('phone_region', '')));
+                    $regions = PhoneNumber::regions();
+                    if ($region === '' || ! isset($regions[$region])) {
+                        $fail(__('phone.country_required'));
+
+                        return;
+                    }
+                    $callingCode = $regions[$region];
+                    if (PhoneNumber::hasDuplicateCallingCode($callingCode, $raw)) {
+                        $fail(__('phone.duplicate_calling_code', ['code' => $callingCode]));
+
+                        return;
+                    }
+                    if (PhoneNumber::normalizeWithCallingCode($callingCode, $raw, $region) === null) {
+                        $fail(__('phone.invalid_mobile'));
                     }
                 }],
             ];
