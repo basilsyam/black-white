@@ -5,7 +5,7 @@
         <x-featured-perfumes collection="offers" :items="$homeOffers ?? collect()" />
     </div>
     @if($promotionalOffersEnabled ?? false)
-        <x-home-promotional-offers :offers="$homePromotionalOffers ?? collect()" :audience="$currentAudience ?? 'retail'" />
+        <x-home-promotional-offers :offers="$homePromotionalOffers ?? collect()" :audience="$currentAudience ?? 'retail'" :show-banner="($homeOffers ?? collect())->isEmpty()" />
     @endif
     <x-home-picks :items="$homePicks['items'] ?? collect()" :has-more="$homePicks['has_more'] ?? false" />
     <x-featured-perfumes collection="perfumes" :items="$sections['perfumes']['items'] ?? collect()" />
