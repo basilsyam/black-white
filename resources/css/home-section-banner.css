@@ -10,6 +10,15 @@
     color: var(--banner-ink);
 }
 .home-section-banner--light { --banner-ink: #201a13; --banner-surface: #f3efe8; }
+.home-section-banner--link {
+    display: block;
+    text-decoration: none;
+    cursor: pointer;
+}
+.home-section-banner--link:focus-visible {
+    outline: 2px solid var(--f01-gold, currentColor);
+    outline-offset: 3px;
+}
 .home-section-banner__image {
     display: block;
     width: 100%;
@@ -40,27 +49,6 @@
     overflow-wrap: anywhere;
     color: inherit;
 }
-.home-section-banner__link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    max-width: 100%;
-    min-height: 44px;
-    padding: 8px 16px;
-    border: 1px solid currentColor;
-    border-radius: 7px;
-    font-size: clamp(.875rem, 1.15cqi, 1rem);
-    font-weight: 600;
-    line-height: 1.5;
-    color: inherit;
-    background: var(--banner-surface);
-    text-decoration: none;
-    text-align: center;
-    transition: background-color .18s ease, color .18s ease;
-}
-.home-section-banner__link:hover { background: var(--banner-ink); color: var(--banner-surface); }
-.home-section-banner__link:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 @media (max-width: 767px) {
     .home-section-banner__copy {
         position: static;
@@ -70,8 +58,4 @@
         gap: 12px;
     }
     .home-section-banner__copy p { font-size: 1.125rem; }
-    .home-section-banner__link { font-size: .875rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .home-section-banner__link { transition: none; }
 }
