@@ -1,5 +1,9 @@
 # Implementation log
 
+## PERFORMANCE 02 — Local HTTP, browser and product upload
+
+See [PERFORMANCE_02.md](PERFORMANCE_02.md) for the isolated MariaDB measurements, PHP CLI startup option, browser limitations and outstanding order notification assertion. For the admin product form, preserve creation_command across retries of the same creation attempt and issue a fresh UUID for a new product. Upload retries target the saved ID. Rebuild the Vite manifest together with the Blade layout when changing page entries.
+
 ## OFFERS 02 — storefront promotional offers display for customers and merchants (2026-12-25)
 
 Implemented Stage 2 of the promotional offers system (audience-isolated storefront presentation on homepage, all-offers page, and offer details page) without enabling cart/order calculation, gift claiming, or usage/stock reservation (`OFFERS 03`).
@@ -279,3 +283,6 @@ Added checkout policy acknowledgement/version snapshots and manual return/exchan
 - **Profile Phone & Validation**: Updated `PhoneNumber` (`nationalInput`, `hasDuplicateCallingCode`, `whatsappDigits`, and `+972` `56`/`59` support), `AccountRequest` (server-side country/duplicate-code validation for `profile.update`), `AccountController::profile()` (fixed mass-assignment bug so `users.phone` persists via `forceFill`), `resources/views/components/phone-field.blade.php`, `resources/views/accounts/profile.blade.php`, `lang/{ar,en,he}/phone.php`, and `resources/css/app.css` (LTR pair, `inputmode="tel"`, example hint, responsive layout).
 - **Telegram WhatsApp Button & Account Menu**: Updated `TelegramOrderNotificationService` (`reply_markup.inline_keyboard` `تواصل عبر واتساب` -> `https://wa.me/<digits>` when saved order phone is valid) and `resources/views/components/f01-account.blade.php` (`account.password` link for customers).
 - **Verification**: Added `tests/Feature/ProfileTelegramPhoneTest.php` (`ProfileTelegramPhoneTest` + `AccountsTest` + `TelegramInvoiceAlertsTest` + `LocalizationAuditTest`: **19 tests, 297 assertions** passed), Pint `--test`, and Vite build.
+
+### PHP 8.4 verification — 2026-12-29
+Owner had switched XAMPP PHP to 8.4.29. Verified retained backups (717 application/media/config files match), isolated MariaDB dump restoration (75 tables), current local HTTP pages/images and PHP extensions. Full PHP 8.4 suite: 164 tests / 1806 assertions / 1 intentional skip, no failures; Pint, Vite and PWA passed. Corrected only preserved PHP 8.2 php.ini paths after backing it up; fallback now boots Laravel. See PHP84_VERIFICATION.md for actual commands, limits, other-project syntax errors and isolated restore DB. No live business-data writes or deployment.

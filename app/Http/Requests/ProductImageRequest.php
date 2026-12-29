@@ -18,9 +18,10 @@ class ProductImageRequest extends FormRequest
         $product = $this->route('product') ?? $this->route('image')?->product;
 
         return [
-            'images' => ['required_without:image', 'array', 'min:1', 'max:10'],
+            'images' => ['required_without:image', 'array', 'min:1', 'max:3'],
             'images.*' => ['file', "max:{$maxKb}", 'mimetypes:image/jpeg,image/png,image/webp'],
             'image' => ['required_without:images', 'file', "max:{$maxKb}", 'mimetypes:image/jpeg,image/png,image/webp'],
+            'upload_command' => ['nullable', 'uuid'],
             'variant_id' => [
                 'nullable',
                 'integer',

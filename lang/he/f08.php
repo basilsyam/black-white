@@ -2,6 +2,7 @@
 
 return [
     'picks' => [
+        'phrase' => 'נבחר בקפידה לטעמך המעודן.',
         'title' => 'הבחירות של Black & White',
         'nav_title' => 'המוצרים הנבחרים',
         'add_checkbox' => 'הוספה לבחירות של Black & White',
@@ -56,6 +57,8 @@ return [
         'under_amount' => 'פחות מ-:amount ₪',
         'empty' => 'אין מוצרים בטווח מחיר זה',
         'section_enabled' => 'הפעלת מקטע קנייה לפי מחיר בדף הבית',
+        'hide_when_empty' => 'הסתר את המקטע אוטומטית כשאין מוצרים תואמים',
+        'auto_label' => 'תווית אוטומטית',
         'threshold_ils' => 'תקרת מחיר (₪)',
         'label_ar' => 'תווית מותאמת (ערבית)',
         'label_en' => 'תווית מותאמת (אנגלית)',

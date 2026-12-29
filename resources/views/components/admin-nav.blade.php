@@ -103,12 +103,6 @@
             <span>{{ __('catalog.categories') }}</span>
         </a>
     @endcan
-    @can('settings.manage_banners')
-        <a href="{{ route('admin.banners.index') }}" @if(request()->routeIs('admin.banners.*')) aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>
-            <span>{{ __('catalog.banners') }}</span>
-        </a>
-    @endcan
     @can('settings.manage_search_suggestions')
         <a href="{{ route('admin.suggestions.index') }}" @if(request()->routeIs('admin.suggestions.*')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>

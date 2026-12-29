@@ -13,14 +13,24 @@ class HomePriceFilterController extends Controller
 {
     public function __construct(private HomePriceFilterService $service) {}
 
-    public function index()
+    public function index(Request $request)
     {
         Gate::authorize('settings.manage_price_filters');
 
         $config = $this->service->ensureDefaults();
         $filters = $this->service->allFilters();
+        $hideWhenEmpty = $this->service->hideWhenEmpty();
 
-        return view('catalog.admin.price-filters.index', compact('config', 'filters'));
+        if ($request->boolean('partial') && $request->expectsJson()) {
+            return response()->json([
+                'version' => $config->version,
+                'can_add' => $filters->count() < HomePriceFilterService::MAX_FILTERS,
+                'tbody_html' => view('catalog.admin.price-filters._rows', compact('config', 'filters'))->render(),
+                'preview_html' => view('catalog.admin.price-filters._preview', compact('filters'))->render(),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
+        return view('catalog.admin.price-filters.index', compact('config', 'filters', 'hideWhenEmpty'));
     }
 
     public function toggleSection(Request $request)
@@ -28,11 +38,19 @@ class HomePriceFilterController extends Controller
         Gate::authorize('settings.manage_price_filters');
 
         $data = $request->validate([
-            'is_enabled' => ['required', 'boolean'],
+            'is_enabled' => ['nullable', 'boolean'],
+            'hide_when_empty' => ['nullable', 'boolean'],
             'version' => ['required', 'integer', 'min:1'],
         ]);
 
-        $config = $this->service->setSectionEnabled($request->user(), (bool) $data['is_enabled'], (int) $data['version']);
+        $config = $this->service->setSectionEnabled(
+            $request->user(),
+            $request->boolean('is_enabled'),
+            (int) $data['version'],
+            $request->has('hide_when_empty') || $request->has('hide_when_empty_present')
+                ? $request->boolean('hide_when_empty')
+                : null,
+        );
 
         return $request->expectsJson()
             ? response()->json(['is_enabled' => $config->is_enabled, 'version' => $config->version, 'message' => __('f08.price.saved')])

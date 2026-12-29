@@ -66,7 +66,22 @@
         <link rel="apple-touch-icon" href="{{ asset('pwa-192.png') }}">
     @endif
     <script src="{{ Vite::asset('resources/js/theme-init.js') }}"></script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @php
+        $entries = ['resources/css/app.css', 'resources/js/app.js'];
+        if (request()->routeIs('home')) {
+            $entries[] = 'resources/js/f08-home.js';
+        }
+        if (request()->routeIs('catalog.*')) {
+            $entries[] = 'resources/js/f05.js';
+        }
+        if (request()->routeIs('checkout.index')) {
+            $entries[] = 'resources/js/checkout.js';
+        }
+        if (request()->routeIs('orders.track')) {
+            $entries[] = 'resources/js/order-tracking.js';
+        }
+    @endphp
+    @vite($entries)
 </head>
 <body class="f01-body {{ request()->routeIs('home') ? 'f01-home' : '' }}"
     data-account-loading="{{ __('accounts.loading') }}"

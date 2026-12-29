@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Banner;
 use App\Models\MediaAsset;
 use App\Models\Product;
 use App\Models\User;
@@ -11,6 +10,7 @@ use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class MediaBannersSearchTest extends TestCase
@@ -95,6 +95,50 @@ class MediaBannersSearchTest extends TestCase
         return new UploadedFile($tmp, $name, 'image/png', null, true);
     }
 
+    public function test_create_replay_and_retry_after_invalid_upload_use_one_product(): void
+    {
+        Storage::fake('public');
+        config(['media.disk' => 'public']);
+        $this->actingAs($this->makeOwner());
+        $payload = [
+            'creation_command' => (string) Str::uuid(),
+            'name_en' => 'Retry image',
+            'product_type' => 'perfume',
+            'stock_display_mode' => 'available_label',
+            'variants' => [
+                ['label_en' => '50 ml', 'retail_price' => '100', 'wholesale_price' => '80', 'stock_quantity' => 5],
+                ['label_en' => '100 ml', 'retail_price' => '180', 'wholesale_price' => '150', 'stock_quantity' => 7],
+            ],
+        ];
+        $id = $this->postJson('/admin/products', $payload)->assertCreated()->json('product.id');
+        $url = "/admin/products/{$id}/images";
+        $this->post($url, ['images' => [UploadedFile::fake()->createWithContent('bad.jpg', 'bad')]],
+            ['Accept' => 'application/json'])->assertUnprocessable();
+        $this->postJson('/admin/products', $payload)->assertCreated()->assertJsonPath('product.id', $id);
+        $this->post($url, ['images' => [$this->fakePngUpload('retry.png', 320, 200)]],
+            ['Accept' => 'application/json'])->assertCreated()->assertJsonCount(1, 'images');
+        $this->assertDatabaseCount('products', 1);
+        $this->assertDatabaseCount('product_variants', 2);
+        $this->assertSame(1, Product::findOrFail($id)->images()->count());
+        $this->postJson('/admin/products', array_replace($payload, ['name_en' => 'Other']))->assertConflict();
+    }
+
+    public function test_failed_second_image_leaves_no_partial_batch_or_files(): void
+    {
+        Storage::fake('public');
+        config(['media.disk' => 'public']);
+        $product = $this->makeProduct();
+        $this->actingAs($this->makeOwner())->post("/admin/products/{$product->id}/images", [
+            'images' => [
+                $this->fakePngUpload('small.png', 320, 200),
+                $this->fakePngUpload('wide.png', 5001, 10),
+            ],
+        ])->assertSessionHasErrors();
+
+        $this->assertSame(0, $product->images()->count());
+        $this->assertSame([], Storage::disk('public')->allFiles("products/{$product->id}"));
+    }
+
     public function test_product_multiple_images_optimization_ordering_primary_replace_and_shared_reference_protection(): void
     {
         Storage::fake('public');
@@ -157,6 +201,54 @@ class MediaBannersSearchTest extends TestCase
         $this->assertNull(MediaAsset::find($oldAssetId));
     }
 
+    public function test_image_upload_idempotency_prevents_duplicates_and_rejects_conflicting_payload(): void
+    {
+        Storage::fake('public');
+        $owner = $this->makeOwner();
+        $unauthorized = $this->makeEmployee(['orders.view']);
+        $product = $this->makeProduct();
+        $command = (string) Str::uuid();
+        $file = $this->fakePngUpload('same.png', 320, 240);
+
+        $this->actingAs($unauthorized)->postJson("/admin/products/{$product->id}/images", [
+            'upload_command' => $command,
+            'images' => [$file],
+        ])->assertForbidden();
+
+        $first = $this->actingAs($owner)->postJson("/admin/products/{$product->id}/images", [
+            'upload_command' => $command,
+            'images' => [$file],
+            'alt_en' => 'Bottle Front',
+        ])->assertCreated();
+        $firstImageId = $first->json('images.0.id');
+
+        // Replay with identical command key and file returns same image without duplicating
+        $second = $this->actingAs($owner)->postJson("/admin/products/{$product->id}/images", [
+            'upload_command' => $command,
+            'images' => [$file],
+            'alt_en' => 'Bottle Front',
+        ])->assertCreated();
+        $this->assertSame($firstImageId, $second->json('images.0.id'));
+        $this->assertSame(1, $product->images()->count());
+
+        // Reusing same command key with different alt/payload returns 409 Conflict
+        $this->actingAs($owner)->postJson("/admin/products/{$product->id}/images", [
+            'upload_command' => $command,
+            'images' => [$file],
+            'alt_en' => 'Different Alt',
+        ])->assertStatus(409);
+        $this->assertSame(1, $product->images()->count());
+
+        // Intentional new independent upload with a new command key succeeds
+        $newCommand = (string) Str::uuid();
+        $this->actingAs($owner)->postJson("/admin/products/{$product->id}/images", [
+            'upload_command' => $newCommand,
+            'images' => [$file],
+            'alt_en' => 'Bottle Front',
+        ])->assertCreated();
+        $this->assertSame(2, $product->images()->count());
+    }
+
     public function test_unauthorized_media_banner_and_suggestion_requests_return_403(): void
     {
         $unprivileged = $this->makeEmployee(['orders.view']);
@@ -166,52 +258,8 @@ class MediaBannersSearchTest extends TestCase
             'images' => [$this->fakePngUpload()],
         ])->assertForbidden();
 
-        $this->actingAs($unprivileged)->get('/admin/banners')->assertForbidden();
         $this->actingAs($unprivileged)->get('/admin/search-suggestions')->assertForbidden();
-    }
-
-    public function test_banner_crud_scheduling_safe_url_and_empty_banner_area(): void
-    {
-        Storage::fake('public');
-        $owner = $this->makeOwner();
-
-        // The existing video hero remains visible without an extra fallback section.
         $this->get('/')->assertOk()->assertSee('f01-hero-title')->assertDontSee('hero-fallback');
-
-        // Reject unsafe javascript: URL
-        $this->actingAs($owner)->post('/admin/banners', [
-            'desktop_image' => $this->fakePngUpload('desk.png', 1600, 600),
-            'destination_type' => 'url',
-            'destination_value' => 'javascript:alert(1)',
-            'is_active' => '1',
-        ])->assertSessionHasErrors('destination_value');
-
-        // Create active scheduled banner and future inactive banner
-        $this->actingAs($owner)->post('/admin/banners', [
-            'desktop_image' => $this->fakePngUpload('desk1.png', 1600, 600),
-            'mobile_image' => $this->fakePngUpload('mob1.png', 800, 600),
-            'title_ar' => 'بانر نشط',
-            'title_en' => 'Active Banner',
-            'title_he' => 'באנר פעיל',
-            'destination_type' => 'collection',
-            'destination_value' => 'perfumes',
-            'is_active' => '1',
-            'starts_at' => now()->subHour()->toDateTimeString(),
-            'ends_at' => now()->addHour()->toDateTimeString(),
-        ])->assertRedirect();
-
-        $this->actingAs($owner)->post('/admin/banners', [
-            'desktop_image' => $this->fakePngUpload('desk2.png', 1600, 600),
-            'title_ar' => 'بانر مستقبلي',
-            'destination_type' => 'none',
-            'is_active' => '1',
-            'starts_at' => now()->addDay()->toDateTimeString(),
-        ])->assertRedirect();
-
-        $this->post('/locale', ['locale' => 'ar']);
-        $home = $this->get('/');
-        $home->assertOk()->assertSee('بانر نشط')->assertDontSee('بانر مستقبلي');
-        $this->assertSame(1, Banner::currentlyActive()->count());
     }
 
     public function test_manual_search_suggestions_localized_search_and_wholesale_isolation(): void

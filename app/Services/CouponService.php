@@ -114,6 +114,7 @@ class CouponService
 
         $coupons = $this->loadCoupons($normalizedCodes);
         $usage = $this->usageCounts($coupons->pluck('id')->all());
+        $identity = $this->resolveIdentityKeys($user, $phoneNormalized);
         $merchandiseSubtotal = array_sum(array_column($lineData, 'line_subtotal_agorot'));
 
         $eligible = collect();
@@ -128,7 +129,7 @@ class CouponService
                 continue;
             }
 
-            $reason = $this->eligibilityReason($coupon, $audience, $at, $usage, $phoneNormalized, $merchandiseSubtotal);
+            $reason = $this->eligibilityReason($coupon, $audience, $at, $usage, $identity, $merchandiseSubtotal);
             if ($reason !== null) {
                 $ineligible->push(['code' => $code, 'reason' => $reason]);
 
@@ -281,9 +282,15 @@ class CouponService
                         throw ValidationException::withMessages(['phone' => 'A normalized phone number is required for this coupon.']);
                     }
 
+                    $identity = $this->resolveIdentityKeys($account, $phoneNormalized);
                     $phoneCount = CouponReservation::where('coupon_id', $coupon->id)
-                        ->where('phone_normalized', $phoneNormalized)
                         ->whereIn('state', ['reserved', 'consumed'])
+                        ->where(function ($q) use ($identity) {
+                            $q->whereIn('phone_normalized', $identity['phones']);
+                            if ($identity['account_ids'] !== []) {
+                                $q->orWhereIn('account_id', $identity['account_ids']);
+                            }
+                        })
                         ->lockForUpdate()->pluck('id')->count();
 
                     if ($phoneCount >= $coupon->per_phone_limit) {
@@ -573,29 +580,65 @@ class CouponService
         $rows = CouponReservation::query()
             ->whereIn('coupon_id', $couponIds)
             ->whereIn('state', ['reserved', 'consumed'])
-            ->get(['coupon_id', 'phone_normalized']);
+            ->get(['id', 'coupon_id', 'phone_normalized', 'account_id']);
 
         $counts = [];
         foreach ($couponIds as $id) {
-            $counts[$id] = ['total' => 0, 'phones' => []];
+            $counts[$id] = ['total' => 0, 'rows' => []];
         }
         foreach ($rows as $row) {
             $counts[$row->coupon_id]['total']++;
-            if ($row->phone_normalized !== null) {
-                $counts[$row->coupon_id]['phones'][$row->phone_normalized] =
-                    ($counts[$row->coupon_id]['phones'][$row->phone_normalized] ?? 0) + 1;
-            }
+            $counts[$row->coupon_id]['rows'][] = [
+                'id' => $row->id,
+                'phone' => $row->phone_normalized,
+                'account_id' => $row->account_id,
+            ];
         }
 
         return $counts;
     }
 
+    /**
+     * Collect all normalized phones and account IDs linked to this customer across guest/logged-in states.
+     *
+     * @return array{phones: array<int, string>, account_ids: array<int, int>}
+     */
+    private function resolveIdentityKeys(?User $user, ?string $phoneNormalized): array
+    {
+        $phones = [];
+        if ($phoneNormalized !== null) {
+            $phones[] = $phoneNormalized;
+        }
+        if ($user !== null && is_string($user->phone) && trim($user->phone) !== '') {
+            $userPhone = PhoneNumber::normalize($user->phone);
+            if ($userPhone !== null) {
+                $phones[] = $userPhone;
+            }
+        }
+        $phones = array_values(array_unique($phones));
+
+        $accountIds = $user !== null ? [$user->id] : [];
+        if ($phones !== []) {
+            $matchedIds = User::query()
+                ->whereIn('phone', $phones)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $accountIds = array_values(array_unique(array_merge($accountIds, $matchedIds)));
+        }
+
+        return ['phones' => $phones, 'account_ids' => $accountIds];
+    }
+
+    /**
+     * @param  array{phones: array<int, string>, account_ids: array<int, int>}  $identity
+     */
     private function eligibilityReason(
         Coupon $coupon,
         string $audience,
         CarbonInterface $at,
         array $usage,
-        ?string $phone,
+        array $identity,
         int $merchandiseSubtotal
     ): ?string {
         if (! $coupon->isAvailableAt($audience, $at)) {
@@ -620,9 +663,12 @@ class CouponService
             return 'usage_limit_reached';
         }
 
-        if ($coupon->per_phone_limit !== null && $phone !== null) {
-            $phoneCount = $usage[$coupon->id]['phones'][$phone] ?? 0;
-            if ($phoneCount >= $coupon->per_phone_limit) {
+        if ($coupon->per_phone_limit !== null && ($identity['phones'] !== [] || $identity['account_ids'] !== [])) {
+            $matchedCount = collect($usage[$coupon->id]['rows'] ?? [])
+                ->filter(fn (array $row) => ($row['phone'] !== null && in_array($row['phone'], $identity['phones'], true))
+                    || ($row['account_id'] !== null && in_array((int) $row['account_id'], $identity['account_ids'], true)))
+                ->count();
+            if ($matchedCount >= $coupon->per_phone_limit) {
                 return 'phone_limit_reached';
             }
         }

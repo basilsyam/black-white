@@ -3,15 +3,14 @@
 
     <form method="post" action="{{ route('admin.order-statuses.store') }}">
         @csrf
-        <input name="code" placeholder="{{ __('ui.common.code') }}">
-        <select name="fulfillment_semantics">
+        <select name="fulfillment_semantics" aria-label="{{ __('ui.common.semantics') }}">
             <option value="follow_up">{{ __('ui.common.follow_up') }}</option>
             <option value="confirmed">{{ __('ui.common.confirmed') }}</option>
         </select>
-        <input name="name_ar" placeholder="{{ __('order.name_ar') }}" required>
         <input name="name_en" placeholder="{{ __('order.name_en') }}" required>
+        <input name="name_ar" placeholder="{{ __('order.name_ar') }}" required>
         <input name="name_he" placeholder="{{ __('order.name_he') }}" required>
-        <input type="number" name="sort_order" value="100">
+        <input type="number" name="sort_order" value="100" aria-label="{{ __('catalog.sort_order') }}">
         <button type="submit">{{ __('order.save') }}</button>
     </form>
 

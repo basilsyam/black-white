@@ -26,14 +26,14 @@
             @endif
         </a>
         <button type="button" class="f02-heart" data-card-wish aria-label="{{ __('order.wishlist') }}" aria-pressed="false"><x-f01-icon name="wishlist" /></button>
+        @if($images->count() > 1)
+            <div class="f02-dots">
+                @foreach($images as $index => $image)
+                    <button type="button" data-card-image="{{ $image['card_url'] }}" data-image-alt="{{ $image['alt'] }}" data-image-variant="{{ $image['variant_id'] }}" aria-label="{{ __('f02.image', ['number' => $index+1]) }}" aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"><span></span></button>
+                @endforeach
+            </div>
+        @endif
     </div>
-    @if($images->count() > 1)
-        <div class="f02-dots">
-            @foreach($images as $index => $image)
-                <button type="button" data-card-image="{{ $image['card_url'] }}" data-image-alt="{{ $image['alt'] }}" data-image-variant="{{ $image['variant_id'] }}" aria-label="{{ __('f02.image', ['number' => $index+1]) }}" aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"><span></span></button>
-            @endforeach
-        </div>
-    @endif
     <div class="f02-meta"><span>{{ __('catalog.types.'.$item['product_type']) }}</span>
         @if($item['brand'])<a href="{{ route('catalog.index', ['brands' => [$item['brand']['id']]]) }}"><bdi>{{ $item['brand']['name'] }}</bdi></a>@endif
     </div>

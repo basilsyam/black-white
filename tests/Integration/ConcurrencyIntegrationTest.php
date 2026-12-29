@@ -384,7 +384,7 @@ class ConcurrencyIntegrationTest extends MysqlTestCase
         $this->assertCount(2, array_filter($results, fn (array $r) => $r['ok']), json_encode($results));
         $this->assertSame(1, Order::count());
         $this->assertSame(1, OrderIdempotency::count());
-        $this->assertSame(1, NotificationOutbox::where('purpose', 'initial_whatsapp_receipt')->count());
+        $this->assertSame(1, OutboundMessage::where('channel', 'telegram')->count());
         $this->assertSame(1, OutboundMessage::count());
     }
 

@@ -321,7 +321,8 @@ class BackupService
         $managedRoot = realpath((string) config('backup.storage_path'));
         $target = $record->disk_path ? realpath($record->disk_path) : false;
 
-        if ($managedRoot !== false && $target !== false && str_starts_with($target, $managedRoot)) {
+        if ($managedRoot !== false && $target !== false
+            && str_starts_with($target, rtrim($managedRoot, '/\\').DIRECTORY_SEPARATOR)) {
             @unlink($target);
         }
 

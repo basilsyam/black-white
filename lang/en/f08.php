@@ -2,6 +2,7 @@
 
 return [
     'picks' => [
+        'phrase' => 'Curated for your refined taste.',
         'title' => 'Black & White Picks',
         'nav_title' => 'Selected Picks',
         'add_checkbox' => 'Add to Black & White Picks',
@@ -56,6 +57,8 @@ return [
         'under_amount' => 'Under :amount ₪',
         'empty' => 'No products within this price range',
         'section_enabled' => 'Enable Shop by Price section on homepage',
+        'hide_when_empty' => 'Hide section automatically when no products match',
+        'auto_label' => 'Auto Label',
         'threshold_ils' => 'Maximum price threshold (₪)',
         'label_ar' => 'Custom label (Arabic)',
         'label_en' => 'Custom label (English)',

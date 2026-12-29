@@ -507,30 +507,4 @@ class OrderService
 
         return $number;
     }
-
-    private function receiptPayload(Order $order, array $quote): array
-    {
-        return [
-            'order_number' => $order->order_number,
-            'language' => $order->language,
-            'customer_name' => $order->customer_name,
-            'phone_normalized' => $order->phone_normalized,
-            'lines' => collect($quote['lines'])->map(fn (array $line) => [
-                'product_name' => $line['product_name'],
-                'variant_name' => $line['variant_name'],
-                'quantity' => $line['quantity'],
-                'is_gift' => false,
-            ])->concat(collect($quote['gift_lines'] ?? [])->map(fn (array $gLine) => [
-                'product_name' => $gLine['product_name'],
-                'variant_name' => $gLine['variant_name'],
-                'quantity' => $gLine['quantity'],
-                'is_gift' => true,
-            ]))->values()->all(),
-            'promotional_offer_discount_agorot' => $order->promotional_offer_discount_agorot,
-            'merchandise_coupon_discount_agorot' => $order->merchandise_coupon_discount_agorot,
-            'delivery_coupon_discount_agorot' => $order->delivery_coupon_discount_agorot,
-            'delivery_fee_agorot' => $order->delivery_fee_agorot,
-            'final_total_agorot' => $order->final_total_agorot,
-        ];
-    }
 }

@@ -17,6 +17,8 @@ class HomePriceFilterService
 {
     public const SECTION_KEY = 'shop_by_price';
 
+    public const HIDE_EMPTY_KEY = 'shop_by_price_hide_empty';
+
     public const MAX_FILTERS = 4;
 
     public const DEFAULT_THRESHOLDS = [15000, 25000, 35000];
@@ -113,11 +115,20 @@ class HomePriceFilterService
             ->exists();
     }
 
-    public function setSectionEnabled(User $actor, bool $enabled, int $expectedVersion): HomeSectionConfig
+    public function hideWhenEmpty(): bool
+    {
+        if (! RequestSchema::hasTable('home_section_configs')) {
+            return false;
+        }
+
+        return (bool) (HomeSectionConfig::query()->find(self::HIDE_EMPTY_KEY)?->is_enabled ?? false);
+    }
+
+    public function setSectionEnabled(User $actor, bool $enabled, int $expectedVersion, ?bool $hideWhenEmpty = null): HomeSectionConfig
     {
         Gate::forUser($actor)->authorize('settings.manage_price_filters');
 
-        return DB::transaction(function () use ($actor, $enabled, $expectedVersion) {
+        return DB::transaction(function () use ($actor, $enabled, $expectedVersion, $hideWhenEmpty) {
             $config = $this->lockConfig();
             if ($config->version !== $expectedVersion) {
                 throw new ConflictHttpException(__('catalog.stale_update'));
@@ -130,7 +141,19 @@ class HomePriceFilterService
                 'updated_by' => $actor->id,
             ]);
 
-            $this->audit($actor, 'price_section.toggled', ['before' => $before, 'after' => $enabled]);
+            if ($hideWhenEmpty !== null) {
+                $emptyConfig = HomeSectionConfig::query()->firstOrCreate(
+                    ['key' => self::HIDE_EMPTY_KEY],
+                    ['is_enabled' => false, 'version' => 1]
+                );
+                $emptyConfig->update([
+                    'is_enabled' => $hideWhenEmpty,
+                    'version' => $emptyConfig->version + 1,
+                    'updated_by' => $actor->id,
+                ]);
+            }
+
+            $this->audit($actor, 'price_section.toggled', ['before' => $before, 'after' => $enabled, 'hide_when_empty' => $hideWhenEmpty]);
 
             return $config->refresh();
         });

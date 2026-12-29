@@ -56,6 +56,9 @@ class ProductOfferService
         $command = $data['creation_command'] ?? null;
         unset($data['add_offer'], $data['add_to_picks'], $data['initial_offer'], $data['creation_command']);
 
+        if (in_array($data['publication_status'] ?? 'draft', ['published', 'scheduled'], true)) {
+            Gate::forUser($actor)->authorize('catalog.publish');
+        }
         if ($addToPicks) {
             Gate::forUser($actor)->authorize('settings.manage_home_picks');
         }
@@ -66,7 +69,7 @@ class ProductOfferService
             }
         }
 
-        if (! $enabled && ! $addToPicks) {
+        if (! $enabled && ! $addToPicks && ! $command) {
             return $this->catalog->createProduct($data);
         }
 
@@ -109,6 +112,9 @@ class ProductOfferService
                 $this->offers->createOffer($actor, $request->offerPayload());
             }
 
+            if (in_array($data['publication_status'] ?? 'draft', ['published', 'scheduled'], true)) {
+                Gate::forUser($actor)->authorize('catalog.publish');
+            }
             if ($addToPicks) {
                 app(HomePicksService::class)->addProduct($actor, $product->id);
             }

@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\BackupController;
-use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController as AdminCouponController;
@@ -41,7 +40,6 @@ use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\PromotionalOfferController;
 use App\Http\Controllers\SearchController;
-use App\Services\BannerService;
 use App\Services\CatalogService;
 use App\Services\HomePicksService;
 use App\Services\HomePriceFilterService;
@@ -53,23 +51,20 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function (
-    BannerService $banners,
     CatalogService $catalog,
     PricingAudience $pricing,
     HomePicksService $picks,
     HomePriceFilterService $priceService,
     PromotionalOfferStorefrontService $promoOffers
 ) {
-    $activeBanners = RequestSchema::hasTable('banners') ? $banners->activeBanners() : collect();
     $audience = $pricing->resolve(request()->user());
     $sections = [];
     $hasProducts = RequestSchema::hasTable('products');
     $canLoad = $hasProducts && RequestSchema::hasColumn('products', 'is_featured_home');
     foreach (['perfumes', 'gift_boxes', 'bakhoor'] as $collection) {
         $sections[$collection] = [
-            'items' => $canLoad ? $catalog->storefrontQuery([], $collection, $audience)->where('is_featured_home', true)->limit(24)->get()
+            'items' => $canLoad ? $catalog->storefrontQuery([], $collection, $audience)->without('categories')->where('is_featured_home', true)->limit(24)->get()
                 ->map(fn ($product) => $catalog->presentProduct($product, $audience)) : collect(),
-            'banner' => $activeBanners->first(fn ($banner) => $banner->destination_type === 'collection' && $banner->destination_value === $collection),
         ];
     }
 
@@ -94,7 +89,6 @@ Route::get('/', function (
         : collect();
 
     return response()->view('home', [
-        'banners' => $activeBanners,
         'sections' => $sections,
         'homeOffers' => $catalog->homeOfferItems($audience),
         'offerBoundary' => $catalog->homeOfferBoundary($audience),
@@ -108,6 +102,7 @@ Route::get('/', function (
             'items' => $f10Items,
             'paginator' => $f10Paginator,
             'has_any' => $f10HasAny,
+            'hide_when_empty' => $priceService->hideWhenEmpty(),
             'per_page' => 12,
         ],
     ])->header('Vary', 'Cookie');
@@ -312,16 +307,6 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::patch('/products/{product}/images/reorder', [ProductImageController::class, 'reorder'])->name('products.images.reorder');
         Route::post('/images/{image}/replace', [ProductImageController::class, 'replace'])->name('images.replace');
         Route::delete('/images/{image}', [ProductImageController::class, 'destroy'])->name('images.destroy');
-
-        Route::get('/banners', [BannerController::class, 'index'])->name('banners.index');
-        Route::get('/banners/create', [BannerController::class, 'create'])->name('banners.create');
-        Route::post('/banners', [BannerController::class, 'store'])->name('banners.store');
-        Route::get('/banners/{banner}/edit', [BannerController::class, 'edit'])->name('banners.edit');
-        Route::patch('/banners/{banner}', [BannerController::class, 'update'])->name('banners.update');
-        Route::patch('/banners/{banner}/toggle', [BannerController::class, 'toggle'])->name('banners.toggle');
-        Route::patch('/banners/reorder', [BannerController::class, 'reorder'])->name('banners.reorder');
-        Route::post('/banners/{banner}/archive', [BannerController::class, 'archive'])->name('banners.archive');
-        Route::post('/banners/{banner}/restore', [BannerController::class, 'restore'])->name('banners.restore');
 
         Route::get('/home-picks', [HomePicksController::class, 'index'])->name('picks.index');
         Route::get('/home-picks/picker', [HomePicksController::class, 'picker'])->name('picks.picker');

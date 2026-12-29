@@ -8,6 +8,7 @@
                 <button type="button" data-rail-step="1" aria-label="{{ __('f02.next') }}"><span aria-hidden="true">›</span></button>
             </div>
         </div>
+        <x-home-section-banner kind="picks" :phrase="__('f08.picks.phrase')" />
         <div class="f02-rail" tabindex="0" aria-label="{{ __('f08.picks.title') }}">
             @foreach($items as $item)
                 <x-product-card :item="$item" />

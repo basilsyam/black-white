@@ -57,7 +57,7 @@
                     <td>{{ __("catalog.types.{$product->product_type}") }}</td>
                     <td>{{ $product->brand?->localized('name') ?? '—' }}</td>
                     <td>{{ __("catalog.statuses.{$product->publication_status}") }}</td>
-                    <td>{{ $product->variants->count() }}</td>
+                    <td>{{ $product->variants_count }}</td>
                     <td>
                         @if ($product->trashed())
                             @can('catalog.archive_restore')

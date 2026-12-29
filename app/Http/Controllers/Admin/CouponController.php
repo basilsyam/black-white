@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CouponRequest;
 use App\Models\Category;
 use App\Models\Coupon;
+use App\Models\Order;
 use App\Models\Product;
 use App\Services\CouponService;
 use Illuminate\Http\Request;
@@ -59,11 +60,22 @@ class CouponController extends Controller
     public function show(Coupon $coupon)
     {
         $this->authorizeManagement($coupon);
-        $coupon->load(['creator', 'reservations']);
+        $coupon->load(['creator']);
+        $reservations = $coupon->reservations()
+            ->with('account')
+            ->latest('id')
+            ->paginate(20);
+
+        $ordersByNumber = Order::query()
+            ->whereIn('order_number', $reservations->pluck('order_reference')->filter()->all())
+            ->get(['id', 'order_number', 'customer_name'])
+            ->keyBy('order_number');
 
         return view('catalog.admin.coupons.show', [
             'coupon' => $coupon,
             'stats' => $this->coupons->usageStats($coupon),
+            'reservations' => $reservations,
+            'ordersByNumber' => $ordersByNumber,
         ]);
     }
 
@@ -90,25 +102,51 @@ class CouponController extends Controller
     public function activate(Request $request, Coupon $coupon)
     {
         $this->authorizeManagement($coupon);
-        $this->coupons->setStatus($request->user(), $coupon, 'active');
+        $updated = $this->coupons->setStatus($request->user(), $coupon, 'active');
 
-        return redirect()->route('admin.coupons.show', $coupon)->with('notice', __('coupon.activated'));
+        return $request->expectsJson()
+            ? response()->json([
+                'status' => $updated->status,
+                'status_label' => __("coupon.statuses.{$updated->status}"),
+                'version' => $updated->version,
+                'message' => __('coupon.activated'),
+                'next_action' => route('admin.coupons.deactivate', $updated),
+                'next_label' => __('coupon.deactivate'),
+            ])
+            : redirect()->route('admin.coupons.show', $coupon)->with('notice', __('coupon.activated'));
     }
 
     public function deactivate(Request $request, Coupon $coupon)
     {
         $this->authorizeManagement($coupon);
-        $this->coupons->setStatus($request->user(), $coupon, 'inactive');
+        $updated = $this->coupons->setStatus($request->user(), $coupon, 'inactive');
 
-        return redirect()->route('admin.coupons.show', $coupon)->with('notice', __('coupon.deactivated'));
+        return $request->expectsJson()
+            ? response()->json([
+                'status' => $updated->status,
+                'status_label' => __("coupon.statuses.{$updated->status}"),
+                'version' => $updated->version,
+                'message' => __('coupon.deactivated'),
+                'next_action' => route('admin.coupons.activate', $updated),
+                'next_label' => __('coupon.activate'),
+            ])
+            : redirect()->route('admin.coupons.show', $coupon)->with('notice', __('coupon.deactivated'));
     }
 
     public function archive(Request $request, Coupon $coupon)
     {
         $this->authorizeManagement($coupon);
-        $this->coupons->archive($request->user(), $coupon);
+        $updated = $this->coupons->archive($request->user(), $coupon);
 
-        return redirect()->route('admin.coupons.index')->with('notice', __('coupon.archived'));
+        return $request->expectsJson()
+            ? response()->json([
+                'status' => $updated->status,
+                'status_label' => __("coupon.statuses.{$updated->status}"),
+                'version' => $updated->version,
+                'message' => __('coupon.archived'),
+                'redirect_url' => route('admin.coupons.index'),
+            ])
+            : redirect()->route('admin.coupons.index')->with('notice', __('coupon.archived'));
     }
 
     private function formOptions(): array

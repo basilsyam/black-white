@@ -1,27 +1,32 @@
 <x-admin-layout>
     <h2>{{ $coupon ? __('coupon.edit') : __('coupon.create') }}</h2>
-    <form method="post" action="{{ $coupon ? route('admin.coupons.update', $coupon) : route('admin.coupons.store') }}">
+    <form method="post" action="{{ $coupon ? route('admin.coupons.update', $coupon) : route('admin.coupons.store') }}" data-coupon-form>
         @csrf
         @if ($coupon)
             @method('PATCH')
             <input type="hidden" name="version" value="{{ $coupon->version }}">
         @endif
 
-        <label>{{ __('coupon.code') }} <input name="code" value="{{ old('code', $coupon?->code) }}" required></label>
+        <label>{{ __('coupon.code') }} <input class="admin-code-input" name="code" dir="ltr" value="{{ old('code', $coupon?->code) }}" placeholder="{{ __('coupon.code_placeholder') }}" required></label>
         <label>{{ __('coupon.name') }} <input name="name" value="{{ old('name', $coupon?->name) }}" required></label>
-        @foreach (['ar', 'en', 'he'] as $loc)
-            <label>{{ __("coupon.description_$loc") }} <textarea name="description_{{ $loc }}">{{ old("description_$loc", $coupon?->{"description_$loc"}) }}</textarea></label>
-        @endforeach
+        <details class="admin-seo-details admin-form-full">
+            <summary>{{ __('coupon.description_optional') }}</summary>
+            <div class="admin-seo-details__body">
+                @foreach (['ar', 'en', 'he'] as $loc)
+                    <label>{{ __("coupon.description_$loc") }} <textarea name="description_{{ $loc }}">{{ old("description_$loc", $coupon?->{"description_$loc"}) }}</textarea></label>
+                @endforeach
+            </div>
+        </details>
 
         <label>{{ __('coupon.type') }}
-            <select name="type">
+            <select name="type" data-coupon-type>
                 @foreach (\App\Models\Coupon::TYPES as $type)
                     <option value="{{ $type }}" @selected(old('type', $coupon?->type ?? 'merchandise') === $type)>{{ __("coupon.types.$type") }}</option>
                 @endforeach
             </select>
         </label>
         <label>{{ __('coupon.audience') }}
-            <select name="audience">
+            <select name="audience" data-coupon-audience>
                 @foreach (\App\Models\Coupon::AUDIENCES as $audience)
                     <option value="{{ $audience }}" @selected(old('audience', $coupon?->audience ?? 'both') === $audience)>{{ __("coupon.audiences.$audience") }}</option>
                 @endforeach
@@ -29,46 +34,59 @@
         </label>
 
         @foreach (['retail', 'wholesale'] as $audience)
-            <fieldset>
+            <fieldset data-coupon-audience-card="{{ $audience }}">
                 <legend>{{ __("coupon.audiences.$audience") }}</legend>
                 <label>{{ __('coupon.method') }}
-                    <select name="{{ $audience }}_method">
+                    <select name="{{ $audience }}_method" data-coupon-method="{{ $audience }}">
                         <option value="">—</option>
-                        @foreach (array_merge(\App\Models\Coupon::MERCHANDISE_METHODS, \App\Models\Coupon::DELIVERY_METHODS) as $method)
-                            <option value="{{ $method }}" @selected(old("{$audience}_method", $coupon?->{"{$audience}_method"}) === $method)>{{ __("coupon.methods.$method") }}</option>
+                        @foreach (\App\Models\Coupon::MERCHANDISE_METHODS as $method)
+                            <option value="{{ $method }}" data-method-type="merchandise" @selected(old("{$audience}_method", $coupon?->{"{$audience}_method"}) === $method)>{{ __("coupon.methods.$method") }}</option>
+                        @endforeach
+                        @foreach (\App\Models\Coupon::DELIVERY_METHODS as $method)
+                            <option value="{{ $method }}" data-method-type="delivery" @selected(old("{$audience}_method", $coupon?->{"{$audience}_method"}) === $method)>{{ __("coupon.methods.$method") }}</option>
                         @endforeach
                     </select>
                 </label>
-                <label>{{ __('coupon.value') }} <input name="{{ $audience }}_value" value="{{ old("{$audience}_value", $coupon?->{"{$audience}_value"}) }}"></label>
+                @php
+                    $rawVal = $coupon?->{"{$audience}_value"};
+                    $formattedVal = ($rawVal !== null && $coupon?->{"{$audience}_method"} !== 'free')
+                        ? \App\Support\Money::fromAgorot((int) $rawVal)
+                        : '';
+                @endphp
+                <label data-coupon-value-wrap="{{ $audience }}">{{ __('coupon.value') }} <input name="{{ $audience }}_value" value="{{ old("{$audience}_value", $formattedVal) }}"></label>
             </fieldset>
         @endforeach
 
         <label>{{ __('coupon.scope') }}
-            <select name="scope_type">
-                @foreach (array_merge(\App\Models\Coupon::MERCHANDISE_SCOPES, \App\Models\Coupon::DELIVERY_SCOPES) as $scope)
-                    <option value="{{ $scope }}" @selected(old('scope_type', $coupon?->scope_type ?? 'all') === $scope)>{{ __("coupon.scopes.$scope") }}</option>
+            <select name="scope_type" data-coupon-scope>
+                @foreach (\App\Models\Coupon::MERCHANDISE_SCOPES as $scope)
+                    <option value="{{ $scope }}" data-scope-type="merchandise" @selected(old('scope_type', $coupon?->scope_type ?? 'all') === $scope)>{{ __("coupon.scopes.$scope") }}</option>
+                @endforeach
+                @foreach (\App\Models\Coupon::DELIVERY_SCOPES as $scope)
+                    @continue($scope === 'all')
+                    <option value="{{ $scope }}" data-scope-type="delivery" @selected(old('scope_type', $coupon?->scope_type ?? 'all') === $scope)>{{ __("coupon.scopes.$scope") }}</option>
                 @endforeach
             </select>
         </label>
-        <fieldset>
-            <legend>{{ __('coupon.product_types') }}</legend>
+        <fieldset data-coupon-scope-panel="product_types">
+            <legend>{{ __('coupon.product_types_label') }}</legend>
             @foreach (\App\Models\Product::TYPES as $type)
                 <label><input type="checkbox" name="scope_product_types[]" value="{{ $type }}" @checked(in_array($type, old('scope_product_types', $coupon?->scope_product_types ?? []), true))>{{ __("coupon.product_types.$type") }}</label>
             @endforeach
         </fieldset>
-        <fieldset>
+        <fieldset data-coupon-scope-panel="products">
             <legend>{{ __('coupon.products') }}</legend>
             @foreach ($products as $product)
                 <label><input type="checkbox" name="product_ids[]" value="{{ $product->id }}" @checked(in_array($product->id, old('product_ids', $coupon?->products->pluck('id')->all() ?? [])))>{{ $product->localized('name') }}</label>
             @endforeach
         </fieldset>
-        <fieldset>
+        <fieldset data-coupon-scope-panel="categories">
             <legend>{{ __('coupon.categories') }}</legend>
             @foreach ($categories as $category)
                 <label><input type="checkbox" name="category_ids[]" value="{{ $category->id }}" @checked(in_array($category->id, old('category_ids', $coupon?->categories->pluck('id')->all() ?? [])))>{{ $category->localized('name') }}</label>
             @endforeach
         </fieldset>
-        <fieldset>
+        <fieldset data-coupon-scope-panel="regions">
             <legend>{{ __('coupon.delivery_regions') }}</legend>
             @foreach (config('coupons.delivery_regions', []) as $region => $fee)
                 <label><input type="checkbox" name="region_ids[]" value="{{ $region }}" @checked(in_array($region, old('region_ids', $coupon?->scope_regions ?? []), true))>{{ __("coupon.regions.$region") }}</label>
@@ -87,8 +105,68 @@
                 @endforeach
             </select>
         </label>
-        <p>{{ __('coupon.fixed_order_help') }}</p>
-        <p>{{ __('coupon.fixed_unit_help') }}</p>
-        <button>{{ __('coupon.save') }}</button>
+        <div class="admin-form-actions">
+            <button type="submit">{{ __('coupon.save') }}</button>
+        </div>
+        <div class="admin-note" role="note">
+            <span>• {{ __('coupon.fixed_order_help') }}</span>
+            <span>• {{ __('coupon.fixed_unit_help') }}</span>
+        </div>
     </form>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('[data-coupon-form]');
+    if (!form) return;
+    const typeEl = form.querySelector('[data-coupon-type]');
+    const audienceEl = form.querySelector('[data-coupon-audience]');
+    const scopeEl = form.querySelector('[data-coupon-scope]');
+
+    const sync = () => {
+        const type = typeEl?.value || 'merchandise';
+        const audience = audienceEl?.value || 'both';
+        const scope = scopeEl?.value || 'all';
+
+        ['retail', 'wholesale'].forEach((aud) => {
+            const card = form.querySelector(`[data-coupon-audience-card="${aud}"]`);
+            const active = audience === 'both' || audience === aud;
+            if (card) {
+                card.hidden = !active;
+                card.disabled = !active;
+            }
+            const methodEl = form.querySelector(`[data-coupon-method="${aud}"]`);
+            if (methodEl) {
+                [...methodEl.options].forEach((opt) => {
+                    if (!opt.value) return;
+                    const match = opt.dataset.methodType === type;
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                });
+                if (methodEl.selectedOptions[0]?.disabled) methodEl.value = '';
+                const valueWrap = form.querySelector(`[data-coupon-value-wrap="${aud}"]`);
+                if (valueWrap) valueWrap.hidden = methodEl.value === 'free';
+            }
+        });
+
+        if (scopeEl) {
+            [...scopeEl.options].forEach((opt) => {
+                if (opt.value === 'all') return;
+                const match = opt.dataset.scopeType === type;
+                opt.hidden = !match;
+                opt.disabled = !match;
+            });
+            if (scopeEl.selectedOptions[0]?.disabled) scopeEl.value = 'all';
+        }
+
+        const activeScope = scopeEl?.value || 'all';
+        form.querySelectorAll('[data-coupon-scope-panel]').forEach((panel) => {
+            const show = panel.dataset.couponScopePanel === activeScope;
+            panel.hidden = !show;
+            panel.disabled = !show;
+        });
+    };
+
+    form.addEventListener('change', sync);
+    sync();
+});
+</script>
 </x-admin-layout>

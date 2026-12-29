@@ -65,7 +65,7 @@ class CouponRequest extends FormRequest
         foreach (['retail', 'wholesale'] as $audience) {
             $rules["{$audience}_method"] = [
                 'nullable',
-                Rule::requiredIf(fn () => in_array($this->input('audience'), [$audience, 'both'], true)),
+                Rule::requiredIf(fn () => $this->input('audience') === $audience),
                 Rule::in($methods),
             ];
             $rules["{$audience}_value"] = [
@@ -105,8 +105,19 @@ class CouponRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
+            $selectedAudience = $this->input('audience');
+            $retailFilled = $this->filled('retail_method');
+            $wholesaleFilled = $this->filled('wholesale_method');
+
+            if ($selectedAudience === 'both' && ! $retailFilled && ! $wholesaleFilled) {
+                $validator->errors()->add('retail_method', __('coupon.value_required'));
+            }
+
             foreach (['retail', 'wholesale'] as $audience) {
-                if (in_array($this->input('audience'), [$audience, 'both'], true)
+                $method = $this->input("{$audience}_method");
+                $active = $selectedAudience === $audience || ($selectedAudience === 'both' && $this->filled("{$audience}_method"));
+                if ($active
+                    && $method !== 'free'
                     && in_array($this->input("{$audience}_value"), [null, ''], true)) {
                     $validator->errors()->add("{$audience}_value", __('coupon.value_required'));
                 }
@@ -127,9 +138,25 @@ class CouponRequest extends FormRequest
         $data = $this->validated();
         $data['code'] = Coupon::normalizeCode($data['code']);
 
+        if ($data['audience'] === 'both') {
+            $hasRetail = ! empty($data['retail_method']);
+            $hasWholesale = ! empty($data['wholesale_method']);
+            if ($hasRetail && ! $hasWholesale) {
+                $data['audience'] = 'retail';
+            } elseif ($hasWholesale && ! $hasRetail) {
+                $data['audience'] = 'wholesale';
+            }
+        }
+
         foreach (['retail', 'wholesale'] as $audience) {
             $method = $data["{$audience}_method"] ?? null;
             $raw = $data["{$audience}_value"] ?? null;
+            if ($method === null || ($data['audience'] !== 'both' && $data['audience'] !== $audience)) {
+                $data["{$audience}_method"] = null;
+                $data["{$audience}_value"] = null;
+
+                continue;
+            }
             $data["{$audience}_value"] = match ($method) {
                 'percentage' => Money::toBasisPoints((string) $raw),
                 'free' => 0,

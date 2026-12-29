@@ -71,9 +71,10 @@ final class CatalogInputNormalizer
      * @param  array<int, mixed>  $variants
      * @return array<int, mixed>
      */
-    public static function normalizeVariants(array $variants, string $baseCode): array
+    public static function normalizeVariants(array $variants, string $baseCode, ?int $replayId = null): array
     {
         $prefix = preg_replace('/[^A-Z0-9-]+/', '', Str::upper($baseCode)) ?: 'SKU';
+        $generated = [];
 
         foreach ($variants as $idx => $variant) {
             if (! is_array($variant)) {
@@ -97,13 +98,28 @@ final class CatalogInputNormalizer
             if ($sku === '' && $primaryLabel !== null) {
                 $asciiLabel = preg_replace('/[^A-Z0-9]+/', '', Str::upper(Str::ascii($primaryLabel))) ?: (string) ($idx + 1);
                 $candidateSku = Str::limit("{$prefix}-{$asciiLabel}", 70, '');
-                $suffix = 1;
-                $finalSku = $candidateSku;
-                while (DB::table('product_variants')->where('sku', $finalSku)->exists()) {
-                    $suffix++;
-                    $finalSku = "{$candidateSku}-{$suffix}";
+                $generated[$idx] = $candidateSku;
+            }
+        }
+
+        // Check all generated candidates together. Keep the database's own collation
+        // for suffix collisions and the request's final unique validation.
+        if ($generated !== []) {
+            $taken = DB::table('product_variants')
+                ->when($replayId !== null, fn ($query) => $query->where('product_id', '!=', $replayId))
+                ->whereIn('sku', array_values($generated))
+                ->pluck('sku')->mapWithKeys(fn ($sku) => [strtoupper($sku) => true])->all();
+            foreach ($generated as $idx => $base) {
+                $sku = $base;
+                if (isset($taken[$base])) {
+                    $suffix = 1;
+                    do {
+                        $sku = $base.'-'.(++$suffix);
+                    } while (DB::table('product_variants')->where('sku', $sku)
+                        ->when($replayId !== null, fn ($query) => $query->where('product_id', '!=', $replayId))
+                        ->exists());
                 }
-                $variants[$idx]['sku'] = $finalSku;
+                $variants[$idx]['sku'] = $sku;
             }
         }
 

@@ -44,7 +44,9 @@ class CatalogController extends Controller
             throw ValidationException::withMessages(['max_price' => __('validation.gte.numeric', ['attribute' => 'max_price', 'value' => $filters['min_price']])]);
         }
         $audience = $this->audience->resolve($request->user());
-        $products = $this->catalog->storefrontQuery($filters, $collection, $audience)->paginate(18)->withQueryString();
+        $products = $this->catalog->storefrontQuery($filters, $collection, $audience)
+            ->without('categories')
+            ->paginate(18)->withQueryString();
 
         if ($request->expectsJson()) {
             return response()->json([

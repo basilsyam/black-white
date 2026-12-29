@@ -26,12 +26,12 @@ class MediaService
             throw ValidationException::withMessages(['image' => __('media.invalid_image')]);
         }
 
-        $bytes = @file_get_contents($realPath);
+        $maxBytes = (int) config('media.max_file_size_kb', 5120) * 1024;
+        $bytes = @file_get_contents($realPath, false, null, 0, $maxBytes + 1);
         if ($bytes === false || $bytes === '') {
             throw ValidationException::withMessages(['image' => __('media.invalid_image')]);
         }
 
-        $maxBytes = (int) config('media.max_file_size_kb', 5120) * 1024;
         if (strlen($bytes) > $maxBytes) {
             throw ValidationException::withMessages(['image' => __('media.file_too_large')]);
         }
@@ -53,11 +53,21 @@ class MediaService
             throw ValidationException::withMessages(['image' => __('media.dimensions_too_large')]);
         }
 
+        // Allow for the decoded GD canvas, EXIF rotation or resampling, and encoding buffers.
+        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
+        $workingBytes = $origWidth * $origHeight * 8 + 12 * 1024 * 1024;
+        if ($limit > 0 && $workingBytes > $limit - memory_get_usage(true)) {
+            throw ValidationException::withMessages(['image' => __('media.dimensions_too_large')]);
+        }
+
         $source = @imagecreatefromstring($bytes);
         if ($source === false) {
             throw ValidationException::withMessages(['image' => __('media.invalid_image')]);
         }
 
+        $checksum = hash('sha256', $bytes);
+        $sizeBytes = strlen($bytes);
+        unset($bytes, $finfo);
         $disk = (string) config('media.disk', 'public');
         $writtenPaths = [];
 
@@ -72,14 +82,29 @@ class MediaService
             $safeDir = trim(str_replace(['..', '\\'], ['', '/'], $directory), '/');
             $useWebp = function_exists('imagewebp');
             $variants = [];
+            $previousWidth = null;
+            if ($detectedMime === 'image/png') {
+                imagesavealpha($source, true);
+            }
 
+            $lastSize = array_key_last($targetWidths);
             foreach ($targetWidths as $sizeKey => $maxWidth) {
                 $targetW = min($maxWidth, $origWidth);
                 $targetH = max(1, (int) round($origHeight * ($targetW / $origWidth)));
 
-                $resized = $this->resizeGdImage($source, $origWidth, $origHeight, $targetW, $targetH);
-                [$encoded, $ext, $outMime] = $this->encodeGdImage($resized, $detectedMime, $useWebp);
-                imagedestroy($resized);
+                // Small originals may already fit several output sizes. Keep distinct paths.
+                if ($targetW !== $previousWidth) {
+                    unset($encoded);
+                    $resized = $targetW === $origWidth
+                        ? $source
+                        : $this->resizeGdImage($source, $origWidth, $origHeight, $targetW, $targetH);
+                    if ($sizeKey === $lastSize) {
+                        unset($source);
+                    }
+                    [$encoded, $ext, $outMime] = $this->encodeGdImage($resized, $detectedMime, $useWebp);
+                    unset($resized);
+                    $previousWidth = $targetW;
+                }
 
                 $path = "{$safeDir}/{$baseName}-{$sizeKey}.{$ext}";
                 if (! Storage::disk($disk)->put($path, $encoded)) {
@@ -99,11 +124,11 @@ class MediaService
                 'disk' => $disk,
                 'original_filename' => basename($file->getClientOriginalName()),
                 'mime_type' => $detectedMime,
-                'size_bytes' => strlen($bytes),
+                'size_bytes' => $sizeBytes,
                 'width' => $origWidth,
                 'height' => $origHeight,
                 'variants' => $variants,
-                'checksum' => hash('sha256', $bytes),
+                'checksum' => $checksum,
                 'uploaded_by' => $actor?->id,
             ]);
         } catch (Throwable $e) {
@@ -113,7 +138,7 @@ class MediaService
 
             throw $e;
         } finally {
-            imagedestroy($source);
+            unset($source);
         }
     }
 

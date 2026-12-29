@@ -10,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 class ProductRequest extends FormRequest
 {
+    private ?Product $replayedProduct = null;
+
     public function authorize(): bool
     {
         return $this->user()?->can('catalog.manage_products') ?? false;
@@ -20,11 +22,8 @@ class ProductRequest extends FormRequest
         $product = $this->route('product');
         $productId = $product?->id;
         $isCreate = $product === null;
-        $replay = null;
-        if ($isCreate && ($this->boolean('add_offer') || $this->boolean('add_to_picks')) && Str::isUuid($this->input('creation_command', ''))) {
-            $replay = Product::where('create_command_key', hash('sha256', $this->user()->id.'|'.$this->input('creation_command')))->first();
-            $productId = $replay?->id;
-        }
+        $replay = $this->replayedProduct;
+        $productId = $replay?->id ?? $productId;
 
         $rules = [
             'add_offer' => ['nullable', 'boolean'],
@@ -66,6 +65,8 @@ class ProductRequest extends FormRequest
             'is_best_seller' => ['boolean'],
             'is_original' => ['boolean'],
             'is_featured_home' => ['boolean'],
+            'publication_status' => ['nullable', Rule::in(Product::PUBLICATION_STATUSES)],
+            'published_at' => ['nullable', 'date', 'required_if:publication_status,scheduled'],
             'stock_display_mode' => ['required', Rule::in(Product::STOCK_DISPLAY_MODES)],
             'stock_display_quantity' => ['nullable', 'integer', 'min:0', 'max:1000000', 'required_if:stock_display_mode,custom'],
         ];
@@ -77,8 +78,10 @@ class ProductRequest extends FormRequest
             $rules['variants.*.sku'] = ['required', 'string', 'max:80', 'distinct', 'unique:product_variants,sku'];
             if ($replay !== null) {
                 $rules['variants.*.sku'] = ['required', 'string', 'max:80', 'distinct'];
+                $existingSkus = $replay->variants()->pluck('id', 'sku');
                 foreach ((array) $this->input('variants', []) as $index => $variant) {
-                    $existingId = $replay->variants()->where('sku', $variant['sku'] ?? '')->value('id');
+                    $sku = $variant['sku'] ?? null;
+                    $existingId = is_string($sku) ? $existingSkus->get($sku) : null;
                     $rules["variants.{$index}.sku"] = ['required', Rule::unique('product_variants', 'sku')->ignore($existingId)];
                 }
             }
@@ -98,6 +101,12 @@ class ProductRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $productId = $this->route('product')?->id;
+        $command = $this->input('creation_command');
+        if ($productId === null && $this->user() && is_string($command) && Str::isUuid($command)) {
+            $key = hash('sha256', $this->user()->id.'|'.$command);
+            $this->replayedProduct = Product::where('create_command_key', $key)->first(['id']);
+            $productId = $this->replayedProduct?->id;
+        }
         $normalized = CatalogInputNormalizer::normalizeLocalizedRecord(
             $this->all(),
             'products',
@@ -109,7 +118,8 @@ class ProductRequest extends FormRequest
         if (is_array($this->input('variants'))) {
             $normalized['variants'] = CatalogInputNormalizer::normalizeVariants(
                 $this->input('variants'),
-                $effectiveCode
+                $effectiveCode,
+                $this->replayedProduct?->id
             );
         }
 

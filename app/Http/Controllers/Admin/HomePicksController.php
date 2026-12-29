@@ -106,7 +106,7 @@ class HomePicksController extends Controller
         return response()->json(['version' => $version, 'message' => __('f08.picks.saved_order')]);
     }
 
-    public function move(Request $request, Product $product)
+    public function move(Request $request, int $product)
     {
         Gate::authorize('settings.manage_home_picks');
 
@@ -115,18 +115,18 @@ class HomePicksController extends Controller
             'version' => ['required', 'integer', 'min:1'],
         ]);
 
-        $version = $this->picks->move($request->user(), $product->id, $data['direction'], (int) $data['version']);
+        $version = $this->picks->move($request->user(), $product, $data['direction'], (int) $data['version']);
 
         return $request->expectsJson()
             ? response()->json(['version' => $version, 'message' => __('f08.picks.saved_order')])
             : redirect()->route('admin.picks.index')->with('notice', __('f08.picks.saved_order'));
     }
 
-    public function destroy(Request $request, Product $product)
+    public function destroy(Request $request, int $product)
     {
         Gate::authorize('settings.manage_home_picks');
 
-        $this->picks->removeProduct($request->user(), $product->id);
+        $this->picks->removeProduct($request->user(), $product);
         $config = $this->picks->sectionConfig();
 
         return $request->expectsJson()

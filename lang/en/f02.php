@@ -3,7 +3,7 @@
 return [
     'title' => 'Selected perfumes',
     'all' => 'View all perfumes',
-    'phrase' => 'A fragrance for every presence.',
+    'phrase' => 'Elegance has an invisible signature.',
     'featured_admin' => 'Show in selected perfumes on the homepage',
     'previous' => 'Previous',
     'next' => 'Next',

@@ -1,7 +1,7 @@
 <x-admin-layout>
     <h2>{{ $product ? __('catalog.edit') : __('catalog.create') }} — {{ __('catalog.products') }}</h2>
-    <div data-async-product-status role="status" aria-live="polite" hidden></div>
-    <form method="post" action="{{ $product ? route('admin.products.update', $product) : route('admin.products.store') }}" data-async-product-form data-image-url-template="{{ route('admin.products.images.store', ['product' => '__PRODUCT__']) }}">
+    <div data-async-product-status data-pending="{{ __('accounts.loading') }}" role="status" aria-live="polite" hidden></div>
+    <form method="post" action="{{ $product ? route('admin.products.update', $product) : route('admin.products.store') }}" data-async-product-form @if (! $product) data-creating @endif data-image-url-template="{{ route('admin.products.images.store', ['product' => '__PRODUCT__']) }}">
         @csrf
         @if ($product)
             @method('PATCH')
@@ -16,6 +16,26 @@
                 </option>
             @endforeach
         </select>
+
+        @php
+            $defaultPublicationStatus = auth()->user()?->can('catalog.publish') ? 'published' : 'draft';
+            $selectedPublicationStatus = old('publication_status', $product?->publication_status ?? $defaultPublicationStatus);
+        @endphp
+        <label for="publication_status">{{ __('catalog.publication_status') }}</label>
+        <select id="publication_status" name="publication_status" data-publication-status>
+            @can('catalog.publish')
+                <option value="published" @selected($selectedPublicationStatus === 'published')>{{ __('catalog.statuses.published') }}</option>
+            @endcan
+            <option value="draft" @selected($selectedPublicationStatus === 'draft')>{{ __('catalog.statuses.draft') }}</option>
+            @can('catalog.publish')
+                <option value="scheduled" @selected($selectedPublicationStatus === 'scheduled')>{{ __('catalog.statuses.scheduled') }}</option>
+            @endcan
+        </select>
+
+        <div data-published-at-wrap @if($selectedPublicationStatus !== 'scheduled') hidden @endif>
+            <label for="published_at">{{ __('catalog.published_at') }}</label>
+            <input id="published_at" name="published_at" type="datetime-local" value="{{ old('published_at', $product?->published_at?->format('Y-m-d\TH:i')) }}">
+        </div>
 
         <label for="brand_id">{{ __('catalog.brand') }}</label>
         <select id="brand_id" name="brand_id">
@@ -88,7 +108,7 @@
             @can('settings.manage_home_picks')
                 <input type="hidden" name="picks_field_present" value="1">
                 <label><input type="checkbox" name="add_to_picks" value="1" @checked(old('add_to_picks', $inPicks ?? false))> {{ __('f08.picks.add_checkbox') }}</label>
-                <small>{{ __('f08.picks.add_hint') }}</small>
+                <small class="admin-note admin-note--inline">{{ __('f08.picks.add_hint') }}</small>
             @endcan
             <label for="sort_order">{{ __('catalog.sort_order') }}</label>
             <input id="sort_order" type="number" name="sort_order" min="-9999" max="999999" value="{{ old('sort_order', $product?->sort_order ?? 0) }}">
@@ -140,22 +160,42 @@
         <button type="submit">{{ __('catalog.save') }}</button>
     </form>
     @can('catalog.manage_media')
-        <section class="admin-inline-image-upload" data-inline-image-upload data-success-text="{{ __('media.uploaded') }}" hidden>
+        <section
+            class="admin-inline-image-upload"
+            data-inline-image-upload
+            data-upload-error="{{ __('catalog.ux.retry_images') }}"
+            data-success-text="{{ __('media.uploaded') }}"
+            data-saved-prompt="{{ __('catalog.ux.product_saved_upload_images') }}"
+            data-max-error="{{ __('catalog.ux.max_images_error') }}"
+            hidden
+        >
             <h3>{{ __('media.product_images') }}</h3>
-            <p>{{ __('catalog.ux.product_image_after_save') }}</p>
+            <p class="admin-catalog-tip">{{ __('catalog.ux.max_images_hint') }}</p>
             <form method="post" enctype="multipart/form-data" data-inline-image-form>
                 @csrf
-                <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple required>
+                <input type="hidden" name="upload_command" value="{{ (string) \Illuminate\Support\Str::uuid() }}" data-upload-command>
+                <input type="file" name="images[]" accept="image/jpeg,image/png,image/webp" multiple required data-max-files="3">
                 <label>{{ __('ui.common.alt') }} (AR) <input name="alt_ar"></label>
                 <label>{{ __('ui.common.alt') }} (EN) <input name="alt_en"></label>
                 <label>{{ __('ui.common.alt') }} (HE) <input name="alt_he"></label>
                 <button type="submit">{{ __('media.upload_images') }}</button>
             </form>
-            <p data-inline-image-status role="status" aria-live="polite" hidden></p>
+            <p data-inline-image-status data-pending="{{ __('f01.loading') }}" role="status" aria-live="polite" hidden></p>
+            <div class="promo-actions" data-inline-post-actions>
+                <a class="promo-btn promo-btn-primary" href="#" data-product-preview-link>{{ __('catalog.ux.preview_product') }}</a>
+                <a class="promo-btn" href="{{ route('admin.products.create') }}" data-product-add-another>{{ __('catalog.ux.add_new_product') }}</a>
+            </div>
         </section>
     @endcan
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const pubStatus = document.querySelector('[data-publication-status]');
+    const pubAtWrap = document.querySelector('[data-published-at-wrap]');
+    if (pubStatus && pubAtWrap) {
+        const syncPubAt = () => { pubAtWrap.hidden = pubStatus.value !== 'scheduled'; };
+        pubStatus.addEventListener('change', syncPubAt);
+        syncPubAt();
+    }
     const rows = document.querySelector('[data-variant-rows]');
     const add = document.querySelector('[data-add-variant]');
     const type = document.querySelector('[data-product-type]');

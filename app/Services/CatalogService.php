@@ -135,6 +135,10 @@ class CatalogService
                 $data['specifications'] ?? []
             );
 
+            if (($data['publication_status'] ?? null) === 'published') {
+                $data['published_at'] = $data['published_at'] ?? now();
+            }
+
             $product = Product::create($data);
 
             if ($categoryIds !== []) {
@@ -165,6 +169,12 @@ class CatalogService
             $type = $data['product_type'] ?? $locked->product_type;
             if (array_key_exists('specifications', $data)) {
                 $data['specifications'] = $this->filterSpecifications($type, $data['specifications'] ?? []);
+            }
+
+            if (($data['publication_status'] ?? null) === 'published') {
+                $data['published_at'] = $data['published_at'] ?? $locked->published_at ?? now();
+            } elseif (($data['publication_status'] ?? null) === 'draft') {
+                $data['published_at'] = null;
             }
 
             $data['version'] = $locked->version + 1;

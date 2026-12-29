@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Exceptions\OrderQuoteChangedException;
 use App\Models\Coupon;
 use App\Models\CouponReservation;
-use App\Models\NotificationOutbox;
 use App\Models\Order;
 use App\Models\OrderIdempotency;
+use App\Models\OutboundMessage;
 use App\Models\ProductVariant;
 use App\Services\CatalogService;
 use App\Services\OrderService;
@@ -118,7 +118,7 @@ class OrdersTest extends TestCase
         $this->assertSame(38000, $order->final_total_agorot);
         $this->assertSame(10, $variant->refresh()->stock_quantity);
         $this->assertSame(1, CouponReservation::where('coupon_id', Coupon::where('code', 'ORDER10')->value('id'))->count());
-        $this->assertSame(1, NotificationOutbox::where('order_id', $order->id)->count());
+        $this->assertSame(1, OutboundMessage::where('order_id', $order->id)->where('channel', 'telegram')->count());
         $this->assertSame(1, OrderIdempotency::where('order_id', $order->id)->count());
         $this->assertSame(1, $order->items()->count());
 

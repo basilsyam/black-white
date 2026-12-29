@@ -161,5 +161,11 @@ return [
         'name_placeholder_he' => 'e.g. דיור',
         'product_image_after_save' => 'After saving, open the product page to upload and choose the primary image. It appears on the product card and detail page.',
         'advanced_product_fields' => 'Optional advanced settings',
+        'product_saved_upload_images' => 'Product saved! Now upload up to 3 product images.',
+        'retry_images' => 'Product saved. Image upload failed. Check the file and retry the upload here without saving the product again.',
+        'max_images_hint' => 'Select 1 to 3 images (JPG / PNG / WebP).',
+        'max_images_error' => 'You can upload up to 3 images maximum.',
+        'preview_product' => 'Preview Product',
+        'add_new_product' => 'Add New Product',
     ],
 ];

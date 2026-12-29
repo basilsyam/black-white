@@ -249,77 +249,81 @@ class TelegramOrderNotificationService
             : 'غير محدد';
 
         $lines = [
-            "طلب جديد #{$order->order_number} ({$order->public_reference})",
+            "🛍️ طلب جديد #{$order->order_number}",
+            "🔖 المرجع: {$order->public_reference}",
         ];
 
         if ($order->invoice?->invoice_number) {
-            $lines[] = "رقم الفاتورة: {$order->invoice->invoice_number}";
+            $lines[] = "🧾 الفاتورة: {$order->invoice->invoice_number}";
         }
 
-        $lines[] = "التاريخ: {$date}";
-        $lines[] = "المصدر: {$sourceLabel} | الفئة: {$audienceLabel}";
-        $lines[] = 'الزبون: '.$this->sanitize($order->customer_name);
+        $lines[] = "📅 التاريخ: {$date}";
+        $lines[] = "🏷️ الفئة: {$audienceLabel} • {$sourceLabel}";
+        $lines[] = '──────────';
+        $lines[] = '👤 الزبون: '.$this->sanitize($order->customer_name);
         $phoneDisplay = $this->sanitize($order->phone_e164 ?: $order->phone_display ?: $order->phone_normalized);
-        $lines[] = 'الهاتف: '.($phoneDisplay !== '' ? $phoneDisplay : 'غير متوفر');
-        $lines[] = 'العنوان: '.($addressParts !== [] ? implode(' - ', $addressParts) : '—');
+        $lines[] = '📞 الهاتف: '.($phoneDisplay !== '' ? $phoneDisplay : 'غير متوفر');
+        $lines[] = '📍 العنوان: '.($addressParts !== [] ? implode('، ', $addressParts) : '—');
 
         if ($order->delivery_instructions) {
-            $lines[] = 'تعليمات التوصيل: '.$this->sanitize($order->delivery_instructions);
+            $lines[] = '📌 تعليمات التوصيل: '.$this->sanitize($order->delivery_instructions);
         }
 
-        $lines[] = '';
-        $lines[] = 'المنتجات:';
+        $lines[] = '──────────';
+        $lines[] = '📦 المنتجات:';
 
         foreach ($order->items as $item) {
             $name = $this->sanitize($item->product_name);
             $variant = $this->sanitize($item->variant_name);
             $qty = (int) $item->quantity;
             if ($item->isGift()) {
-                $lines[] = "• [هدية مجانية] {$name} ({$variant}) × {$qty} = 0.00 ₪";
+                $lines[] = "  🎁 [هدية مجانية] {$name} ({$variant}) × {$qty} — 0.00 ₪";
             } else {
                 $lineTotal = Money::fromAgorot((int) $item->final_line_total_agorot);
-                $lines[] = "• {$name} ({$variant}) × {$qty} = {$lineTotal} ₪";
+                $lines[] = "  • {$name} ({$variant}) × {$qty} — {$lineTotal} ₪";
             }
         }
 
         $promoSnapshots = is_array($order->promotional_offers_snapshot) ? $order->promotional_offers_snapshot : [];
         if ($promoSnapshots !== []) {
             $lines[] = '';
-            $lines[] = 'العروض الترويجية المطبقة:';
+            $lines[] = '✨ العروض المطبقة:';
             foreach ($promoSnapshots as $snap) {
                 $offerName = $this->sanitize($snap['name_ar'] ?? $snap['name_en'] ?? 'عرض ترويجي');
                 $disc = Money::fromAgorot((int) ($snap['discount_agorot'] ?? 0));
-                $lines[] = "• {$offerName} (خصم: {$disc} ₪)";
+                $lines[] = "  • {$offerName} (خصم: {$disc} ₪)";
             }
         }
 
-        $lines[] = '';
-        $lines[] = 'المجموع الأصلي: '.Money::fromAgorot((int) $order->original_merchandise_agorot).' ₪';
+        $lines[] = '──────────';
+        $lines[] = '💵 المجموع الأصلي: '.Money::fromAgorot((int) $order->original_merchandise_agorot).' ₪';
 
         $unitOfferDisc = (int) $order->offer_discount_agorot;
         $promoDisc = (int) $order->promotional_offer_discount_agorot;
         $couponDisc = (int) $order->merchandise_coupon_discount_agorot + (int) $order->delivery_coupon_discount_agorot;
 
         if ($unitOfferDisc > 0) {
-            $lines[] = 'خصم عروض المنتجات: -'.Money::fromAgorot($unitOfferDisc).' ₪';
+            $lines[] = '🏷️ خصم العروض: -'.Money::fromAgorot($unitOfferDisc).' ₪';
         }
         if ($promoDisc > 0) {
-            $lines[] = 'خصم العروض الترويجية: -'.Money::fromAgorot($promoDisc).' ₪';
+            $lines[] = '🏷️ خصم العروض الترويجية: -'.Money::fromAgorot($promoDisc).' ₪';
         }
         if ($couponDisc > 0) {
-            $lines[] = 'خصم الكوبون: -'.Money::fromAgorot($couponDisc).' ₪';
+            $lines[] = '🎟️ خصم الكوبون: -'.Money::fromAgorot($couponDisc).' ₪';
         }
 
         $deliveryNet = max(0, (int) $order->delivery_fee_agorot - (int) $order->delivery_coupon_discount_agorot);
-        $lines[] = 'التوصيل: '.Money::fromAgorot($deliveryNet).' ₪';
-        $lines[] = 'الإجمالي النهائي: '.Money::fromAgorot((int) $order->final_total_agorot).' ₪';
-        $lines[] = "طريقة الدفع: {$paymentMethod}";
+        $lines[] = '🚚 التوصيل: '.Money::fromAgorot($deliveryNet).' ₪';
+        $lines[] = '💰 الإجمالي النهائي: '.Money::fromAgorot((int) $order->final_total_agorot).' ₪';
+        $lines[] = "💳 طريقة الدفع: {$paymentMethod}";
 
         if ($order->customer_notes) {
-            $lines[] = 'ملاحظات الزبون: '.$this->sanitize($order->customer_notes);
+            $lines[] = '──────────';
+            $lines[] = '📝 ملاحظات الزبون: '.$this->sanitize($order->customer_notes);
         }
 
-        $lines[] = 'إدارة الطلب: '.route('admin.orders.show', $order);
+        $lines[] = '──────────';
+        $lines[] = '🔗 إدارة الطلب: '.route('admin.orders.show', $order);
 
         return implode("\n", $lines);
     }

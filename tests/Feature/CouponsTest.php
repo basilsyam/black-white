@@ -289,4 +289,115 @@ class CouponsTest extends TestCase
             ->assertJsonPath('audience', 'retail')
             ->assertJsonPath('merchandise_discount_agorot', 2000);
     }
+
+    public function test_per_phone_limit_blocks_bypass_between_guest_and_logged_in_account(): void
+    {
+        $product = $this->product('200.00');
+        $variantId = $product->variants->first()->id;
+        $coupon = $this->coupon(['code' => 'ONCEONLY', 'per_phone_limit' => 1]);
+        $service = app(CouponService::class);
+
+        $customer = User::forceCreate([
+            'name' => 'Clever Customer',
+            'username' => 'clever_'.uniqid(),
+            'password' => bcrypt('SecretPass123!'),
+            'account_type' => 'retail_customer',
+            'active' => true,
+            'phone' => '+970599982722',
+        ]);
+
+        // 1) Guest reserves ONCEONLY with the customer's registered phone
+        $guestQuote = $service->quote(
+            [['variant_id' => $variantId, 'quantity' => 1]],
+            ['ONCEONLY'],
+            null,
+            '+970599982722',
+        );
+        $service->reserve(['ONCEONLY'], 'ORD-GUEST-1', $guestQuote, null, '+970599982722');
+
+        // 2) Same customer logs in and tries to reuse ONCEONLY even with a different phone
+        $loggedQuote = $service->quote(
+            [['variant_id' => $variantId, 'quantity' => 1]],
+            ['ONCEONLY'],
+            $customer,
+            '+970599111222',
+        );
+        $this->assertSame('phone_limit_reached', $loggedQuote['ineligible'][0]['reason']);
+
+        $this->expectException(ValidationException::class);
+        $service->reserve(['ONCEONLY'], 'ORD-AUTH-2', $loggedQuote, $customer, '+970599111222');
+    }
+
+    public function test_free_delivery_coupon_saves_without_value_field(): void
+    {
+        $owner = $this->owner();
+
+        $this->actingAs($owner)->post('/admin/coupons', [
+            'code' => 'freeship',
+            'name' => 'Free Delivery',
+            'type' => 'delivery',
+            'audience' => 'retail',
+            'retail_method' => 'free',
+            'scope_type' => 'all',
+            'status' => 'active',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('coupons', [
+            'code' => 'FREESHIP',
+            'type' => 'delivery',
+            'retail_method' => 'free',
+            'retail_value' => 0,
+        ]);
+    }
+
+    public function test_coupon_with_one_blank_audience_saves_and_can_be_edited_later_for_both_and_dates(): void
+    {
+        $owner = $this->owner();
+
+        // Create with audience=both but wholesale left blank -> saves cleanly for retail only
+        $this->actingAs($owner)->post('/admin/coupons', [
+            'code' => 'FLEX10',
+            'name' => 'Flexible Coupon',
+            'type' => 'merchandise',
+            'audience' => 'both',
+            'retail_method' => 'fixed_order',
+            'retail_value' => '10',
+            'wholesale_method' => '',
+            'wholesale_value' => '',
+            'scope_type' => 'all',
+            'ends_at' => '2026-12-31T23:59',
+            'status' => 'active',
+        ])->assertRedirect();
+
+        $coupon = Coupon::where('code', 'FLEX10')->firstOrFail();
+        $this->assertSame('retail', $coupon->audience);
+        $this->assertSame(1000, $coupon->retail_value);
+        $this->assertNull($coupon->wholesale_method);
+
+        // Edit later to enable wholesale and shorten end date
+        $this->actingAs($owner)->patch("/admin/coupons/{$coupon->id}", [
+            'version' => $coupon->version,
+            'code' => 'FLEX10',
+            'name' => 'Flexible Coupon',
+            'type' => 'merchandise',
+            'audience' => 'both',
+            'retail_method' => 'fixed_order',
+            'retail_value' => '10.00',
+            'wholesale_method' => 'percentage',
+            'wholesale_value' => '15',
+            'scope_type' => 'all',
+            'ends_at' => '2026-12-29T18:00',
+            'status' => 'active',
+        ])->assertRedirect();
+
+        $coupon->refresh();
+        $this->assertSame('both', $coupon->audience);
+        $this->assertSame(1000, $coupon->retail_value);
+        $this->assertSame('percentage', $coupon->wholesale_method);
+        $this->assertSame(1500, $coupon->wholesale_value);
+
+        $this->actingAs($owner)
+            ->get(route('admin.coupons.show', $coupon))
+            ->assertOk();
+    }
 }

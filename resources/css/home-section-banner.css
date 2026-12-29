@@ -1,0 +1,77 @@
+/* The approved artwork stays unmirrored, uncropped and 3:1 in every locale. */
+.home-section-banner {
+    --banner-ink: #fff8ee;
+    --banner-surface: #15110c;
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--banner-surface);
+    color: var(--banner-ink);
+}
+.home-section-banner--light { --banner-ink: #201a13; --banner-surface: #f3efe8; }
+.home-section-banner__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 1;
+    object-fit: contain;
+    filter: none;
+    transform: none;
+}
+.home-section-banner__copy {
+    position: absolute;
+    left: 3%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 39%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(12px, 1.5cqi, 22px);
+    text-align: start;
+}
+.home-section-banner__copy p {
+    margin: 0;
+    font-size: clamp(1.125rem, 2.1cqi, 1.9rem);
+    font-weight: 600;
+    line-height: 1.5;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: inherit;
+}
+.home-section-banner__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid currentColor;
+    border-radius: 7px;
+    font-size: clamp(.875rem, 1.15cqi, 1rem);
+    font-weight: 600;
+    line-height: 1.5;
+    color: inherit;
+    background: var(--banner-surface);
+    text-decoration: none;
+    text-align: center;
+    transition: background-color .18s ease, color .18s ease;
+}
+.home-section-banner__link:hover { background: var(--banner-ink); color: var(--banner-surface); }
+.home-section-banner__link:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+@media (max-width: 767px) {
+    .home-section-banner__copy {
+        position: static;
+        transform: none;
+        width: auto;
+        padding: 18px;
+        gap: 12px;
+    }
+    .home-section-banner__copy p { font-size: 1.125rem; }
+    .home-section-banner__link { font-size: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .home-section-banner__link { transition: none; }
+}

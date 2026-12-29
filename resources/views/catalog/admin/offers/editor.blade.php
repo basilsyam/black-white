@@ -26,7 +26,10 @@
     </div>
     <fieldset data-offer-types hidden><legend>{{ __('catalog.product_type') }}</legend>@foreach(\App\Models\Product::TYPES as $type)<label><input type="checkbox" name="scope_product_types[]" value="{{ $type }}" @checked(in_array($type, $offer?->scope_product_types ?? []))>{{ __('catalog.types.'.$type) }}</label>@endforeach</fieldset>
     <label>{{ __('f07.placement') }}<select name="placement">@foreach(['offers_only','home_and_offers'] as $place)<option value="{{ $place }}" @selected(old('placement', $offer?->placement ?? 'offers_only') === $place)>{{ __('f07.'.$place) }}</option>@endforeach</select></label>
-    <p>{{ __('f07.placement_help') }}</p><p>{{ __('f07.timezone') }}</p>
+    <div class="admin-note" role="note">
+        <span>• {{ __('f07.placement_help') }}</span>
+        <span>• {{ __('f07.timezone') }}</span>
+    </div>
     @include('catalog.admin.offers.audiences')
     <p data-offer-overlap>{{ __('f07.overlap') }}</p>
     <label><input type="checkbox" name="review_replacements" value="1">{{ __('f07.acknowledge') }}</label>

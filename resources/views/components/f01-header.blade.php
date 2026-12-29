@@ -37,7 +37,7 @@
 </header>
 <div class="f01-overlays" data-f01-overlays>
     <dialog id="f01-search" class="f01-panel f01-search" aria-label="{{ __('catalog.search') }}">
-        <div class="f01-panel-title"><img src="{{ $logo }}" class="f01-mobile f01-logo-image" alt="{{ config('app.name') }}"><h2>{{ __('catalog.search') }}</h2><x-f01-close /></div>
+        <div class="f01-panel-title"><img loading="lazy" decoding="async" src="{{ $logo }}" class="f01-mobile f01-logo-image" alt="{{ config('app.name') }}"><h2>{{ __('catalog.search') }}</h2><x-f01-close /></div>
         <form action="{{ route('catalog.index') }}" method="get" data-f01-search data-suggestions="{{ route('search.suggestions') }}" data-autocomplete="{{ route('search.autocomplete') }}">
             <div class="f01-search-field"><x-f01-icon name="search" /><input name="q" type="search" maxlength="120" placeholder="{{ __('catalog.search') }}" aria-label="{{ __('catalog.search') }}"><button type="submit">{{ __('f01.view_all') }}</button></div>
             <div data-f01-suggestions class="f01-suggestions"></div>
@@ -45,7 +45,7 @@
         </form>
     </dialog>
     <dialog id="f01-menu" class="f01-panel f01-drawer f01-leading" aria-label="{{ __('ui.navigation') }}">
-        <div class="f01-panel-title"><img src="{{ $logo }}" class="f01-logo-image" alt="{{ config('app.name') }}"><x-f01-close /></div>
+        <div class="f01-panel-title"><img loading="lazy" decoding="async" src="{{ $logo }}" class="f01-logo-image" alt="{{ config('app.name') }}"><x-f01-close /></div>
         <div class="f01-list f01-scroll">
             <a href="{{ route('home') }}">{{ __('ui.home') }}</a>
             <a href="{{ route('catalog.index') }}">{{ __('catalog.all_products') }}</a>

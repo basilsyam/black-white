@@ -11,39 +11,72 @@
         @endif
     @endcan
 
-    <section>
-        <p>{{ __('order.full_name') }}: <bdi dir="auto">{{ $order->customer_name }}</bdi> ({{ $order->customer_audience }}, {{ $order->source }}, {{ $order->language }})</p>
-        <p>
-            {{ __('order.phone') }}: <bdi dir="ltr">{{ $order->phone_display }}</bdi>
-            | <a href="https://wa.me/{{ ltrim($order->phone_normalized, '+') }}" target="_blank" rel="noopener noreferrer">{{ __('order.whatsapp_contact') }}</a>
-            | <a href="tel:{{ str_starts_with($order->phone_normalized, '+') ? $order->phone_normalized : '+'.$order->phone_normalized }}">{{ __('ui.common.call') }}</a>
-            | <button type="button" data-copy-phone="{{ str_starts_with($order->phone_normalized, '+') ? $order->phone_normalized : '+'.$order->phone_normalized }}">{{ __('phone.copy') }}</button>
-        </p>
-        <p>{{ __('order.delivery_region') }}: {{ $order->delivery_region_snapshot['name_'.app()->getLocale()] ?? $order->delivery_region_snapshot['name_en'] }}</p>
-        <p>{{ __('order.address') }}: <bdi dir="auto">{{ $order->governorate }}, {{ $order->street }}, {{ $order->building_identifier }}</bdi></p>
-        <p>{{ __('order.status') }}: {{ __("order.statuses.{$order->status}") }} | {{ __('ui.common.payment_status') }}: {{ $order->payment_status }}</p>
-        <p>
-            {{ __('order.total') }}: {{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} ILS
-            @can('payments.view')
-                ({{ __('ui.common.paid') }}: {{ \App\Support\Money::fromAgorot($order->paid_amount_agorot) }} ILS)
-            @endcan
-        </p>
-        @if ($order->customer_notes)
-            <p>{{ __('ui.common.customer_notes') }}: <bdi dir="auto">{{ $order->customer_notes }}</bdi></p>
-        @endif
-        @if ($order->invoice)
-            <p>
-                {{ __('order.invoice.number') }}: <bdi dir="ltr">{{ $order->invoice->invoice_number }}</bdi>
-                — <a href="{{ route('admin.orders.invoice', $order) }}" target="_blank" rel="noopener">{{ __('order.invoice.print_button') }}</a>
-            </p>
-        @endif
+    <section class="admin-order-summary">
+        <dl class="admin-order-dl">
+            <div>
+                <dt>{{ __('order.full_name') }}</dt>
+                <dd><bdi dir="auto">{{ $order->customer_name }}</bdi> <small class="admin-optional">({{ $order->customer_audience }} · {{ $order->source }} · {{ strtoupper($order->language) }})</small></dd>
+            </div>
+            <div>
+                <dt>{{ __('order.phone') }}</dt>
+                <dd class="admin-order-phone">
+                    <bdi dir="ltr">{{ $order->phone_display }}</bdi>
+                    <span class="admin-order-phone__actions">
+                        <a class="admin-button" href="https://wa.me/{{ ltrim($order->phone_normalized, '+') }}" target="_blank" rel="noopener noreferrer">{{ __('order.whatsapp_contact') }}</a>
+                        <a class="admin-button" href="tel:{{ str_starts_with($order->phone_normalized, '+') ? $order->phone_normalized : '+'.$order->phone_normalized }}">{{ __('ui.common.call') }}</a>
+                        <button type="button" data-copy-phone="{{ str_starts_with($order->phone_normalized, '+') ? $order->phone_normalized : '+'.$order->phone_normalized }}">{{ __('phone.copy') }}</button>
+                    </span>
+                </dd>
+            </div>
+            <div>
+                <dt>{{ __('order.delivery_region') }}</dt>
+                <dd>{{ $order->delivery_region_snapshot['name_'.app()->getLocale()] ?? $order->delivery_region_snapshot['name_en'] }}</dd>
+            </div>
+            <div>
+                <dt>{{ __('order.address') }}</dt>
+                <dd><bdi dir="auto">{{ $order->governorate }}, {{ $order->street }}, {{ $order->building_identifier }}</bdi></dd>
+            </div>
+            <div>
+                <dt>{{ __('order.status') }}</dt>
+                <dd>
+                    <span class="promo-badge">{{ __("order.statuses.{$order->status}") }}</span>
+                    <span class="promo-badge">{{ __('ui.common.payment_status') }}: {{ \Illuminate\Support\Facades\Lang::has('tracking.payments.'.$order->payment_status) ? __('tracking.payments.'.$order->payment_status) : $order->payment_status }}</span>
+                </dd>
+            </div>
+            <div>
+                <dt>{{ __('order.total') }}</dt>
+                <dd>
+                    <strong><bdi dir="ltr">{{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} ILS</bdi></strong>
+                    @can('payments.view')
+                        <small class="admin-optional">({{ __('ui.common.paid') }}: <bdi dir="ltr">{{ \App\Support\Money::fromAgorot($order->paid_amount_agorot) }} ILS</bdi>)</small>
+                    @endcan
+                </dd>
+            </div>
+            @if ($order->customer_notes)
+                <div class="admin-order-dl__full">
+                    <dt>{{ __('ui.common.customer_notes') }}</dt>
+                    <dd><bdi dir="auto">{{ $order->customer_notes }}</bdi></dd>
+                </div>
+            @endif
+            @if ($order->invoice)
+                <div class="admin-order-dl__full">
+                    <dt>{{ __('order.invoice.number') }}</dt>
+                    <dd class="admin-order-phone">
+                        <bdi dir="ltr">{{ $order->invoice->invoice_number }}</bdi>
+                        <a class="admin-button" href="{{ route('admin.orders.invoice', $order) }}" target="_blank" rel="noopener">{{ __('order.invoice.print_button') }}</a>
+                    </dd>
+                </div>
+            @endif
+        </dl>
     </section>
 
     @can('orders.change_tracking')
         <section class="c01-admin-card">
-            <h3>{{ __('c01.inquiries') }}</h3>
+            <details class="admin-order-accordion" @if($order->returnInquiries->isNotEmpty() || $errors->any()) open @endif>
+                <summary><h3>{{ __('c01.inquiries') }} @if($order->returnInquiries->isNotEmpty())<span class="admin-optional">({{ $order->returnInquiries->count() }})</span>@endif</h3></summary>
+                <div class="admin-order-accordion__body">
             @if (!$order->delivered_at)<p class="c01-guidance">{{ __('c01.delivery_unknown') }}</p>@endif
-            <form method="post" action="{{ route('admin.orders.return_inquiries.store', $order) }}">
+            <form class="c01-inquiry-form" method="post" action="{{ route('admin.orders.return_inquiries.store', $order) }}">
                 @csrf
                 <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <label>{{ __('c01.request_type') }} <select name="request_type" required>@foreach (['return', 'exchange', 'defect', 'error'] as $type)<option value="{{ $type }}">{{ __('c01.types.'.$type) }}</option>@endforeach</select></label>
@@ -54,10 +87,10 @@
                         @endforeach
                     </select>
                 </label>
-                <label><input type="checkbox" name="unopened_confirmed" value="1"> {{ __('promotional_offers.returns.unopened_confirmed') }}</label>
                 <label>{{ __('c01.reported_at') }} <input type="datetime-local" name="reported_at" value="{{ old('reported_at') }}" required></label>
-                <label>{{ __('c01.description') }} <textarea name="description" required maxlength="1000">{{ old('description') }}</textarea></label>
-                <fieldset><legend>{{ __('order.product') }}</legend>
+                <label class="c01-full"><input type="checkbox" name="unopened_confirmed" value="1"> {{ __('promotional_offers.returns.unopened_confirmed') }}</label>
+                <label class="c01-full">{{ __('c01.description') }} <textarea name="description" required maxlength="1000">{{ old('description') }}</textarea></label>
+                <fieldset class="c01-full"><legend>{{ __('order.product') }}</legend>
                     @foreach ($order->items as $item)
                         <label><bdi dir="auto">{{ $item->product_name }} · {{ $item->variant_name }}</bdi> ({{ $item->quantity }})
                             <input type="number" name="items[{{ $item->id }}]" min="0" max="{{ $item->quantity }}" value="{{ old('items.'.$item->id, 0) }}" aria-label="{{ $item->product_name }} — {{ __('order.quantity') }}">
@@ -65,7 +98,7 @@
                         @if ($item->offer_id || $item->offer_snapshot || $item->promotional_offer_id || $item->promotional_offer_snapshot)<p class="c01-guidance">{{ __('c01.offer_warning') }}</p>@endif
                     @endforeach
                 </fieldset>
-                <button type="submit">{{ __('c01.record_inquiry') }}</button>
+                <div class="c01-full"><button type="submit">{{ __('c01.record_inquiry') }}</button></div>
             </form>
             @foreach ($order->returnInquiries as $inquiry)
                 <article class="c01-inquiry">
@@ -144,6 +177,8 @@
                 </article>
             @endforeach
             <p class="c01-guidance">{{ __('c01.refund_reminder') }}</p>
+                </div>
+            </details>
         </section>
     @endcan
 

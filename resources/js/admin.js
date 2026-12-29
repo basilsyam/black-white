@@ -5,8 +5,6 @@ import './phone-field';
 import './f08-admin';
 import './f16-staff';
 import './f19-resilience';
-import './brand-save';
-import './category-save';
 const root = document.documentElement;
 
 const setTheme = (theme) => {
@@ -82,15 +80,10 @@ document.querySelectorAll('.admin-content table').forEach((table) => {
 });
 
 document.querySelectorAll('form').forEach((form) => {
-    if (form.matches('[data-f16-staff-search-form], [data-f16-staff-recovery], [data-f16-staff-mutation], [data-offer-form], [data-picks-toggle-form], [data-brand-ajax], [data-category-ajax]')) {
+    if (form.matches('[data-f16-staff-search-form], [data-f16-staff-recovery], [data-f16-staff-mutation], [data-offer-form], [data-picks-toggle-form], [data-brand-ajax], [data-category-ajax], [data-async-product-form], [data-inline-image-form], [data-coupon-status-form]')) {
         return;
     }
     const isPost = (form.method || 'get').toLowerCase() === 'post';
-    let dirty = false;
-    if (isPost) {
-        form.addEventListener('input', () => { dirty = true; });
-        form.addEventListener('change', () => { dirty = true; });
-    }
     form.addEventListener('submit', (event) => {
         if (!isPost) return;
         if (form.dataset.submitting === 'true') {
@@ -98,7 +91,6 @@ document.querySelectorAll('form').forEach((form) => {
             return;
         }
         form.dataset.submitting = 'true';
-        dirty = false;
         const submitter = event.submitter;
         if (submitter) {
             submitter.disabled = true;
@@ -106,14 +98,6 @@ document.querySelectorAll('form').forEach((form) => {
             submitter.setAttribute('aria-busy', 'true');
         }
     });
-    if (isPost) {
-        window.addEventListener('beforeunload', (event) => {
-            if (dirty && form.dataset.submitting !== 'true') {
-                event.preventDefault();
-                event.returnValue = '';
-            }
-        });
-    }
 });
 
 document.querySelectorAll('input[type="file"][accept*="image"]').forEach((input) => {
@@ -208,4 +192,130 @@ document.querySelectorAll('form:has([data-catalog-locales])').forEach((form) => 
 
     nameInputs.forEach((input) => input.addEventListener('input', syncPreviews));
     syncPreviews();
+});
+
+/* Unified AJAX save for brand and category forms (DRY) */
+document.querySelectorAll('[data-brand-ajax], [data-category-ajax]').forEach((form) => {
+    const isBrand = form.hasAttribute('data-brand-ajax');
+    const isCreate = (isBrand ? form.dataset.brandCreate : form.dataset.categoryCreate) === '1';
+    const status = document.querySelector(isBrand ? '[data-brand-save-status]' : '[data-category-save-status]');
+    const button = form.querySelector('button[type="submit"]');
+    let saving = false;
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (saving || !form.reportValidity()) return;
+        saving = true;
+        if (button) { button.disabled = true; button.classList.add('is-pending'); button.setAttribute('aria-busy', 'true'); }
+        if (status) { status.hidden = true; status.className = ''; }
+        form.querySelectorAll('[aria-invalid="true"]').forEach((input) => input.removeAttribute('aria-invalid'));
+
+        try {
+            const csrfToken = form.querySelector('[name="_token"]')?.value || '';
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                credentials: 'same-origin',
+                cache: 'no-store',
+            });
+            const payload = response.status === 204 ? null : await response.json().catch(() => null);
+            if (!response.ok) {
+                const [name, messages] = Object.entries(payload?.errors || {})[0] || [];
+                const input = name ? form.elements.namedItem(name) : null;
+                if (input instanceof HTMLElement) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+                if (status) {
+                    status.textContent = messages?.[0] || payload?.message || form.dataset.errorText;
+                    status.className = 'admin-alert admin-alert-error';
+                    status.hidden = false;
+                    if (!input) status.focus();
+                }
+                return;
+            }
+            if (isCreate) {
+                form.reset();
+                form.querySelector('[name="name_en"]')?.focus();
+            }
+            if (status) {
+                status.textContent = form.dataset.successText;
+                status.className = 'admin-alert admin-alert-success';
+                status.hidden = false;
+            }
+        } catch {
+            if (status) {
+                status.textContent = form.dataset.networkText;
+                status.className = 'admin-alert admin-alert-error';
+                status.hidden = false;
+                status.focus();
+            }
+        } finally {
+            saving = false;
+            if (button) { button.disabled = false; button.classList.remove('is-pending'); button.removeAttribute('aria-busy'); }
+        }
+    });
+});
+
+/* In-place AJAX status toggle & archive for Coupon show page */
+document.querySelectorAll('[data-coupon-status-form]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (form.dataset.submitting === 'true') return;
+        form.dataset.submitting = 'true';
+        const btn = form.querySelector('button[type="submit"]');
+        const statusBox = document.querySelector('[data-coupon-action-status]');
+        const badge = document.querySelector('[data-coupon-status-badge]');
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('is-pending');
+            btn.setAttribute('aria-busy', 'true');
+        }
+        if (statusBox) {
+            statusBox.hidden = true;
+            statusBox.className = '';
+        }
+        try {
+            const csrfToken = form.querySelector('input[name="_token"]')?.value || document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const res = await fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: new FormData(form),
+                credentials: 'same-origin',
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.message || Object.values(data.errors || {}).flat()[0] || 'Error');
+            }
+            if (badge && data.status_label) {
+                badge.textContent = data.status_label;
+                badge.classList.remove('promo-badge-status-active', 'promo-badge-status-paused');
+                badge.classList.add(data.status === 'active' ? 'promo-badge-status-active' : 'promo-badge-status-paused');
+            }
+            if (form.dataset.toggleStatus === '1' && data.next_action && btn) {
+                form.action = data.next_action;
+                btn.textContent = data.next_label;
+            }
+            if (form.dataset.archive === '1') {
+                form.hidden = true;
+                document.querySelector('[data-coupon-status-form][data-toggle-status="1"]')?.setAttribute('hidden', '');
+            }
+            if (statusBox) {
+                statusBox.textContent = data.message || '';
+                statusBox.className = 'admin-alert admin-alert-success';
+                statusBox.hidden = false;
+            }
+        } catch (err) {
+            if (statusBox) {
+                statusBox.textContent = err.message || 'Error';
+                statusBox.className = 'admin-alert admin-alert-error';
+                statusBox.hidden = false;
+            }
+        } finally {
+            delete form.dataset.submitting;
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove('is-pending');
+                btn.removeAttribute('aria-busy');
+            }
+        }
+    });
 });

@@ -33,7 +33,11 @@ class ProductController extends Controller
             'archived' => ['nullable', 'in:0,1'],
         ]);
 
-        $query = Product::query()->with(['brand', 'categories', 'variants']);
+        $query = Product::query()
+            ->select(['id', 'internal_code', 'name_ar', 'name_en', 'name_he', 'product_type',
+                'brand_id', 'publication_status', 'deleted_at'])
+            ->with('brand:id,name_ar,name_en,name_he')
+            ->withCount('variants');
         if (($filter['archived'] ?? '0') === '1') {
             $query->onlyTrashed();
         } else {
@@ -125,6 +129,9 @@ class ProductController extends Controller
     public function update(ProductRequest $request, Product $product)
     {
         $data = $request->validated();
+        if (isset($data['publication_status']) && $data['publication_status'] !== $product->publication_status && in_array($data['publication_status'], ['published', 'scheduled'], true)) {
+            Gate::authorize('catalog.publish');
+        }
         $version = (int) $data['version'];
         unset($data['add_to_picks']);
         $product = $this->catalog->updateProduct($product, $data, $version);

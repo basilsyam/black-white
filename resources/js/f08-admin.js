@@ -20,8 +20,17 @@ const asyncProductStatus = document.querySelector('[data-async-product-status]')
 if (asyncProductForm && asyncProductStatus) {
     asyncProductForm.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (asyncProductForm.dataset.submitting === 'true' || asyncProductForm.dataset.created) return;
+        asyncProductForm.dataset.submitting = 'true';
         const submitter = event.submitter || asyncProductForm.querySelector('[type="submit"]');
-        asyncProductStatus.hidden = true;
+        if (submitter) {
+            submitter.disabled = true;
+            submitter.classList.add('is-pending');
+            submitter.setAttribute('aria-busy', 'true');
+        }
+        asyncProductStatus.textContent = asyncProductStatus.dataset.pending;
+        asyncProductStatus.hidden = false;
+        asyncProductStatus.className = '';
         try {
             const res = await fetch(asyncProductForm.action, {
                 method: 'POST',
@@ -29,33 +38,49 @@ if (asyncProductForm && asyncProductStatus) {
                 body: new FormData(asyncProductForm),
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
+            if (!res.ok || !data.product?.id) {
                 const msg = data.message || Object.values(data.errors || {}).flat()[0] || 'Error';
                 asyncProductStatus.textContent = msg;
+                asyncProductStatus.className = 'admin-alert admin-alert-error';
                 asyncProductStatus.hidden = false;
+                asyncProductStatus.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
+            }
+            if (asyncProductForm.hasAttribute('data-creating')) {
+                asyncProductForm.dataset.created = String(data.product.id);
+                asyncProductForm.querySelectorAll('input, select, textarea, button').forEach(control => {
+                    control.disabled = true;
+                });
             }
             if (data.version) {
                 const verInput = asyncProductForm.querySelector('input[name="version"]');
                 if (verInput) verInput.value = String(data.version);
             }
-            asyncProductStatus.textContent = data.show_url ? `Saved (${data.show_url})` : 'Saved';
-            asyncProductStatus.hidden = false;
             const upload = document.querySelector('[data-inline-image-upload]');
             const uploadForm = upload?.querySelector('[data-inline-image-form]');
-            if (upload && uploadForm && data.product?.id) {
+            const previewLink = upload?.querySelector('[data-product-preview-link]');
+            if (previewLink && data.show_url) {
+                previewLink.href = data.show_url;
+            }
+            asyncProductStatus.textContent = upload?.dataset.savedPrompt || 'Saved';
+            asyncProductStatus.className = 'admin-alert admin-alert-success';
+            asyncProductStatus.hidden = false;
+
+            if (upload && uploadForm && data.product?.id && asyncProductForm.dataset.imageUrlTemplate) {
                 uploadForm.action = asyncProductForm.dataset.imageUrlTemplate.replace('__PRODUCT__', data.product.id);
                 upload.hidden = false;
                 upload.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                uploadForm.querySelector('input[type="file"]')?.focus();
             }
-            asyncProductForm.dataset.submitting = 'false';
         } catch {
             asyncProductStatus.textContent = 'Network error';
+            asyncProductStatus.className = 'admin-alert admin-alert-error';
             asyncProductStatus.hidden = false;
         } finally {
             delete asyncProductForm.dataset.submitting;
             if (submitter) {
-                submitter.disabled = false;
+                submitter.disabled = Boolean(asyncProductForm.dataset.created);
+                submitter.classList.remove('is-pending');
                 submitter.removeAttribute('aria-busy');
             }
         }
@@ -63,22 +88,77 @@ if (asyncProductForm && asyncProductStatus) {
 }
 
 document.querySelectorAll('[data-inline-image-form]').forEach((form) => {
+    const fileInput = form.querySelector('input[type="file"][data-max-files]');
+    const maxFiles = Number(fileInput?.dataset.maxFiles || 3);
+    const wrap = form.closest('[data-inline-image-upload]');
+    const status = wrap?.querySelector('[data-inline-image-status]');
+    const postActions = wrap?.querySelector('[data-inline-post-actions]');
+    const commandInput = form.querySelector('[data-upload-command]');
+    const newUuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    }));
+
+    fileInput?.addEventListener('change', () => {
+        if ((fileInput.files?.length || 0) > maxFiles && status) {
+            status.textContent = wrap?.dataset.maxError || `Maximum ${maxFiles} images allowed.`;
+            status.className = 'admin-alert admin-alert-error';
+            status.hidden = false;
+            fileInput.value = '';
+        } else if (status) {
+            status.hidden = true;
+        }
+    });
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const status = form.parentElement?.querySelector('[data-inline-image-status]');
+        if (fileInput && (fileInput.files?.length || 0) > maxFiles) {
+            if (status) {
+                status.textContent = wrap?.dataset.maxError || `Maximum ${maxFiles} images allowed.`;
+                status.className = 'admin-alert admin-alert-error';
+                status.hidden = false;
+            }
+            return;
+        }
+        if (form.dataset.submitting === 'true') return;
+        form.dataset.submitting = 'true';
         const button = form.querySelector('[type="submit"]');
         button.disabled = true;
+        button.classList.add('is-pending');
+        button.setAttribute('aria-busy', 'true');
+        if (status) {
+            status.textContent = status.dataset.pending;
+            status.className = '';
+            status.hidden = false;
+        }
         try {
             const response = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: new FormData(form) });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.message || 'Upload failed');
-            status.textContent = form.parentElement?.dataset.successText || 'Uploaded';
-            status.hidden = false;
+            if (!response.ok || !data.images?.length) {
+                throw new Error(data.message || Object.values(data.errors || {}).flat()[0] || '');
+            }
+            if (status) {
+                status.textContent = wrap?.dataset.successText || 'Uploaded';
+                status.className = 'admin-alert admin-alert-success';
+                status.hidden = false;
+            }
             form.reset();
+            if (commandInput) commandInput.value = newUuid();
+            if (postActions) {
+                postActions.hidden = false;
+            }
         } catch (error) {
-            status.textContent = error.message;
-            status.hidden = false;
-        } finally { button.disabled = false; }
+            if (status) {
+                status.textContent = [wrap.dataset.uploadError, error.message].filter(Boolean).join(' ');
+                status.className = 'admin-alert admin-alert-error';
+                status.hidden = false;
+            }
+        } finally {
+            delete form.dataset.submitting;
+            button.disabled = false;
+            button.classList.remove('is-pending');
+            button.removeAttribute('aria-busy');
+        }
     });
 });
 
@@ -283,6 +363,21 @@ if (priceAdmin) {
         priceAdmin.dataset.version = String(v);
         priceAdmin.querySelectorAll('input[name="version"]').forEach((i) => { i.value = String(v); });
     };
+    const reloadPriceRows = async () => {
+        const indexUrl = priceAdmin.dataset.indexUrl;
+        if (!indexUrl) return;
+        const sep = indexUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${indexUrl}${sep}partial=1`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const tbody = priceAdmin.querySelector('[data-price-tbody]');
+        const preview = priceAdmin.querySelector('[data-price-preview]');
+        const addForm = priceAdmin.querySelector('[data-price-add-form]');
+        if (tbody && typeof data.tbody_html === 'string') tbody.innerHTML = data.tbody_html;
+        if (preview && typeof data.preview_html === 'string') preview.innerHTML = data.preview_html;
+        if (addForm && typeof data.can_add === 'boolean') addForm.hidden = !data.can_add;
+        if (data.version) syncVersions(data.version);
+    };
     priceAdmin.addEventListener('submit', async (e) => {
         const form = e.target.closest('[data-price-section-form], [data-price-add-form], [data-price-update-form], [data-price-delete-form]');
         if (!form) return;
@@ -293,19 +388,25 @@ if (priceAdmin) {
                 : window.confirm(form.dataset.confirm);
             if (!ok) return;
         }
-        const res = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: new FormData(form) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            showPriceStatus(data.message || Object.values(data.errors || {}).flat()[0] || priceAdmin.dataset.error);
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.classList.add('is-pending'); btn.setAttribute('aria-busy', 'true'); }
+        try {
+            const res = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: new FormData(form) });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                showPriceStatus(data.message || Object.values(data.errors || {}).flat()[0] || priceAdmin.dataset.error);
+                return;
+            }
+            if (data.version) syncVersions(data.version);
+            showPriceStatus(data.message || '');
+            if (form.matches('[data-price-add-form]')) form.reset();
+            if (form.matches('[data-price-add-form], [data-price-update-form], [data-price-delete-form]')) {
+                await reloadPriceRows();
+            }
+        } finally {
             delete form.dataset.submitting;
-            return;
+            if (btn) { btn.disabled = false; btn.classList.remove('is-pending'); btn.removeAttribute('aria-busy'); }
         }
-        if (data.version) syncVersions(data.version);
-        showPriceStatus(data.message || '');
-        if (form.matches('[data-price-add-form], [data-price-delete-form]')) {
-            location.reload();
-        }
-        delete form.dataset.submitting;
     });
     priceAdmin.addEventListener('click', async (e) => {
         const btn = e.target.closest('[data-price-move]');

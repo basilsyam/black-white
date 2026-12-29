@@ -22,7 +22,8 @@ class ProductImageController extends Controller
             $files,
             $request->input('variant_id') ? (int) $request->input('variant_id') : null,
             $request->only(['alt_ar', 'alt_en', 'alt_he']),
-            $request->user()
+            $request->user(),
+            $request->input('upload_command')
         );
 
         return $request->expectsJson()

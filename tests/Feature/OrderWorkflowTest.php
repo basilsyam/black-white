@@ -6,9 +6,9 @@ use App\Events\OrderWorkflowUpdated;
 use App\Models\Coupon;
 use App\Models\DeliveryRegion;
 use App\Models\InventoryMovement;
-use App\Models\NotificationOutbox;
 use App\Models\Order;
 use App\Models\OrderStatus;
+use App\Models\OutboundMessage;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\CatalogService;
@@ -404,7 +404,7 @@ class OrderWorkflowTest extends TestCase
         $this->assertSame('confirmed', $order->status);
         $this->assertSame(8, $variant->fresh()->stock_quantity);
         $this->assertSame(6500, $order->items->first()->final_unit_price_agorot);
-        $this->assertTrue(NotificationOutbox::where('order_id', $order->id)->exists());
+        $this->assertTrue(OutboundMessage::where('order_id', $order->id)->where('channel', 'telegram')->exists());
 
         // Stale version update returns 409 Conflict
         $this->actingAs($owner)->post("/admin/orders/{$order->id}/cancel", [
