@@ -114,11 +114,12 @@ class InventoryService
                     ->firstOrFail();
 
                 $previous = $locked->stock_quantity;
+                $reserved = $this->reservedQuantityForVariant($locked->id);
 
                 [$delta, $resulting] = match (true) {
                     $type === 'addition' || in_array($type, self::ORDER_RESTORATION_TYPES, true) => $this->computeAddition($previous, $quantity),
-                    $type === 'reduction' || in_array($type, self::ORDER_DEDUCTION_TYPES, true) => $this->computeReduction($previous, $quantity),
-                    $type === 'correction' => $this->computeCorrection($previous, $quantity),
+                    $type === 'reduction' || in_array($type, self::ORDER_DEDUCTION_TYPES, true) => $this->computeReduction($previous, $quantity, $type === 'reduction' ? $reserved : 0),
+                    $type === 'correction' => $this->computeCorrection($previous, $quantity, $reserved),
                 };
 
                 $locked->update([
@@ -199,10 +200,26 @@ class InventoryService
         return [$quantity, $previous + $quantity];
     }
 
+    public function reservedQuantityForVariant(int $variantId): int
+    {
+        return $this->reservedQuantitiesForVariants([$variantId])[$variantId] ?? 0;
+    }
+
+    /**
+     * @param  array<int, int>  $variantIds
+     * @return array<int, int>
+     */
+    public function reservedQuantitiesForVariants(array $variantIds): array
+    {
+        // Pending orders do not reserve stock. Confirmed quantities are already
+        // deducted atomically from stock, so subtracting them again is incorrect.
+        return [];
+    }
+
     /**
      * @return array{int, int}
      */
-    private function computeReduction(int $previous, int $quantity): array
+    private function computeReduction(int $previous, int $quantity, int $reserved = 0): array
     {
         if ($quantity <= 0) {
             throw ValidationException::withMessages([
@@ -216,6 +233,11 @@ class InventoryService
                 'quantity' => __('catalog.validation.negative_inventory'),
             ]);
         }
+        if ($reserved > 0 && $resulting < $reserved) {
+            throw ValidationException::withMessages([
+                'quantity' => __('catalog.validation.below_reserved', ['reserved' => $reserved]),
+            ]);
+        }
 
         return [-$quantity, $resulting];
     }
@@ -223,11 +245,16 @@ class InventoryService
     /**
      * @return array{int, int}
      */
-    private function computeCorrection(int $previous, int $targetQuantity): array
+    private function computeCorrection(int $previous, int $targetQuantity, int $reserved = 0): array
     {
         if ($targetQuantity < 0) {
             throw ValidationException::withMessages([
                 'quantity' => __('catalog.validation.negative_inventory'),
+            ]);
+        }
+        if ($reserved > 0 && $targetQuantity < $reserved) {
+            throw ValidationException::withMessages([
+                'quantity' => __('catalog.validation.below_reserved', ['reserved' => $reserved]),
             ]);
         }
 

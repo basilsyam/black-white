@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderStatus;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 
@@ -25,12 +26,12 @@ class OrderTrackingController extends Controller
         }
 
         return response()->json([
-            'status' => __('order.statuses.'.$order->status),
+            'status' => OrderStatus::labelFor($order->status),
             'payment_status' => __('tracking.payments.'.$order->payment_status),
             'terminal' => in_array($order->status, ['delivered', 'canceled', 'returned'], true),
             'history' => $order->histories->sortBy('created_at')->map(fn ($history) => [
                 'at' => $history->created_at?->timezone('Asia/Hebron')->format('Y-m-d H:i'),
-                'label' => $history->status_label ?: __('order.statuses.'.$history->status),
+                'label' => $history->status_label ?: OrderStatus::labelFor($history->status),
             ])->values(),
         ])->header('ETag', $version)->header('Cache-Control', 'private, no-store');
     }

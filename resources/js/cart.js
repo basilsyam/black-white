@@ -101,9 +101,13 @@ function formatIls(agorot) {
     return `${(Number(agorot || 0) / 100).toFixed(2)} ₪`;
 }
 
-async function quote(url, csrf, state, phone = null) {
+let activeCartQuoteController = null;
+let activeCartQuoteSeq = 0;
+
+async function quote(url, csrf, state, phone = null, signal = undefined) {
     const response = await fetch(url, {
         method: 'POST',
+        signal,
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
@@ -178,8 +182,13 @@ function renderCartPage(page) {
         return chip;
     }));
     summary.textContent = '...';
-    quote(page.dataset.quoteUrl, page.dataset.csrf, state)
+    activeCartQuoteController?.abort();
+    activeCartQuoteController = new AbortController();
+    const quoteSignal = activeCartQuoteController.signal;
+    const seq = ++activeCartQuoteSeq;
+    quote(page.dataset.quoteUrl, page.dataset.csrf, state, null, quoteSignal)
         .then((payload) => {
+            if (seq !== activeCartQuoteSeq || quoteSignal.aborted) return;
             const removeLabel = escapeHtml(page.dataset.removeText || 'Remove');
             const unavailableText = escapeHtml(page.dataset.wholesaleUnavailable || '');
 
@@ -282,6 +291,27 @@ function renderCartPage(page) {
                     `);
                 }
 
+                // Spend-threshold progress
+                for (const prog of (payload.spend_threshold_progress || [])) {
+                    if (!prog.qualified && prog.remaining_agorot > 0) {
+                        const remText = (strings.spend_progress_remaining || '__AMOUNT__ remaining for __OFFER__')
+                            .replace('__AMOUNT__', formatIls(prog.remaining_agorot))
+                            .replace('__OFFER__', prog.offer_name || '');
+                        blocks.push(`<p class="po-muted"><bdi>${escapeHtml(remText)}</bdi></p>`);
+                    }
+                }
+
+                // Purchase limit violations (without silently changing cart)
+                for (const viol of (payload.limit_violations || [])) {
+                    const fixLabel = (strings.fix_limit_btn || 'Adjust to :limit').replace(':limit', String(viol.allowed_quantity));
+                    blocks.push(`
+                        <div class="po-rule-box" role="alert">
+                            <p class="po-coupon-err"><bdi>${escapeHtml(viol.product_name || '')}${viol.variant_name ? ` (${escapeHtml(viol.variant_name)})` : ''}: ${escapeHtml(viol.message || '')}</bdi></p>
+                            <button type="button" class="po-btn-outline" data-cart-fix-limit="${viol.variant_id}" data-limit-qty="${viol.allowed_quantity}">${escapeHtml(fixLabel)}</button>
+                        </div>
+                    `);
+                }
+
                 if (state.declined_offers.length > 0) {
                     blocks.push(`<button type="button" class="po-btn-outline" data-cart-restore-offers>${escapeHtml(strings.restore_declined_offers || '')}</button>`);
                 }
@@ -296,7 +326,7 @@ function renderCartPage(page) {
                     messages.push(`<p class="po-coupon-ok">${escapeHtml((strings.coupon_accepted || '').replace('__CODE__', app.code).replace('__AMOUNT__', (app.discount_agorot / 100).toFixed(2)))}</p>`);
                 }
                 for (const item of [...(payload.ineligible || []), ...(payload.no_benefit || [])]) {
-                    const reasonText = reasonDict[item.reason] || item.reason;
+                    const reasonText = item.message || reasonDict[item.reason] || item.reason;
                     messages.push(`<p class="po-coupon-err" role="alert"><bdi>${escapeHtml(item.code)}</bdi>: ${escapeHtml(reasonText)}</p>`);
                 }
                 for (const prov of (payload.provisional || [])) {
@@ -345,6 +375,7 @@ function renderCartPage(page) {
             }
         })
         .catch((payload) => {
+            if (payload?.name === 'AbortError' || seq !== activeCartQuoteSeq || quoteSignal.aborted) return;
             checkout.hidden = true;
             renderCartErrors(summary, payload || {}, () => renderCartPage(page));
         });
@@ -483,6 +514,17 @@ document.querySelectorAll('[data-cart-page]').forEach((page) => {
             state.selected_offers = [];
             saveCart(state);
             renderCartPage(page);
+            return;
+        }
+
+        const fixLimitBtn = event.target.closest('[data-cart-fix-limit]');
+        if (fixLimitBtn) {
+            const vid = Number(fixLimitBtn.dataset.cartFixLimit);
+            const allowedQty = Math.max(1, Number(fixLimitBtn.dataset.limitQty || 1));
+            const state = cartState();
+            state.lines = state.lines.map((item) => Number(item.variant_id) === vid ? { ...item, quantity: allowedQty } : item);
+            saveCart(state);
+            renderCartPage(page);
         }
     });
 
@@ -509,18 +551,31 @@ document.querySelectorAll('[data-wishlist-page]').forEach(async (page) => {
     empty.hidden = true;
     container.textContent = '';
 
+    const uniqueIds = [...new Set(state.items.map((i) => Number(i.product_id)).filter((id) => Number.isInteger(id) && id > 0))].slice(0, 50);
+    if (!uniqueIds.length) {
+        empty.hidden = false;
+        return;
+    }
+    const batchUrl = new URL('/catalog', window.location.origin);
+    uniqueIds.forEach((id) => batchUrl.searchParams.append('ids[]', String(id)));
+    const batchRes = await fetch(batchUrl.toString(), { headers: { Accept: 'application/json' } });
+    if (!batchRes.ok) {
+        return;
+    }
+    const batchPayload = await batchRes.json();
+    const productsById = new Map((batchPayload?.products?.data || []).map((p) => [Number(p.id), p]));
+
     for (const item of state.items) {
-        const response = await fetch(`/catalog/products/${item.product_id}`, { headers: { Accept: 'application/json' } });
-        if (!response.ok) {
+        const product = productsById.get(Number(item.product_id));
+        if (!product) {
             continue;
         }
-        const payload = await response.json();
         const article = document.createElement('article');
         const link = document.createElement('a');
         link.href = `/catalog/products/${item.product_id}?variant=${item.variant_id}`;
         const nameBdi = document.createElement('bdi');
         nameBdi.dir = 'auto';
-        nameBdi.textContent = payload.product.name;
+        nameBdi.textContent = product.name;
         link.appendChild(nameBdi);
         article.appendChild(link);
         const add = document.createElement('button');

@@ -1,0 +1,20 @@
+# CU03-E Report — QA Workbooks, Benchmarks & Acceptance
+- **Status:** COMPLETED (isolated SQLite verified; MariaDB concurrency & browser visual check deferred).
+- **8 Synthetic QA Workbooks** generated in `D:\عطر\tests\Fixtures\cu03\`:
+  - `01_VALID_PRODUCTS.xlsx`
+  - `02_INVALID_PRODUCTS.xlsx`
+  - `03_UPDATE_EXISTING_PRODUCTS.xlsx`
+  - `04_MULTIPLE_SIZES.xlsx`
+  - `05_TRANSLATIONS_AND_FILTERS.xlsx`
+  - `06_RELATED_PRODUCTS.xlsx`
+  - `07_STOCK_AND_DUPLICATES.xlsx`
+  - `08_PERFORMANCE_10000.xlsx` (`237,322 bytes`)
+- **Workbook Generation Benchmarks (measured):**
+  - `100 rows`: `77.7 ms` | peak `44 MB` | `1,287 rows/sec` | `12,706 bytes`
+  - `1,000 rows`: `945.0 ms` | peak `50 MB` | `1,058.2 rows/sec` | `38,929 bytes`
+  - `10,000 rows`: `1,195.5 ms` | peak `50 MB` | `8,364.7 rows/sec` | `237,322 bytes`
+- **Verification:**
+  - `ClientUpdate03*`: `6 passed (53 assertions)` (`1.66s`)
+  - `LocalizationAuditTest`: `5 passed (137 assertions)` (`6.22s`)
+  - `npm run build`: `PASS` (`95 modules`, `1.63s`)
+- **Limitations:** Full 10,000-row DB import benchmark on MariaDB InnoDB and real-browser visual checks were not executed locally; client `black_white` DB was never migrated or modified.

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'brand_name' => 'Black & White',
+    'back_to_top' => 'חזרה לראש הדף',
     'shop' => 'חנות בשמים',
     'home' => 'דף הבית',
     'navigation' => 'ניווט ראשי',
@@ -40,6 +42,8 @@ return [
         'created' => 'נוצר',
         'verify' => 'אימות',
         'download' => 'הורדה',
+        'export' => 'ייצוא מוצרים',
+        'filter' => 'סינון',
         'restore' => 'שחזור',
         'pending_new_order_minutes' => 'דקות הזמנה חדשה ממתינה',
         'pending_awaiting_minutes' => 'דקות ממתין לתגובה',
@@ -214,8 +218,21 @@ return [
         'changes_requested' => 'נדרשו שינויים',
         'no_agreement' => 'אין הסכמה',
         'void_reason' => 'סיבת ביטול',
+        'confirm' => 'אישור',
+        'reset' => 'איפוס',
+        'storefront' => 'חנות',
+        'manual_admin' => 'הזמנה ידנית (ניהול)',
+        'sources' => [
+            'website' => 'אתר האינטרנט',
+            'whatsapp' => 'וואטסאפ',
+            'phone' => 'טלפון',
+            'manual_online' => 'הזמנה ידנית אונליין',
+        ],
     ],
+    'currency' => '₪',
     'alerts' => [
+        'status' => 'עדכון',
+        'notice' => 'הודעה',
         'success' => 'הושלם בהצלחה',
         'error' => 'שגיאה',
         'warning' => 'אזהרה',

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'offers' => 'מבצעים והנחות',
+    'offers' => 'מבצעים',
     'offer_history' => 'היסטוריית שינויי מחירים ומבצעים',
     'highest_discount' => 'הנחה גבוהה ביותר',
     'saved' => 'המבצע נשמר בהצלחה.',
@@ -16,6 +16,15 @@ return [
     'scope_type' => 'טווח יעד',
     'retail_offer' => 'מבצע קמעונאי',
     'wholesale_offer' => 'מבצע סיטונאי',
+    'direct_discount_mode' => 'אופן החלת המבצע',
+    'with_direct_discount' => 'עם הנחה ישירה',
+    'without_direct_discount' => 'ללא הנחה ישירה',
+    'save_and_add_another' => 'שמור והוסף מבצע נוסף',
+    'clear_fields' => 'נקה שדות',
+    'confirm_clear' => 'לנקות את כל השדות? נתונים שמורים לא יימחקו.',
+    'offer_name_placeholder' => 'הזינו את שם המבצע',
+    'discount_pct_placeholder' => 'הזינו אחוז הנחה, לדוגמה 20',
+    'final_price_placeholder' => 'הזינו מחיר סופי',
     'method' => 'שיטת הנחה',
     'amount' => 'ערך (% או מחיר קבוע ₪)',
     'stop' => 'הפסק מבצע',

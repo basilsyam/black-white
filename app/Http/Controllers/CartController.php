@@ -41,6 +41,7 @@ class CartController extends Controller
                 'gift_selections' => $data['gift_selections'] ?? [],
                 'selected_offer_ids' => $data['selected_offer_ids'] ?? [],
                 'declined_offer_ids' => $data['declined_offer_ids'] ?? [],
+                'allow_buildup_exception' => true,
             ],
         ));
     }

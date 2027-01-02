@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureStaffPasswordChanged;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\VerifyAccountSession;
@@ -15,7 +16,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [SetLocale::class, VerifyAccountSession::class, SecurityHeaders::class]);
+        $trustedProxies = env('TRUSTED_PROXIES', '*');
+        $middleware->trustProxies(
+            at: is_string($trustedProxies) && str_contains($trustedProxies, ',')
+                ? array_values(array_filter(array_map('trim', explode(',', $trustedProxies))))
+                : ($trustedProxies ?: '*')
+        );
+        $middleware->web(append: [SetLocale::class, VerifyAccountSession::class, EnsureStaffPasswordChanged::class, SecurityHeaders::class]);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, SetLocale::class);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, VerifyAccountSession::class);
     })

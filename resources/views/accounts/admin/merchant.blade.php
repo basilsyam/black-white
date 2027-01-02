@@ -17,4 +17,5 @@
     @can('manageMerchant', [$merchant, 'merchants.set_activation'])
         <x-account-activation :account="$merchant" group="merchants" />
     @endcan
+    @include('admin.loyalty.partials.account-card', ['accountUser' => $merchant])
 </x-admin-layout>

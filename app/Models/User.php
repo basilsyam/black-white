@@ -37,6 +37,8 @@ class User extends Authenticatable
         'permissions',
         'session_version',
         'owner_slot',
+        'totp_secret',
+        'totp_recovery_codes',
     ];
 
     /**
@@ -57,7 +59,23 @@ class User extends Authenticatable
             'decision_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'must_change_password' => 'boolean',
+            'temp_password_expires_at' => 'datetime',
+            'totp_secret' => 'encrypted',
+            'totp_enabled_at' => 'datetime',
+            'totp_recovery_codes' => 'array',
         ];
+    }
+
+    public function hasTotpEnabled(): bool
+    {
+        return $this->totp_enabled_at !== null && ! empty($this->totp_secret);
+    }
+
+    public function isStaff(): bool
+    {
+        return in_array($this->account_type, ['owner', 'employee'], true);
     }
 
     public function isCustomer(): bool
@@ -110,5 +128,15 @@ class User extends Authenticatable
         return $this->active
             && in_array($this->account_type, ['merchant', 'customer'], true)
             && $this->merchant_status === 'approved';
+    }
+
+    public function loyaltyAccount(): HasOne
+    {
+        return $this->hasOne(LoyaltyAccount::class);
+    }
+
+    public function loyaltyMovements(): HasMany
+    {
+        return $this->hasMany(LoyaltyPointMovement::class)->latest('id');
     }
 }

@@ -40,6 +40,17 @@ return [
     ],
 
     'fields' => [
+        'targeting_mode' => 'نطاق الاستهداف',
+        'targeted_merchants' => 'التجار المستهدفون (المعتمدون فقط)',
+        'qualifying_grouping' => 'آلية احتساب الكمية',
+        'spend_threshold' => 'الحد الأدنى للشراء بالمبلغ (₪)',
+        'retail_gift_min_price' => 'أدنى سعر لهدية التجزئة (₪)',
+        'retail_gift_max_price' => 'سقف سعر هدية التجزئة (₪)',
+        'wholesale_gift_min_price' => 'أدنى سعر لهدية الجملة (₪)',
+        'wholesale_gift_max_price' => 'سقف سعر هدية الجملة (₪)',
+        'stacking_policy' => 'سياسة الجمع مع العروض الترويجية الأخرى',
+        'allow_limit_exception' => 'السماح بتجاوز الحد الأساسي لشراء العطور أثناء العرض',
+        'exception_max_quantity' => 'أقصى كمية مدفوعة مسموحة ضمن الاستثناء',
         'name_ar' => 'اسم العرض (العربية)',
         'name_en' => 'اسم العرض (الإنجليزية)',
         'name_he' => 'اسم العرض (العبرية)',
@@ -89,12 +100,28 @@ return [
     'audiences' => [
         'retail' => 'زبائن التجزئة',
         'wholesale' => 'تجار الجملة المعتمدون',
+        'both' => 'زبائن التجزئة وتجار الجملة معًا',
     ],
+    'targeting_modes' => [
+        'audience' => 'عام حسب الجمهور المختار',
+        'specific_merchants' => 'عرض خاص لتجار محددين فقط',
+    ],
+    'groupings' => [
+        'per_variant' => 'نفس المنتج ونفس الحجم (مستقل لكل خيار)',
+        'any_matching' => 'أي منتجات مطابقة للنطاق المؤهل',
+    ],
+    'stacking_policies' => [
+        'stack_different_items' => 'السماح بالجمع مع عروض على منتجات مختلفة أو عرض المبلغ المحدد',
+        'exclusive_order' => 'عدم الجمع مع أي عروض ترويجية أخرى على مستوى الطلب',
+        'no_spend_threshold' => 'السماح مع منتجات مختلفة دون الجمع مع عرض الشراء بمبلغ محدد',
+    ],
+    'search_merchants' => 'ابحث عن التاجر بالاسم أو البريد الإلكتروني...',
 
     'types' => [
         'quantity_fixed_price' => 'عرض كمية بسعر محدد',
         'buy_x_get_y_gift' => 'عرض شراء مع هدية',
         'fixed_price_bundle' => 'عرض مجموعة منتجات بسعر محدد',
+        'spend_threshold_gift' => 'عرض الشراء بمبلغ محدد مع هدية',
     ],
 
     'statuses' => [
@@ -103,6 +130,7 @@ return [
         'paused' => 'متوقف',
         'scheduled' => 'مجدول',
         'expired' => 'منتهي',
+        'archived' => 'مؤرشف',
     ],
 
     'scopes' => [
@@ -143,6 +171,9 @@ return [
         'updated' => 'تعديل عرض',
         'activated' => 'تفعيل عرض',
         'paused' => 'إيقاف عرض',
+        'archived' => 'أرشفة عرض',
+        'restored' => 'استعادة عرض',
+        'duplicated' => 'نسخ عرض',
     ],
 
     'preview' => [
@@ -150,6 +181,7 @@ return [
         'quantity_headline' => 'كل :qty قطع مؤهلة بسعر إجمالي :price ₪',
         'gift_headline' => 'اشترِ :buy واحصل على :gift هدية',
         'bundle_headline' => 'مجموعة منتجات محددة بسعر إجمالي :price ₪',
+        'spend_headline' => 'اشترِ بقيمة :amount ₪ واحصل على هدية',
         'qualifying_line' => 'النطاق المؤهل: :scope',
         'gift_pool_line' => 'المنتجات المؤهلة كهدية: :pool',
         'gift_selection_line' => 'آلية الهدية: :mode — المقارنة على :basis — المفاضلة: :priority',
@@ -167,7 +199,15 @@ return [
         'validation_failed' => 'تعذّر توليد المعاينة. يرجى استكمال الحقول المطلوبة بشكل صحيح.',
     ],
 
+    'retail_perfume_limit_label' => 'الحد الأساسي لشراء العطور لعملاء التجزئة (لكل حجم في الطلب)',
+    'spend_progress_remaining' => 'متبقي :amount ₪ للحصول على هديتك من عرض :offer',
+    'fix_limit_btn' => 'تعديل للكمية المسموحة (:limit)',
     'errors' => [
+        'both_audience_spend_only' => 'استهداف الجمهورين معًا متاح فقط لعروض الشراء بمبلغ محدد.',
+        'specific_merchants_wholesale_only' => 'استهداف تجار محددين متاح فقط لعروض الجملة.',
+        'limit_exception_retail_only' => 'استثناء الحد الأقصى للشراء متاح فقط لعروض التجزئة العامة.',
+        'exception_max_required' => 'يرجى تحديد أقصى كمية مدفوعة مسموحة للاستثناء.',
+        'retail_limit_exception_required' => 'يتطلب العرض شراء :needed قطع وهو يتجاوز الحد الأساسي (:limit)؛ فعّل استثناء الحد الأقصى وحدد سقفًا كافيًا.',
         'ends_after_starts' => 'يجب أن يكون تاريخ النهاية بعد تاريخ البداية.',
         'per_customer_exceeds_total' => 'حد الاستفادة للزبون لا يمكن أن يتجاوز الحد الإجمالي لاستخدام العرض.',
         'price_must_be_positive' => 'يجب أن يكون السعر أكبر من صفر.',
@@ -181,8 +221,7 @@ return [
     ],
 
     'storefront' => [
-        'nav_link' => 'حملات وعروض خاصة',
-        'retail_title' => 'عروض وحملات خاصة',
+        'retail_title' => 'العروض',
         'wholesale_title' => 'عروض الجملة للتجار المعتمدين',
         'retail_subtitle' => 'تعرّف على عروض الكميات والهدايا والمجموعات المختارة لزبائن التجزئة.',
         'wholesale_subtitle' => 'عروض مخصّصة لحسابات تجار الجملة المعتمدين فقط وفق شروط كل عرض.',
@@ -191,7 +230,6 @@ return [
         'empty_retail' => 'لا توجد عروض ترويجية نشطة لزبائن التجزئة في الوقت الحالي.',
         'empty_wholesale' => 'لا توجد عروض جملة نشطة لحسابك التجاري في الوقت الحالي.',
         'browse_catalog' => 'تصفّح المنتجات',
-        'all_types' => 'جميع الأنواع',
         'filter_by_type' => 'تصفية حسب نوع العرض',
         'valid_until' => 'سارٍ حتى :date',
         'starts_from' => 'يبدأ من :date',
@@ -281,9 +319,9 @@ return [
     'returns' => [
         'reason_category' => 'تصنيف السبب',
         'reason_categories' => [
-            'change_of_mind' => 'تغيير رأي / منتج سليم غير مفتوح',
-            'defect' => 'خلل مصنعي أو تلف',
-            'store_error' => 'خطأ من المتجر',
+            'defect' => 'عيب أو مشكلة عند الاستلام',
+            'store_error' => 'خطأ من المتجر / عدم مطابقة الطلب',
+            'change_of_mind' => 'استثناء إداري (موافقة خاصة خارج السياسة القياسية)',
         ],
         'unopened_confirmed' => 'تأكيد أن المنتج غير مفتوح وغير مستخدم وبحالته الأصلية وعلبته',
         'shipping_bearer_label' => 'تحمل تكلفة الشحن',

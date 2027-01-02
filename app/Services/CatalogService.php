@@ -4,11 +4,14 @@ namespace App\Services;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\HomepageSection;
 use App\Models\Offer;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Support\CatalogPriceInput;
 use App\Support\Money;
+use App\Support\PublicCatalogCache;
 use App\Support\RequestSchema;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,14 +35,38 @@ class CatalogService
         return Brand::create($data);
     }
 
-    public function homeOfferItems(string $audience): Collection
+    public function homeOfferProductModels(string $audience, int $limit = 18): Collection
     {
         if (! $this->hasOfferPlacement()) {
             return collect();
         }
 
-        return $this->storefrontQuery([], 'home_offers', $audience)->limit(18)->get()
-            ->map(fn (Product $product) => $this->presentProduct($product, $audience))
+        return $this->storefrontQuery([], 'home_offers', $audience)
+            ->setEagerLoads([])
+            ->limit(max(1, min(48, $limit)))
+            ->get();
+    }
+
+    public function homeOfferItems(string $audience): Collection
+    {
+        $models = $this->homeOfferProductModels($audience);
+        if ($models->isEmpty()) {
+            return collect();
+        }
+        $models->load(['brand', 'activeVariants.offerAllocations.offer', 'images.mediaAsset']);
+
+        return $this->filterPresentedHomeOffers(
+            $models->map(fn (Product $product) => $this->presentProduct($product, $audience))
+        );
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $presentedItems
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function filterPresentedHomeOffers(Collection $presentedItems): Collection
+    {
+        return $presentedItems
             ->filter(fn (array $item) => collect($item['variants'])->contains(fn ($variant) => $variant['has_discount'] && $variant['offer_placement'] === 'home_and_offers'))
             ->values();
     }
@@ -50,13 +77,24 @@ class CatalogService
             return null;
         }
         $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
-        $query = Offer::query()->where('status', 'active')->where('placement', 'home_and_offers')
-            ->where($audience.'_enabled', true)->where($audience.'_active', true)
+        $nowStr = now()->toDateTimeString();
+        $startCol = "{$audience}_starts_at";
+        $endCol = "{$audience}_ends_at";
+
+        $row = Offer::query()
+            ->where('status', 'active')
+            ->where('placement', 'home_and_offers')
+            ->where("{$audience}_enabled", true)
+            ->where("{$audience}_active", true)
             ->whereHas('allocations', fn (Builder $q) => $q->where('audience', $audience)->where('is_active', true)
-                ->whereHas('variant.product', fn (Builder $p) => $p->published()));
-        $start = (clone $query)->where($audience.'_starts_at', '>', now())->min($audience.'_starts_at');
-        $end = (clone $query)->where($audience.'_ends_at', '>', now())->min($audience.'_ends_at');
-        $next = collect([$start, $end])->filter()->sort()->first();
+                ->whereHas('variant.product', fn (Builder $p) => $p->published()))
+            ->selectRaw(
+                "MIN(CASE WHEN {$startCol} > ? THEN {$startCol} END) as min_start, MIN(CASE WHEN {$endCol} > ? THEN {$endCol} END) as min_end",
+                [$nowStr, $nowStr]
+            )
+            ->first();
+
+        $next = collect([$row?->min_start, $row?->min_end])->filter()->sort()->first();
 
         return $next ? Carbon::parse($next)->toIso8601String() : null;
     }
@@ -86,6 +124,57 @@ class CatalogService
         return $brand;
     }
 
+    public function deleteBrand(int $brandId): void
+    {
+        DB::transaction(function () use ($brandId): void {
+            $brand = Brand::withTrashed()->lockForUpdate()->findOrFail($brandId);
+
+            if (Product::withTrashed()->where('brand_id', $brand->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'brand' => __('catalog.brand_in_use'),
+                ]);
+            }
+
+            if (DB::table('promotional_offer_targets')
+                ->where('target_type', 'brand')
+                ->where('target_id', $brand->id)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'brand' => __('catalog.brand_in_use'),
+                ]);
+            }
+
+            $usedInSections = HomepageSection::query()
+                ->whereNotNull('filters')
+                ->get(['id', 'filters'])
+                ->contains(fn ($section): bool => in_array(
+                    $brand->id,
+                    array_map('intval', (array) ($section->filters['brand_ids'] ?? [])),
+                    true
+                ));
+
+            if ($usedInSections) {
+                throw ValidationException::withMessages([
+                    'brand' => __('catalog.brand_in_use'),
+                ]);
+            }
+
+            if ($actor = auth()->user()) {
+                DB::table('home_curation_audits')->insert([
+                    'actor_id' => $actor->id,
+                    'section' => 'brands',
+                    'action' => 'brand.deleted',
+                    'payload' => json_encode(['brand_id' => $brand->id, 'name_en' => $brand->name_en]),
+                    'created_at' => now(),
+                ]);
+            }
+
+            $brand->forceDelete();
+            PublicCatalogCache::forgetCatalog();
+            PublicCatalogCache::forgetHomeSections();
+        });
+    }
+
     public function createCategory(array $data): Category
     {
         return Category::create($data);
@@ -112,7 +201,16 @@ class CatalogService
 
     public function archiveCategory(Category $category): void
     {
+        if ($this->categoryUsedByHomepage($category->id)) {
+            throw ValidationException::withMessages(['category' => __('catalog.category_in_use')]);
+        }
         $category->delete();
+    }
+
+    private function categoryUsedByHomepage(int $id): bool
+    {
+        return RequestSchema::hasTable('homepage_sections')
+            && HomepageSection::query()->whereJsonContains('filters->category_ids', $id)->exists();
     }
 
     public function restoreCategory(int $categoryId): Category
@@ -123,20 +221,63 @@ class CatalogService
         return $category;
     }
 
+    public function deleteCategory(int $categoryId): void
+    {
+        $category = Category::withTrashed()->findOrFail($categoryId);
+
+        $inUse = Category::withTrashed()->where('parent_id', $category->id)->exists()
+            || $category->products()->withTrashed()->exists()
+            || $this->categoryUsedByHomepage($category->id)
+            || (RequestSchema::hasTable('promotional_offer_targets')
+                && DB::table('promotional_offer_targets')->where('category_id', $category->id)->exists())
+            || (RequestSchema::hasTable('coupon_categories')
+                && DB::table('coupon_categories')->where('category_id', $category->id)->exists());
+
+        if ($inUse) {
+            throw ValidationException::withMessages([
+                'category' => __('catalog.category_in_use'),
+            ]);
+        }
+
+        $category->forceDelete();
+    }
+
     public function createProduct(array $data): Product
     {
         return DB::transaction(function () use ($data) {
             $categoryIds = $data['category_ids'] ?? [];
+            $classificationIds = $data['classification_value_ids'] ?? [];
+            $relatedIds = $data['related_product_ids'] ?? [];
+            $homeSectionIds = $data['home_section_ids'] ?? null;
             $variants = $data['variants'] ?? [];
-            unset($data['category_ids'], $data['variants']);
+            unset($data['category_ids'], $data['classification_value_ids'], $data['related_product_ids'], $data['variants'], $data['home_section_ids']);
+
+            $audiences = [];
+            foreach ($variants as $variant) {
+                $audiences[] = CatalogPriceInput::audience(
+                    CatalogPriceInput::amount($variant['retail_price'] ?? null),
+                    CatalogPriceInput::amount($variant['wholesale_price'] ?? null)
+                );
+            }
+            if (count(array_unique($audiences)) !== 1 || ($data['audience'] ?? $audiences[0] ?? null) !== ($audiences[0] ?? null)) {
+                throw ValidationException::withMessages(['audience' => __('pricing.audience_required')]);
+            }
+            if (RequestSchema::hasColumn('products', 'audience')) {
+                $data['audience'] = $audiences[0];
+            } else {
+                unset($data['audience'], $data['group_code']);
+            }
 
             $data['specifications'] = $this->filterSpecifications(
                 $data['product_type'],
                 $data['specifications'] ?? []
             );
 
-            if (($data['publication_status'] ?? null) === 'published') {
+            $data['publication_status'] = $data['publication_status'] ?? 'draft';
+            if ($data['publication_status'] === 'published') {
                 $data['published_at'] = $data['published_at'] ?? now();
+            } elseif ($data['publication_status'] === 'draft') {
+                $data['published_at'] = null;
             }
 
             $product = Product::create($data);
@@ -145,17 +286,28 @@ class CatalogService
                 $product->categories()->sync($categoryIds);
             }
 
+            if ($classificationIds !== [] && RequestSchema::hasTable('product_classification_value')) {
+                $product->classificationValues()->sync(array_values(array_unique(array_map('intval', $classificationIds))));
+            }
+
+            if ($relatedIds !== [] && RequestSchema::hasTable('product_related_products')) {
+                $this->syncRelatedProducts($product, $relatedIds);
+            }
+
             foreach ($variants as $index => $variantData) {
                 $this->createVariant($product, $variantData, $index);
+            }
+            if ($homeSectionIds !== null) {
+                app(HomepageSectionService::class)->productMemberships($product, $homeSectionIds);
             }
 
             return $product->load(['brand', 'categories', 'variants']);
         });
     }
 
-    public function updateProduct(Product $product, array $data, ?int $expectedVersion = null): Product
+    public function updateProduct(Product $product, array $data, ?int $expectedVersion = null, ?User $actor = null): Product
     {
-        return DB::transaction(function () use ($product, $data, $expectedVersion) {
+        return DB::transaction(function () use ($product, $data, $expectedVersion, $actor) {
             /** @var Product $locked */
             $locked = Product::withTrashed()->whereKey($product->id)->lockForUpdate()->firstOrFail();
 
@@ -164,9 +316,62 @@ class CatalogService
             }
 
             $categoryIds = $data['category_ids'] ?? null;
-            unset($data['category_ids'], $data['version']);
+            $classificationIds = $data['classification_value_ids'] ?? null;
+            $relatedIds = $data['related_product_ids'] ?? null;
+            $homeSectionIds = $data['home_section_ids'] ?? null;
+            $variants = $data['variants'] ?? null;
+            unset($data['category_ids'], $data['classification_value_ids'], $data['related_product_ids'], $data['variants'], $data['version'], $data['home_section_ids']);
 
             $type = $data['product_type'] ?? $locked->product_type;
+            if (RequestSchema::hasColumn('products', 'audience') && is_array($variants) && $variants !== []) {
+                $variantAudiences = [];
+                foreach ($variants as $vRow) {
+                    $r = CatalogPriceInput::amount($vRow['retail_price'] ?? null);
+                    $w = CatalogPriceInput::amount($vRow['wholesale_price'] ?? null);
+                    $variantAudiences[] = CatalogPriceInput::audience($r, $w);
+                }
+                $variantAudiences = array_values(array_unique($variantAudiences));
+                if (count($variantAudiences) !== 1) {
+                    throw ValidationException::withMessages(['audience' => __('cu03.errors.audience_mismatch')]);
+                }
+                if (array_key_exists('audience', $data) && $data['audience'] !== null && $data['audience'] !== $variantAudiences[0]) {
+                    throw ValidationException::withMessages(['audience' => __('pricing.audience_required')]);
+                }
+                $data['audience'] = $variantAudiences[0];
+            }
+            if (RequestSchema::hasColumn('products', 'audience') && array_key_exists('audience', $data) && $data['audience'] !== null && $data['audience'] !== $locked->audience) {
+                if (! is_array($variants) || $variants === []) {
+                    foreach ($locked->activeVariants as $variant) {
+                        $effective = CatalogPriceInput::audience($variant->retail_price_agorot, $variant->wholesale_price_agorot);
+                        if ($effective !== $data['audience']) {
+                            throw ValidationException::withMessages(['audience' => __('pricing.audience_required')]);
+                        }
+                    }
+                }
+                if ($data['audience'] !== 'both') {
+                    $removedAud = $data['audience'] === 'retail' ? 'wholesale' : 'retail';
+                    $conflict = Offer::query()
+                        ->where('status', 'active')
+                        ->where("{$removedAud}_enabled", true)
+                        ->where(function ($q) use ($locked) {
+                            $q->whereHas('products', fn ($pq) => $pq->where('products.id', $locked->id))
+                                ->orWhereHas('variants', fn ($vq) => $vq->where('product_variants.product_id', $locked->id));
+                        })
+                        ->first();
+                    if ($conflict !== null) {
+                        throw ValidationException::withMessages([
+                            'audience' => __('cu03.errors.offer_conflict', [
+                                'offer' => $conflict->localized('name'),
+                                'audience' => $removedAud,
+                                'url' => route('admin.offers.edit', $conflict),
+                            ]),
+                        ]);
+                    }
+                }
+            }
+            if (! RequestSchema::hasColumn('products', 'audience')) {
+                unset($data['audience'], $data['group_code']);
+            }
             if (array_key_exists('specifications', $data)) {
                 $data['specifications'] = $this->filterSpecifications($type, $data['specifications'] ?? []);
             }
@@ -182,6 +387,43 @@ class CatalogService
 
             if ($categoryIds !== null) {
                 $locked->categories()->sync($categoryIds);
+            }
+            if ($homeSectionIds !== null) {
+                app(HomepageSectionService::class)->productMemberships($locked, $homeSectionIds);
+            }
+
+            if ($classificationIds !== null && RequestSchema::hasTable('product_classification_value')) {
+                $locked->classificationValues()->sync(array_values(array_unique(array_map('intval', $classificationIds))));
+            }
+
+            if ($relatedIds !== null && RequestSchema::hasTable('product_related_products')) {
+                $this->syncRelatedProducts($locked, $relatedIds);
+            }
+
+            if (is_array($variants) && $variants !== []) {
+                $locked->refresh();
+                $inventory = app(InventoryService::class);
+                foreach ($variants as $index => $variantData) {
+                    $variantId = isset($variantData['id']) && $variantData['id'] !== '' ? (int) $variantData['id'] : null;
+                    if ($variantId !== null) {
+                        /** @var ProductVariant $existingVariant */
+                        $existingVariant = $locked->variants()->whereKey($variantId)->lockForUpdate()->firstOrFail();
+                        $updatedVariant = $this->updateVariant($existingVariant, $variantData, $actor);
+                        $addedQty = (int) ($variantData['added_quantity'] ?? 0);
+                        if ($addedQty > 0 && $actor !== null) {
+                            $inventory->adjust(
+                                $actor,
+                                $updatedVariant,
+                                'addition',
+                                $addedQty,
+                                __('cu03.inventory_addition_reason'),
+                                $variantData['stock_idempotency_key'] ?? null
+                            );
+                        }
+                    } else {
+                        $this->createVariant($locked, $variantData, $index);
+                    }
+                }
             }
 
             return $locked->refresh()->load(['brand', 'categories', 'variants']);
@@ -223,7 +465,7 @@ class CatalogService
 
             $suffix = '-copy-'.Str::lower(Str::random(6));
 
-            $copy = Product::create([
+            $copyData = [
                 'internal_code' => $this->uniqueCode($source->internal_code.$suffix, Product::class, 'internal_code'),
                 'product_type' => $source->product_type,
                 'brand_id' => $source->brand_id,
@@ -254,14 +496,19 @@ class CatalogService
                 'is_best_seller' => false,
                 'stock_display_mode' => $source->stock_display_mode,
                 'stock_display_quantity' => $source->stock_display_quantity,
-            ]);
+            ];
+            if (RequestSchema::hasColumn('products', 'audience')) {
+                $copyData['group_code'] = null;
+                $copyData['audience'] = $source->audience;
+            }
+            $copy = Product::create($copyData);
 
             if ($source->categories->isNotEmpty()) {
                 $copy->categories()->sync($source->categories->pluck('id')->all());
             }
 
             foreach ($source->variants as $variant) {
-                $copy->variants()->create([
+                $variantCopy = [
                     'sku' => $this->uniqueCode($variant->sku.$suffix, ProductVariant::class, 'sku'),
                     'label_ar' => $variant->label_ar,
                     'label_en' => $variant->label_en,
@@ -273,7 +520,13 @@ class CatalogService
                     'sort_order' => $variant->sort_order,
                     'stock_display_mode' => $variant->stock_display_mode,
                     'stock_display_quantity' => $variant->stock_display_quantity,
-                ]);
+                ];
+                if (RequestSchema::hasColumn('product_variants', 'barcode')) {
+                    $variantCopy['barcode'] = null;
+                    $variantCopy['retail_discount_bps'] = $variant->retail_discount_bps;
+                    $variantCopy['wholesale_discount_bps'] = $variant->wholesale_discount_bps;
+                }
+                $copy->variants()->create($variantCopy);
             }
 
             foreach ($source->images as $image) {
@@ -296,25 +549,53 @@ class CatalogService
 
     public function createVariant(Product $product, array $data, int $defaultOrder = 0): ProductVariant
     {
-        return $product->variants()->create([
+        $retail = CatalogPriceInput::amount($data['retail_price']);
+        $wholesale = CatalogPriceInput::amount($data['wholesale_price']);
+        $effectiveAudience = CatalogPriceInput::audience($retail, $wholesale);
+        if ($product->audience !== null && $product->audience !== $effectiveAudience) {
+            throw ValidationException::withMessages(['audience' => __('pricing.audience_required')]);
+        }
+        $retailDiscount = CatalogPriceInput::discount($data['retail_discount'] ?? null);
+        $wholesaleDiscount = CatalogPriceInput::discount($data['wholesale_discount'] ?? null);
+        if (($retail === null && $retailDiscount > 0) || ($wholesale === null && $wholesaleDiscount > 0)) {
+            throw ValidationException::withMessages(['discount' => __('pricing.audience_required')]);
+        }
+
+        $payload = [
             'sku' => $data['sku'],
             'label_ar' => $data['label_ar'],
             'label_en' => $data['label_en'],
             'label_he' => $data['label_he'],
-            'retail_price_agorot' => Money::toAgorot($data['retail_price']),
-            'wholesale_price_agorot' => Money::toAgorot($data['wholesale_price']),
+            'retail_price_agorot' => $retail,
+            'wholesale_price_agorot' => $wholesale,
             'stock_quantity' => (int) ($data['stock_quantity'] ?? 0),
             'is_active' => (bool) ($data['is_active'] ?? true),
             'sort_order' => (int) ($data['sort_order'] ?? $defaultOrder),
             'stock_display_mode' => $data['stock_display_mode'] ?? null,
             'stock_display_quantity' => $data['stock_display_quantity'] ?? null,
-        ]);
+        ];
+        if (RequestSchema::hasColumn('product_variants', 'barcode')) {
+            $payload['barcode'] = $data['barcode'] ?? null;
+            $payload['retail_discount_bps'] = $retailDiscount;
+            $payload['wholesale_discount_bps'] = $wholesaleDiscount;
+        }
+
+        return $product->variants()->create($payload);
     }
 
     public function updateVariant(ProductVariant $variant, array $data, ?User $actor = null): ProductVariant
     {
-        $newRetail = Money::toAgorot($data['retail_price']);
-        $newWholesale = Money::toAgorot($data['wholesale_price']);
+        $newRetail = CatalogPriceInput::amount($data['retail_price']);
+        $newWholesale = CatalogPriceInput::amount($data['wholesale_price']);
+        $effectiveAudience = CatalogPriceInput::audience($newRetail, $newWholesale);
+        if ($variant->product?->audience !== null && $variant->product->audience !== $effectiveAudience) {
+            throw ValidationException::withMessages(['audience' => __('pricing.audience_required')]);
+        }
+        $retailDiscount = array_key_exists('retail_discount', $data) ? CatalogPriceInput::discount($data['retail_discount']) : $variant->retail_discount_bps;
+        $wholesaleDiscount = array_key_exists('wholesale_discount', $data) ? CatalogPriceInput::discount($data['wholesale_discount']) : $variant->wholesale_discount_bps;
+        if (($newRetail === null && $retailDiscount > 0) || ($newWholesale === null && $wholesaleDiscount > 0)) {
+            throw ValidationException::withMessages(['discount' => __('pricing.audience_required')]);
+        }
 
         if ($actor !== null && ($newRetail !== $variant->retail_price_agorot || $newWholesale !== $variant->wholesale_price_agorot)) {
             $variant = $this->offers->updateVariantBasePrices(
@@ -339,6 +620,16 @@ class CatalogService
             'stock_display_quantity' => $data['stock_display_quantity'] ?? null,
             'version' => $variant->version + 1,
         ];
+        if (RequestSchema::hasColumn('product_variants', 'barcode')) {
+            if (array_key_exists('barcode', $data)) {
+                $rawBarcode = trim((string) ($data['barcode'] ?? ''));
+                $payload['barcode'] = ($rawBarcode === '' || strcasecmp($rawBarcode, 'N') === 0) ? null : $rawBarcode;
+            } else {
+                $payload['barcode'] = $variant->barcode;
+            }
+            $payload['retail_discount_bps'] = $retailDiscount;
+            $payload['wholesale_discount_bps'] = $wholesaleDiscount;
+        }
 
         $variant->update($payload);
 
@@ -367,13 +658,21 @@ class CatalogService
 
         $query = Product::query()
             ->published()
-            ->with(['brand', 'categories', 'activeVariants.offerAllocations.offer', 'images.mediaAsset'])
-            ->whereHas('activeVariants')
+            ->with(['brand', 'activeVariants.offerAllocations.offer', 'images.mediaAsset'])
+            ->whereHas('activeVariants', fn (Builder $v) => $v->whereNotNull($priceColumn)->where($priceColumn, '>', 0))
             ->where(function (Builder $q) {
                 $q->where('hide_when_sold_out', false)
                     ->orWhere('is_coming_soon', true)
                     ->orWhereHas('variants', fn (Builder $v) => $v->where('is_active', true)->where('stock_quantity', '>', 0));
             });
+
+        if (RequestSchema::hasColumn('products', 'audience')) {
+            $query->where(fn (Builder $q) => $q->whereNull('audience')->orWhere('audience', 'both')->orWhere('audience', $audience));
+        }
+
+        if (! empty($filters['ids']) && is_array($filters['ids'])) {
+            $query->whereIn('products.id', array_values(array_unique(array_map('intval', $filters['ids']))));
+        }
 
         match ($collection) {
             'perfumes' => $query->where('product_type', 'perfume'),
@@ -428,9 +727,7 @@ class CatalogService
         }
 
         [$effectiveSql, $effectiveBindings] = $this->effectiveVariantPriceSql($audience, $priceColumn, $now);
-        $pricedGuard = $audience === 'wholesale'
-            ? ' AND pv.wholesale_price_agorot IS NOT NULL AND pv.wholesale_price_agorot > 0'
-            : '';
+        $pricedGuard = " AND pv.{$priceColumn} IS NOT NULL AND pv.{$priceColumn} > 0";
         $conditions = [];
         $bindings = [];
         if (! empty($filters['variant_label'])) {
@@ -439,9 +736,7 @@ class CatalogService
         }
         foreach (['min_price' => '>=', 'max_price' => '<='] as $key => $operator) {
             if (isset($filters[$key]) && $filters[$key] !== '' && is_numeric($filters[$key])) {
-                if ($audience === 'wholesale') {
-                    $conditions[] = 'pv.wholesale_price_agorot IS NOT NULL AND pv.wholesale_price_agorot > 0';
-                }
+                $conditions[] = "pv.{$priceColumn} IS NOT NULL AND pv.{$priceColumn} > 0";
                 $conditions[] = "({$effectiveSql}) {$operator} ?";
                 $bindings = [...$bindings, ...$effectiveBindings, Money::toAgorot((string) $filters[$key])];
             }
@@ -482,27 +777,27 @@ class CatalogService
         return $query->orderBy('sort_order')->latest('id');
     }
 
-    public function priceBracketQuery(int $thresholdAgorot, string $audience = 'retail'): Builder
+    public function priceBracketQuery(int $thresholdAgorot, string $audience = 'retail', int $minimumAgorot = 0): Builder
     {
         $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
         $priceColumn = $audience === 'wholesale' ? 'wholesale_price_agorot' : 'retail_price_agorot';
         $now = now()->toDateTimeString();
         [$effectiveSql, $effectiveBindings] = $this->effectiveVariantPriceSql($audience, $priceColumn, $now);
-        $pricedGuard = $audience === 'wholesale'
-            ? ' AND pv.wholesale_price_agorot IS NOT NULL AND pv.wholesale_price_agorot > 0'
-            : '';
+        $pricedGuard = " AND pv.{$priceColumn} IS NOT NULL AND pv.{$priceColumn} > 0";
 
         $stockEligibilitySql = '(pv.stock_quantity > 0 OR NOT EXISTS (SELECT 1 FROM product_variants pv2 WHERE pv2.product_id = products.id AND pv2.deleted_at IS NULL AND pv2.is_active = 1 AND pv2.stock_quantity > 0))';
+        $minimumSql = $minimumAgorot > 0 ? " AND ({$effectiveSql}) >= ?" : '';
+        $minimumBindings = $minimumAgorot > 0 ? [...$effectiveBindings, $minimumAgorot] : [];
 
         return $this->storefrontQuery([], null, $audience)
             ->whereRaw(
-                "EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard} AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?)",
-                [...$effectiveBindings, $thresholdAgorot]
+                "EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard} AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?{$minimumSql})",
+                [...$effectiveBindings, $thresholdAgorot, ...$minimumBindings]
             )
             ->reorder()
             ->orderByRaw(
-                "(SELECT MIN({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard} AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?) ASC",
-                [...$effectiveBindings, ...$effectiveBindings, $thresholdAgorot]
+                "(SELECT MIN({$effectiveSql}) FROM product_variants pv WHERE pv.product_id = products.id AND pv.deleted_at IS NULL AND pv.is_active = 1{$pricedGuard} AND {$stockEligibilitySql} AND ({$effectiveSql}) < ?{$minimumSql}) ASC",
+                [...$effectiveBindings, ...$effectiveBindings, $thresholdAgorot, ...$minimumBindings]
             )
             ->orderBy('products.id');
     }
@@ -512,13 +807,37 @@ class CatalogService
      *
      * @return Collection<int, Product>
      */
-    public function similarProducts(Product $product, int $limit = 6): Collection
+    public function similarProducts(Product $product, int $limit = 12, string $audience = 'retail'): Collection
     {
-        $categoryIds = $product->categories->pluck('id')->all();
+        $manual = collect();
+        if (RequestSchema::hasTable('product_related_products')) {
+            $manualIds = $product->relatedProducts()->pluck('products.id')->all();
+            if ($manualIds !== []) {
+                $manualMap = $this->storefrontQuery([], null, $audience)
+                    ->whereIn('id', $manualIds)
+                    ->where('id', '!=', $product->id)
+                    ->where('is_coming_soon', false)
+                    ->hasAvailableStock()
+                    ->with(['brand', 'categories', 'activeVariants.offerAllocations.offer', 'images.mediaAsset'])
+                    ->get()
+                    ->keyBy('id');
+                $manual = collect($manualIds)
+                    ->map(fn ($id) => $manualMap->get($id))
+                    ->filter()
+                    ->values();
+            }
+        }
 
-        $candidates = Product::query()
-            ->published()
-            ->where('id', '!=', $product->id)
+        if ($manual->count() >= $limit) {
+            return $manual->take($limit)->values();
+        }
+
+        $excludeIds = array_merge([$product->id], $manual->pluck('id')->all());
+        $categoryIds = $product->categories->pluck('id')->all();
+        $remaining = $limit - $manual->count();
+
+        $candidates = $this->storefrontQuery([], null, $audience)
+            ->whereNotIn('id', $excludeIds)
             ->where('is_coming_soon', false)
             ->hasAvailableStock()
             ->where(function (Builder $q) use ($product, $categoryIds) {
@@ -532,11 +851,11 @@ class CatalogService
             })
             ->with(['brand', 'categories', 'activeVariants.offerAllocations.offer', 'images.mediaAsset'])
             ->orderBy('sort_order')
-            ->limit($limit * 3)
+            ->limit($remaining * 3)
             ->get()
             ->unique('id');
 
-        return $candidates
+        $auto = $candidates
             ->sortByDesc(function (Product $candidate) use ($product, $categoryIds) {
                 $score = 0;
                 if ($candidate->product_type === $product->product_type) {
@@ -551,8 +870,10 @@ class CatalogService
 
                 return $score;
             })
-            ->take($limit)
+            ->take($remaining)
             ->values();
+
+        return $manual->concat($auto)->values();
     }
 
     /**
@@ -568,12 +889,12 @@ class CatalogService
             fn (ProductVariant $variant) => $isDemoBox && $variant->sku === $product->internal_code.'-V2'
         );
         $variants = $visibleVariants->map(function (ProductVariant $variant) use ($product, $audience, $isDemoBox) {
+            $variant->setRelation('product', $product);
             $priced = $this->pricing->priceVariant($variant, $audience);
             $stockDisplay = $variant->stockDisplay($product);
 
             return [
                 'id' => $variant->id,
-                'sku' => $variant->sku,
                 'label' => $isDemoBox ? __('catalog.box_variant') : $variant->localized('label'),
                 'original_price_agorot' => $priced['original_price_agorot'],
                 'original_price' => $priced['original_price'],
@@ -598,11 +919,10 @@ class CatalogService
 
         return [
             'id' => $product->id,
-            'internal_code' => $product->internal_code,
             'product_type' => $product->product_type,
             'name' => $product->localized('name'),
             'slug' => $product->localized('slug'),
-            'description' => $product->localized('description'),
+            'description' => $product->{'description_'.app()->getLocale()},
             'additional_info' => $product->localized('additional_info'),
             'brand' => $product->brand ? [
                 'id' => $product->brand->id,
@@ -614,6 +934,7 @@ class CatalogService
             'is_best_seller' => $product->is_best_seller,
             'is_original' => $product->is_original,
             'specifications' => $product->visibleSpecifications(),
+            'fragrance_notes' => $product->fragranceNotesForLocale(app()->getLocale()),
             'images' => $product->images->map(fn ($img) => [
                 'id' => $img->id,
                 'variant_id' => $img->variant_id,
@@ -633,15 +954,34 @@ class CatalogService
     private function filterSpecifications(string $productType, array $specs): array
     {
         $allowed = Product::SPECIFICATION_FIELDS[$productType] ?? [];
+        if ($productType === 'perfume') {
+            $allowed = array_merge($allowed, Product::FRAGRANCE_NOTE_FIELDS);
+        }
         $filtered = [];
 
         foreach ($allowed as $key) {
-            if (array_key_exists($key, $specs) && trim((string) $specs[$key]) !== '') {
-                $filtered[$key] = trim((string) $specs[$key]);
+            if (array_key_exists($key, $specs)) {
+                $val = trim((string) $specs[$key]);
+                if ($val !== '' && strcasecmp($val, 'N') !== 0) {
+                    $filtered[$key] = $val;
+                }
             }
         }
 
         return $filtered;
+    }
+
+    private function syncRelatedProducts(Product $product, array $relatedIds): void
+    {
+        $sync = [];
+        $order = 0;
+        foreach ($relatedIds as $rid) {
+            $rid = (int) $rid;
+            if ($rid > 0 && $rid !== $product->id && ! isset($sync[$rid])) {
+                $sync[$rid] = ['sort_order' => $order++];
+            }
+        }
+        $product->relatedProducts()->sync($sync);
     }
 
     private function isDescendant(Category $category, int $targetParentId): bool
@@ -704,13 +1044,16 @@ class CatalogService
      */
     private function effectiveVariantPriceSql(string $audience, string $priceColumn, string $now): array
     {
+        $discounted = RequestSchema::hasColumn('product_variants', "{$audience}_discount_bps")
+            ? "(pv.{$priceColumn} - FLOOR((pv.{$priceColumn} * pv.{$audience}_discount_bps + 5000) / 10000))"
+            : "pv.{$priceColumn}";
         $sql = "COALESCE((
             SELECT CASE
                 WHEN o.{$audience}_method = 'percentage'
-                    THEN pv.{$priceColumn} - ROUND((pv.{$priceColumn} * o.{$audience}_value) / 10000.0, 0)
-                WHEN o.{$audience}_method = 'fixed_price' AND o.{$audience}_value <= pv.{$priceColumn}
+                    THEN {$discounted} - FLOOR(({$discounted} * o.{$audience}_value + 5000) / 10000)
+                WHEN o.{$audience}_method = 'fixed_price' AND o.{$audience}_value <= {$discounted}
                     THEN o.{$audience}_value
-                ELSE pv.{$priceColumn}
+                ELSE {$discounted}
             END
             FROM offer_variant_allocations ova
             INNER JOIN offers o ON o.id = ova.offer_id
@@ -724,7 +1067,7 @@ class CatalogService
               AND (o.{$audience}_starts_at IS NULL OR o.{$audience}_starts_at <= ?)
               AND (o.{$audience}_ends_at IS NULL OR o.{$audience}_ends_at > ?)
             LIMIT 1
-        ), pv.{$priceColumn})";
+        ), {$discounted})";
 
         return [$sql, [$audience, $now, $now]];
     }

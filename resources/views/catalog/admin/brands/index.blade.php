@@ -43,6 +43,11 @@
                                     @csrf
                                     <button type="submit">{{ __('catalog.archive') }}</button>
                                 </form>
+                                <form method="post" action="{{ route('admin.brands.destroy', $brand) }}" data-brand-delete data-confirm="{{ __('catalog.confirm_delete') }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-danger">{{ __('catalog.delete') }}</button>
+                                </form>
                             @endcan
                         @endif
                     </td>
@@ -53,3 +58,34 @@
 
     {{ $brands->links() }}
 </x-admin-layout>
+<div role="alert" class="bw-alert bw-alert--error" data-brand-alert hidden style="margin-block-end:.75rem;"></div>
+<script>
+document.querySelectorAll('[data-brand-delete]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!confirm(form.dataset.confirm || '')) return;
+        const alertBox = document.querySelector('[data-brand-alert]');
+        if (alertBox) { alertBox.hidden = true; alertBox.textContent = ''; }
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch(form.action, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value,
+                },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const msg = Object.values(data.errors || {}).flat().join(' ') || data.message || 'Error';
+                if (alertBox) { alertBox.textContent = msg; alertBox.hidden = false; }
+                return;
+            }
+            form.closest('tr')?.remove();
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    });
+});
+</script>

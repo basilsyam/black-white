@@ -12,7 +12,8 @@
     <h2>{{ __('catalog.products') }}</h2>
     <p><a href="{{ route('admin.products.create') }}">{{ __('catalog.create') }}</a></p>
 
-    <form class="products-index-filters" method="get" action="{{ route('admin.products.index') }}">
+    <div data-admin-async-list data-error-text="{{ __('ui.common.network_error') }}" data-retry-text="{{ __('ui.common.retry') }}">
+    <form class="products-index-filters" method="get" action="{{ route('admin.products.index') }}" data-admin-async-form>
         <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('catalog.search') }}">
         <select name="type">
             <option value="">{{ __('catalog.product_type') }}</option>
@@ -25,13 +26,6 @@
             @foreach (\App\Models\Product::PUBLICATION_STATUSES as $status)
                 <option value="{{ $status }}" @selected(request('status') === $status)>{{ __("catalog.statuses.{$status}") }}</option>
             @endforeach
-        </select>
-        <select name="gender">
-            <option value="">{{ __('f08.perfumes.gender_label') }}</option>
-            @foreach (\App\Models\Product::PERFUME_GENDERS as $gender)
-                <option value="{{ $gender }}" @selected(request('gender') === $gender)>{{ __("f08.perfumes.genders.{$gender}") }}</option>
-            @endforeach
-            <option value="uncategorized" @selected(request('gender') === 'uncategorized')>{{ __('f08.perfumes.uncategorized') }}</option>
         </select>
         <button type="submit">{{ __('catalog.filter') }}</button>
     </form>
@@ -86,4 +80,5 @@
     </div>
 
     {{ $products->links() }}
+    </div>
 </x-admin-layout>

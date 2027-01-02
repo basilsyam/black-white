@@ -23,6 +23,18 @@ class Product extends Model
 
     public const STOCK_DISPLAY_MODES = ['actual', 'custom', 'available_label', 'limited', 'hidden'];
 
+    public const FRAGRANCE_NOTE_FIELDS = [
+        'top_notes_ar',
+        'top_notes_en',
+        'top_notes_he',
+        'heart_notes_ar',
+        'heart_notes_en',
+        'heart_notes_he',
+        'base_notes_ar',
+        'base_notes_en',
+        'base_notes_he',
+    ];
+
     public const SPECIFICATION_FIELDS = [
         'perfume' => [
             'volume',
@@ -49,6 +61,8 @@ class Product extends Model
 
     protected $fillable = [
         'internal_code',
+        'group_code',
+        'audience',
         'product_type',
         'perfume_gender',
         'brand_id',
@@ -111,9 +125,60 @@ class Product extends Model
         return $this->belongsTo(Brand::class)->withTrashed();
     }
 
+    public function homeSections(): BelongsToMany
+    {
+        return $this->belongsToMany(HomepageSection::class, 'homepage_section_product', 'product_id', 'section_id')
+            ->withPivot('sort_order')->orderByPivot('sort_order');
+    }
+
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class);
+    }
+
+    public function classificationValues(): BelongsToMany
+    {
+        return $this->belongsToMany(ClassificationValue::class, 'product_classification_value')
+            ->withPivot('sort_order')
+            ->orderBy('product_classification_value.sort_order')
+            ->orderBy('classification_values.id');
+    }
+
+    public function relatedProducts(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'product_related_products', 'product_id', 'related_product_id')
+            ->withPivot('sort_order')
+            ->orderBy('product_related_products.sort_order')
+            ->orderBy('product_related_products.id');
+    }
+
+    /**
+     * Strict per-locale fragrance notes for perfumes only — NO cross-language fallback.
+     *
+     * @return array{top: ?string, heart: ?string, base: ?string}|null
+     */
+    public function fragranceNotesForLocale(string $locale): ?array
+    {
+        if ($this->product_type !== 'perfume') {
+            return null;
+        }
+
+        $loc = in_array($locale, ['ar', 'en', 'he'], true) ? $locale : 'en';
+        $specs = is_array($this->specifications) ? $this->specifications : [];
+
+        $top = trim((string) ($specs["top_notes_{$loc}"] ?? ''));
+        $heart = trim((string) ($specs["heart_notes_{$loc}"] ?? ($specs["middle_notes_{$loc}"] ?? '')));
+        $base = trim((string) ($specs["base_notes_{$loc}"] ?? ''));
+
+        if ($top === '' && $heart === '' && $base === '') {
+            return null;
+        }
+
+        return [
+            'top' => $top !== '' ? $top : null,
+            'heart' => $heart !== '' ? $heart : null,
+            'base' => $base !== '' ? $base : null,
+        ];
     }
 
     public function variants(): HasMany

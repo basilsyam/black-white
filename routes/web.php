@@ -4,21 +4,26 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ClassificationController;
 use App\Http\Controllers\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\DeliveryRegionController;
+use App\Http\Controllers\Admin\HomepageSectionController;
 use App\Http\Controllers\Admin\HomePicksController;
 use App\Http\Controllers\Admin\HomePriceFilterController;
 use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\LoyaltyController;
 use App\Http\Controllers\Admin\MerchantQueueController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\OrderEditorController as AdminOrderEditorController;
 use App\Http\Controllers\Admin\OrderStatusController;
 use App\Http\Controllers\Admin\OutboundMessageController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductImageController;
+use App\Http\Controllers\Admin\ProductImportExportController;
 use App\Http\Controllers\Admin\PromotionalOfferController as AdminPromotionalOfferController;
 use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\ReportController;
@@ -40,13 +45,17 @@ use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\PromotionalOfferController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\StaffAuthController;
+use App\Models\HomepageSection;
 use App\Services\CatalogService;
+use App\Services\HomepageSectionService;
 use App\Services\HomePicksService;
 use App\Services\HomePriceFilterService;
 use App\Services\PromotionalOfferStorefrontService;
 use App\Support\PricingAudience;
 use App\Support\RequestSchema;
 use App\Support\StorefrontSeo;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
 
@@ -61,36 +70,104 @@ Route::get('/', function (
     $sections = [];
     $hasProducts = RequestSchema::hasTable('products');
     $canLoad = $hasProducts && RequestSchema::hasColumn('products', 'is_featured_home');
+    $sectionModels = [];
+    $homepageSections = RequestSchema::hasTable('homepage_sections')
+        ? HomepageSection::query()->with(['desktopMedia', 'tabletMedia', 'mobileMedia', 'darkDesktopMedia', 'darkTabletMedia', 'darkMobileMedia'])->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
+            ->orderBy('sort_order')->orderBy('id')->get()
+        : null;
     foreach (['perfumes', 'gift_boxes', 'bakhoor'] as $collection) {
-        $sections[$collection] = [
-            'items' => $canLoad ? $catalog->storefrontQuery([], $collection, $audience)->without('categories')->where('is_featured_home', true)->limit(24)->get()
-                ->map(fn ($product) => $catalog->presentProduct($product, $audience)) : collect(),
-        ];
+        $sectionModels[$collection] = $canLoad && $homepageSections === null
+            ? $catalog->storefrontQuery([], $collection, $audience)->setEagerLoads([])->where('is_featured_home', true)->limit(24)->get()
+            : collect();
+    }
+    $dynamicModels = [];
+    $systemSections = $homepageSections?->keyBy('system_key') ?? collect();
+    if ($homepageSections !== null) {
+        $sectionModels = ['perfumes' => collect(), 'gift_boxes' => collect(), 'bakhoor' => collect()];
+        foreach ($homepageSections as $section) {
+            if ($section->source === 'system') {
+                continue;
+            }
+            $models = app(HomepageSectionService::class)->products($section, $audience);
+            $dynamicModels[$section->id] = $models;
+            if (isset($sectionModels[$section->system_key])) {
+                $sectionModels[$section->system_key] = $models;
+            }
+        }
     }
 
-    $homePicks = $picks->storefrontItems($audience, 12, 0);
+    $homeOfferModels = $hasProducts && ($homepageSections === null || $systemSections->has('offers'))
+        ? $catalog->homeOfferProductModels($audience, $systemSections->get('offers')?->product_limit ?? 18) : collect();
+    $homePicksRaw = $picks->storefrontProductModels($audience, $systemSections->get('picks')?->product_limit ?? 12, 0, false);
+    $pricePerPage = $systemSections->get('price')?->product_limit ?? 12;
 
     $activePriceFilters = $priceService->activeFilters();
     $f10Selected = $activePriceFilters->firstWhere('id', request()->integer('f10_filter'))
         ?? $priceService->defaultActiveFilter($activePriceFilters);
     $f10Page = max(1, request()->integer('f10_page', 1));
     $f10Paginator = ($f10Selected !== null && $hasProducts)
-        ? $catalog->priceBracketQuery($f10Selected->threshold_agorot, $audience)
-            ->paginate(12, ['*'], 'f10_page', $f10Page)
+        ? $catalog->priceBracketQuery($f10Selected->threshold_agorot, $audience, $f10Selected->minimum_agorot ?? 0)
+            ->setEagerLoads([])
+            ->paginate($pricePerPage, ['*'], 'f10_page', $f10Page)
         : new LengthAwarePaginator([], 0, 12);
     $f10HasAny = $f10Selected !== null && $hasProducts
         ? ($f10Paginator->total() > 0 || $priceService->hasAnyQualifyingProduct($activePriceFilters, $audience))
         : false;
-    $f10Items = $f10Paginator->getCollection()->map(fn ($product) => $catalog->presentProduct($product, $audience));
+
+    $uniqueProductsById = [];
+    foreach ([
+        $sectionModels['perfumes'],
+        $sectionModels['gift_boxes'],
+        $sectionModels['bakhoor'],
+        $homeOfferModels,
+        $homePicksRaw['products'],
+        $f10Paginator->getCollection(),
+        ...array_values($dynamicModels),
+    ] as $group) {
+        foreach ($group as $prod) {
+            $uniqueProductsById[$prod->id] ??= $prod;
+        }
+    }
+
+    $presentedById = [];
+    if ($uniqueProductsById !== []) {
+        $batched = new EloquentCollection(array_values($uniqueProductsById));
+        $batched->load(['brand', 'activeVariants.offerAllocations.offer', 'images.mediaAsset']);
+        foreach ($uniqueProductsById as $pid => $prod) {
+            $presentedById[$pid] = $catalog->presentProduct($prod, $audience);
+        }
+    }
+
+    foreach (['perfumes', 'gift_boxes', 'bakhoor'] as $collection) {
+        $sections[$collection] = [
+            'items' => $sectionModels[$collection]->map(fn ($p) => $presentedById[$p->id])->values(),
+        ];
+    }
+
+    $homeOffers = $catalog->filterPresentedHomeOffers(
+        $homeOfferModels->map(fn ($p) => $presentedById[$p->id])->values()
+    );
+    $homePicks = [
+        'items' => $homePicksRaw['products']->map(fn ($p) => $presentedById[$p->id])->values(),
+        'has_more' => $homePicksRaw['has_more'],
+        'version' => $homePicksRaw['version'],
+    ];
+    $f10Items = $f10Paginator->getCollection()->map(fn ($p) => $presentedById[$p->id])->values();
 
     $promoEnabled = (bool) config('promotions.storefront_enabled', true);
     $homePromotionalOffers = ($promoEnabled && RequestSchema::hasTable('promotional_offers'))
-        ? $promoOffers->homeOffers($audience, 6)
+        ? $promoOffers->homeOffers($audience, $systemSections->get('offers')?->product_limit ?? 6, request()->user())
         : collect();
+
+    $dynamicItems = collect($dynamicModels)->map(fn ($models) => $models->map(fn ($p) => $presentedById[$p->id])->values());
 
     return response()->view('home', [
         'sections' => $sections,
-        'homeOffers' => $catalog->homeOfferItems($audience),
+        'homepageSections' => $homepageSections,
+        'dynamicItems' => $dynamicItems,
+        'homeOffers' => $homeOffers,
         'offerBoundary' => $catalog->homeOfferBoundary($audience),
         'promotionalOffersEnabled' => $promoEnabled,
         'homePromotionalOffers' => $homePromotionalOffers,
@@ -103,7 +180,7 @@ Route::get('/', function (
             'paginator' => $f10Paginator,
             'has_any' => $f10HasAny,
             'hide_when_empty' => $priceService->hideWhenEmpty(),
-            'per_page' => 12,
+            'per_page' => $pricePerPage,
         ],
     ])->header('Vary', 'Cookie');
 })->middleware('cache.headers:private;no_store')->name('home');
@@ -112,7 +189,7 @@ foreach (['about', 'returns', 'privacy', 'terms', 'contact'] as $page) {
     Route::view('/info/'.$page, 'info.page', ['page' => $page])->name('info.'.$page);
 }
 Route::get('/robots.txt', fn () => response(
-    "User-agent: *\nDisallow: /admin\nDisallow: /checkout\nDisallow: /cart\nDisallow: /orders\nDisallow: /profile\nDisallow: /account\nDisallow: /login\nDisallow: /register\nDisallow: /forgot-password\nDisallow: /password\nDisallow: /merchant\nDisallow: /search\nSitemap: ".rtrim(config('app.url'), '/')."/sitemap.xml\n",
+    "User-agent: *\nDisallow: /a\nDisallow: /admin\nDisallow: /checkout\nDisallow: /cart\nDisallow: /orders\nDisallow: /profile\nDisallow: /account\nDisallow: /login\nDisallow: /register\nDisallow: /forgot-password\nDisallow: /password\nDisallow: /merchant\nDisallow: /search\nSitemap: ".rtrim(config('app.url'), '/')."/sitemap.xml\n",
     200,
     ['Content-Type' => 'text/plain; charset=UTF-8']
 ))->name('robots');
@@ -185,6 +262,26 @@ Route::middleware(['cache.headers:private;no_store'])->prefix('catalog')->name('
     Route::get('/products/slug/{slug}', [CatalogController::class, 'slug'])->name('product.slug');
 });
 
+Route::middleware(['cache.headers:private;no_store'])->prefix('a')->name('staff.')->group(function () {
+    Route::get('/', [StaffAuthController::class, 'showLogin'])->name('login');
+    Route::post('/', [StaffAuthController::class, 'login'])->middleware('throttle:staff-login')->name('login.store');
+    Route::get('/2fa', [StaffAuthController::class, 'showTotpChallenge'])->name('totp.challenge');
+    Route::post('/2fa', [StaffAuthController::class, 'verifyTotpChallenge'])->middleware('throttle:staff-totp')->name('totp.verify');
+    Route::get('/forgot-password', [StaffAuthController::class, 'showForgot'])->name('password.forgot');
+    Route::post('/forgot-password', [StaffAuthController::class, 'sendForgot'])->middleware('throttle:staff-forgot')->name('password.forgot.send');
+    Route::get('/reset-password/{token}', [StaffAuthController::class, 'exchangeResetToken'])->middleware('throttle:staff-reset')->name('password.reset.token');
+    Route::get('/reset-password', [StaffAuthController::class, 'showReset'])->name('password.reset.form');
+    Route::post('/reset-password', [StaffAuthController::class, 'resetPassword'])->middleware('throttle:staff-reset')->name('password.reset.store');
+
+    Route::middleware('auth')->group(function () {
+        Route::get('/change-password', [StaffAuthController::class, 'showForceChangePassword'])->name('password.change');
+        Route::post('/change-password', [StaffAuthController::class, 'forceChangePassword'])->name('password.change.store');
+        Route::get('/security/2fa', [StaffAuthController::class, 'showTotpSettings'])->name('totp.settings');
+        Route::post('/security/2fa/enable', [StaffAuthController::class, 'enableTotp'])->middleware('throttle:staff-totp')->name('totp.enable');
+        Route::post('/security/2fa/recovery-codes', [StaffAuthController::class, 'regenerateRecoveryCodes'])->middleware('throttle:staff-totp')->name('totp.regenerate');
+    });
+});
+
 Route::middleware(['cache.headers:private;no_store', 'guest'])->group(function () {
     Route::view('/login', 'accounts.login')->name('login');
     Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:account-login')->name('login.store');
@@ -221,6 +318,7 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::post('/addresses/{address}/default', 'setDefaultAddress')->name('addresses.default');
         Route::delete('/addresses/{address}', 'destroyAddress')->name('addresses.destroy');
         Route::get('/favorites', 'favorites')->name('favorites');
+        Route::get('/points', 'points')->name('points');
         Route::post('/wishlist/{product}', 'toggleWishlist')->name('wishlist.toggle');
         Route::delete('/wishlist/{product}', 'removeWishlist')->name('wishlist.remove');
         Route::post('/sync-guest-state', 'syncGuestState')->name('sync_guest_state');
@@ -236,6 +334,11 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::post('/customers/{customer}/recovery', [AdminCustomerController::class, 'issueRecovery'])
             ->middleware('throttle:staff-recovery-issue')
             ->name('customers.recovery');
+
+        Route::get('/loyalty', [LoyaltyController::class, 'index'])->name('loyalty.index');
+        Route::post('/loyalty/users/{user}/adjust', [LoyaltyController::class, 'adjust'])->name('loyalty.adjust');
+        Route::patch('/loyalty/settings', [LoyaltyController::class, 'updateSettings'])->name('loyalty.settings.update');
+        Route::get('/loyalty/export', [LoyaltyController::class, 'export'])->name('loyalty.export');
 
         Route::get('/merchant-applications', [MerchantQueueController::class, 'index'])->name('merchant-applications.index');
         Route::get('/merchant-applications/{application}', [MerchantQueueController::class, 'show'])->name('merchant-applications.show');
@@ -260,6 +363,9 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::patch('/employees/{employee}', 'updateEmployee')->name('employees.update');
         Route::patch('/employees/{employee}/activation', 'employeeActivation')->name('employees.activation');
         Route::patch('/employees/{employee}/permissions', 'updateGrants')->name('employees.permissions');
+        Route::post('/employees/{employee}/recovery-link', 'issueEmployeeResetLink')->middleware('throttle:staff-recovery-issue')->name('employees.recovery_link');
+        Route::post('/employees/{employee}/temp-password', 'setEmployeeTempPassword')->middleware('throttle:staff-recovery-issue')->name('employees.temp_password');
+        Route::post('/employees/{employee}/revoke-sessions', 'revokeEmployeeSessions')->name('employees.revoke_sessions');
         Route::get('/audit', 'audit')->name('audit.index');
     });
 
@@ -273,16 +379,31 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::patch('/brands/{brand}', [BrandController::class, 'update'])->name('brands.update');
         Route::post('/brands/{brand}/archive', [BrandController::class, 'archive'])->name('brands.archive');
         Route::post('/brands/{brand}/restore', [BrandController::class, 'restore'])->name('brands.restore');
+        Route::delete('/brands/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
 
         Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::get('/classifications', [ClassificationController::class, 'index'])->name('classifications.index');
+        Route::post('/classifications/groups', [ClassificationController::class, 'storeGroup'])->name('classifications.groups.store');
+        Route::post('/classifications/groups/{group}/values', [ClassificationController::class, 'storeValue'])->name('classifications.values.store');
         Route::get('/categories/create', [CategoryController::class, 'create'])->name('categories.create');
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::get('/categories/{category}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
         Route::patch('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
         Route::post('/categories/{category}/archive', [CategoryController::class, 'archive'])->name('categories.archive');
         Route::post('/categories/{category}/restore', [CategoryController::class, 'restore'])->name('categories.restore');
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/import-export', [ProductImportExportController::class, 'index'])->name('products.import-export.index');
+        Route::get('/products/import-export/template', [ProductImportExportController::class, 'template'])->name('products.import-export.template');
+        Route::post('/products/import-export/export', [ProductImportExportController::class, 'export'])->name('products.import-export.export');
+        Route::post('/products/import-export/upload', [ProductImportExportController::class, 'upload'])->name('products.import-export.upload');
+        Route::get('/products/import-export/{operation}', [ProductImportExportController::class, 'show'])->name('products.import-export.show');
+        Route::patch('/products/import-export/{operation}/rows/{row}', [ProductImportExportController::class, 'correctRow'])->name('products.import-export.rows.update');
+        Route::post('/products/import-export/{operation}/approve', [ProductImportExportController::class, 'approve'])->name('products.import-export.approve');
+        Route::get('/products/import-export/{operation}/unresolved', [ProductImportExportController::class, 'exportUnresolved'])->name('products.import-export.unresolved');
+        Route::get('/products/missing-images', [ProductImportExportController::class, 'missingImages'])->name('products.missing-images');
+        Route::get('/products/search-related', [ProductController::class, 'searchRelated'])->name('products.search_related');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::post('/products/offer-preview', [ProductController::class, 'offerPreview'])->name('products.offer_preview');
@@ -308,6 +429,13 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::post('/images/{image}/replace', [ProductImageController::class, 'replace'])->name('images.replace');
         Route::delete('/images/{image}', [ProductImageController::class, 'destroy'])->name('images.destroy');
 
+        Route::get('/homepage-sections', [HomepageSectionController::class, 'index'])->name('homepage-sections.index');
+        Route::get('/homepage-sections/search', [HomepageSectionController::class, 'search'])->name('homepage-sections.search');
+        Route::post('/homepage-sections', [HomepageSectionController::class, 'store'])->name('homepage-sections.store');
+        Route::post('/homepage-sections/reorder', [HomepageSectionController::class, 'reorder'])->name('homepage-sections.reorder');
+        Route::get('/homepage-sections/{section}', [HomepageSectionController::class, 'show'])->name('homepage-sections.show');
+        Route::patch('/homepage-sections/{section}', [HomepageSectionController::class, 'update'])->name('homepage-sections.update');
+        Route::delete('/homepage-sections/{section}', [HomepageSectionController::class, 'destroy'])->name('homepage-sections.destroy');
         Route::get('/home-picks', [HomePicksController::class, 'index'])->name('picks.index');
         Route::get('/home-picks/picker', [HomePicksController::class, 'picker'])->name('picks.picker');
         Route::post('/home-picks', [HomePicksController::class, 'store'])->name('picks.store');
@@ -325,6 +453,8 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::delete('/home-price-filters/{priceFilter}', [HomePriceFilterController::class, 'destroy'])->name('price-filters.destroy');
 
         Route::get('/search-suggestions', [SearchSuggestionController::class, 'index'])->name('suggestions.index');
+        Route::patch('/search-suggestions/limit', [SearchSuggestionController::class, 'updateLimit'])->name('suggestions.limit');
+        Route::get('/search-suggestions/targets', [SearchSuggestionController::class, 'targets'])->name('suggestions.targets');
         Route::post('/search-suggestions', [SearchSuggestionController::class, 'store'])->name('suggestions.store');
         Route::patch('/search-suggestions/{suggestion}', [SearchSuggestionController::class, 'update'])->name('suggestions.update');
         Route::delete('/search-suggestions/{suggestion}', [SearchSuggestionController::class, 'destroy'])->name('suggestions.destroy');
@@ -384,11 +514,25 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::post('/orders/{order}/financial-review', [AdminOrderController::class, 'requestFinancialReview'])->name('orders.financial_review');
         Route::patch('/orders/{order}/customer', [AdminOrderController::class, 'updateCustomer'])->name('orders.customer.update');
         Route::patch('/orders/{order}/lines', [AdminOrderController::class, 'updateLines'])->name('orders.lines.update');
+        Route::get('/orders/{order}/editor/products', [AdminOrderEditorController::class, 'searchProducts'])
+            ->middleware('throttle:order-editor-read')
+            ->name('orders.editor.products');
+        Route::post('/orders/{order}/editor/preview', [AdminOrderEditorController::class, 'preview'])
+            ->middleware('throttle:order-editor-preview')
+            ->name('orders.editor.preview');
+        Route::patch('/orders/{order}/editor/apply', [AdminOrderEditorController::class, 'apply'])
+            ->middleware('throttle:order-editor-apply')
+            ->name('orders.editor.apply');
+        Route::get('/orders/{order}/editor/versions', [AdminOrderEditorController::class, 'versions'])
+            ->middleware('throttle:order-editor-read')
+            ->name('orders.editor.versions');
 
         Route::get('/order-statuses', [OrderStatusController::class, 'index'])->name('order-statuses.index');
         Route::post('/order-statuses', [OrderStatusController::class, 'store'])->name('order-statuses.store');
         Route::patch('/order-statuses/{orderStatus}', [OrderStatusController::class, 'update'])->name('order-statuses.update');
         Route::post('/order-statuses/{orderStatus}/archive', [OrderStatusController::class, 'archive'])->name('order-statuses.archive');
+        Route::post('/order-statuses/{orderStatus}/restore', [OrderStatusController::class, 'restore'])->withTrashed()->name('order-statuses.restore');
+        Route::delete('/order-statuses/{orderStatus}', [OrderStatusController::class, 'destroy'])->withTrashed()->name('order-statuses.destroy');
 
         Route::get('/transfer-accounts', [TransferAccountController::class, 'index'])->name('transfer-accounts.index');
         Route::get('/transfer-accounts/create', [TransferAccountController::class, 'create'])->name('transfer-accounts.create');
@@ -407,6 +551,7 @@ Route::middleware(['cache.headers:private;no_store', 'auth'])->group(function ()
         Route::post('/refund-reviews/{review}/complete', [RefundController::class, 'complete'])->name('refund_reviews.complete');
         Route::patch('/refunds/{refund}', [RefundController::class, 'correct'])->name('refunds.update');
         Route::get('/delivery-regions', [DeliveryRegionController::class, 'index'])->name('delivery-regions.index');
+        Route::post('/delivery-regions', [DeliveryRegionController::class, 'store'])->name('delivery-regions.store');
         Route::patch('/delivery-regions/{region}', [DeliveryRegionController::class, 'update'])->name('delivery-regions.update');
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

@@ -14,6 +14,7 @@ use App\Services\CatalogService;
 use App\Services\CustomerAccountService;
 use App\Services\CustomerAddressService;
 use App\Services\CustomerStorefrontStateService;
+use App\Services\LoyaltyPointsService;
 use App\Support\PricingAudience;
 use App\Support\StorefrontLinks;
 use Illuminate\Http\Request;
@@ -67,6 +68,10 @@ class CustomerAccountController extends Controller
                 ->sum('final_total_agorot')
             : 0;
 
+        $loyalty = app(LoyaltyPointsService::class);
+        $loyaltyVisible = $loyalty->isVisibleForUser($user);
+        $loyaltyAccount = $loyaltyVisible ? $loyalty->ensureAccountForUser($user) : null;
+
         $data = [
             'user' => $user,
             'activeTab' => 'overview',
@@ -79,9 +84,32 @@ class CustomerAccountController extends Controller
             ],
             'recentOrders' => $recentOrders,
             'merchantApp' => $merchantApp,
+            'loyaltyVisible' => $loyaltyVisible,
+            'loyaltyAccount' => $loyaltyAccount,
         ];
 
         return $this->renderAccountSection($request, 'accounts.customer.overview', $data);
+    }
+
+    public function points(Request $request)
+    {
+        $user = $this->requireCustomer($request);
+        $loyalty = app(LoyaltyPointsService::class);
+        abort_unless($loyalty->isVisibleForUser($user), 403);
+
+        $account = $loyalty->ensureAccountForUser($user);
+        $movements = $account->movements()
+            ->with('order:id,order_number')
+            ->paginate(15)
+            ->withQueryString();
+
+        return $this->renderAccountSection($request, 'accounts.customer.points', [
+            'user' => $user,
+            'activeTab' => 'points',
+            'account' => $account,
+            'movements' => $movements,
+            'setting' => $loyalty->settings(),
+        ]);
     }
 
     public function orders(Request $request)

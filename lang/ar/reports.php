@@ -31,4 +31,21 @@ return [
     'sheet_payments' => 'المدفوعات',
     'sheet_refunds' => 'المستردات',
     'sheet_info' => 'معلومات التقرير',
+    'backup_ui' => [
+        'types' => ['manual' => 'يدوي', 'scheduled' => 'مجدول', 'daily' => 'يومي'],
+        'statuses' => [
+            'completed_verified' => 'مكتمل ومتحقق',
+            'completed' => 'مكتمل',
+            'failed' => 'فشل',
+            'pending' => 'قيد التنفيذ',
+        ],
+        'verifications' => [
+            'verified' => 'متحقق',
+            'failed' => 'فشل التحقق',
+            'pending' => 'قيد التحقق',
+        ],
+        'empty' => 'لا توجد نسخ احتياطية مسجلة حتى الآن.',
+        'creating' => 'جاري إنشاء النسخة الاحتياطية...',
+        'verifying' => 'جاري التحقق...',
+    ],
 ];

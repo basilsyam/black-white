@@ -7,12 +7,14 @@ use App\Http\Requests\ProductRequest;
 use App\Http\Requests\ProductVariantRequest;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\ClassificationGroup;
 use App\Models\HomeCuratedItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\CatalogService;
 use App\Services\HomePicksService;
 use App\Services\ProductOfferService;
+use App\Support\RequestSchema;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -45,11 +47,27 @@ class ProductController extends Controller
         }
 
         if (($q = trim((string) ($filter['q'] ?? ''))) !== '') {
-            $query->where(function ($sub) use ($q) {
+            $hasGroupCode = RequestSchema::hasColumn('products', 'group_code');
+            $hasBarcode = RequestSchema::hasColumn('product_variants', 'barcode');
+            $query->where(function ($sub) use ($q, $hasGroupCode, $hasBarcode) {
                 $sub->whereLike('name_ar', "%{$q}%")
                     ->orWhereLike('name_en', "%{$q}%")
                     ->orWhereLike('name_he', "%{$q}%")
-                    ->orWhereLike('internal_code', "%{$q}%");
+                    ->orWhereLike('internal_code', "%{$q}%")
+                    ->orWhereHas('variants', function ($vq) use ($q, $hasBarcode) {
+                        $vq->whereLike('sku', "%{$q}%");
+                        if ($hasBarcode) {
+                            $vq->orWhereLike('barcode', "%{$q}%");
+                        }
+                    })
+                    ->orWhereHas('brand', function ($bq) use ($q) {
+                        $bq->whereLike('name_ar', "%{$q}%")
+                            ->orWhereLike('name_en', "%{$q}%")
+                            ->orWhereLike('name_he', "%{$q}%");
+                    });
+                if ($hasGroupCode) {
+                    $sub->orWhereLike('group_code', "%{$q}%");
+                }
             });
         }
         if (! empty($filter['type'])) {
@@ -84,8 +102,52 @@ class ProductController extends Controller
             'product' => null,
             'brands' => Brand::orderBy('sort_order')->get(),
             'categories' => Category::orderBy('sort_order')->get(),
+            'classificationGroups' => RequestSchema::hasTable('classification_groups')
+                ? ClassificationGroup::with('values')->orderBy('sort_order')->orderBy('id')->get()
+                : collect(),
             'inPicks' => false,
         ]);
+    }
+
+    public function searchRelated(Request $request)
+    {
+        Gate::authorize('catalog.manage_products');
+        $q = trim((string) $request->query('q', ''));
+        $excludeId = $request->integer('exclude_id');
+        $hasBarcode = RequestSchema::hasColumn('product_variants', 'barcode');
+
+        $query = Product::query()
+            ->select(['id', 'internal_code', 'name_ar', 'name_en', 'name_he', 'brand_id'])
+            ->with('brand:id,name_ar,name_en,name_he')
+            ->when($excludeId > 0, fn ($sub) => $sub->where('id', '!=', $excludeId));
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q, $hasBarcode) {
+                $sub->whereLike('name_ar', "%{$q}%")
+                    ->orWhereLike('name_en', "%{$q}%")
+                    ->orWhereLike('name_he', "%{$q}%")
+                    ->orWhereLike('internal_code', "%{$q}%")
+                    ->orWhereHas('variants', function ($vq) use ($q, $hasBarcode) {
+                        $vq->whereLike('sku', "%{$q}%");
+                        if ($hasBarcode) {
+                            $vq->orWhereLike('barcode', "%{$q}%");
+                        }
+                    })
+                    ->orWhereHas('brand', function ($bq) use ($q) {
+                        $bq->whereLike('name_ar', "%{$q}%")
+                            ->orWhereLike('name_en', "%{$q}%")
+                            ->orWhereLike('name_he', "%{$q}%");
+                    });
+            });
+        }
+
+        $items = $query->latest('id')->limit(15)->get()->map(fn (Product $p) => [
+            'id' => $p->id,
+            'name' => $p->localized('name'),
+            'brand' => $p->brand?->localized('name') ?? '',
+        ])->values();
+
+        return response()->json(['items' => $items]);
     }
 
     public function store(ProductRequest $request)
@@ -113,12 +175,22 @@ class ProductController extends Controller
     public function edit(Product $product)
     {
         Gate::authorize('catalog.manage_products');
-        $product->load(['categories', 'variants']);
+        $relations = ['categories', 'variants'];
+        if (RequestSchema::hasTable('product_classification_value')) {
+            $relations[] = 'classificationValues';
+        }
+        if (RequestSchema::hasTable('product_related_products')) {
+            $relations[] = 'relatedProducts.brand';
+        }
+        $product->load($relations);
 
         return view('catalog.admin.products.form', [
             'product' => $product,
             'brands' => Brand::orderBy('sort_order')->get(),
             'categories' => Category::orderBy('sort_order')->get(),
+            'classificationGroups' => RequestSchema::hasTable('classification_groups')
+                ? ClassificationGroup::with('values')->orderBy('sort_order')->orderBy('id')->get()
+                : collect(),
             'inPicks' => HomeCuratedItem::query()
                 ->where('section_key', HomePicksService::SECTION_KEY)
                 ->where('product_id', $product->id)
@@ -134,7 +206,7 @@ class ProductController extends Controller
         }
         $version = (int) $data['version'];
         unset($data['add_to_picks']);
-        $product = $this->catalog->updateProduct($product, $data, $version);
+        $product = $this->catalog->updateProduct($product, $data, $version, $request->user());
 
         if ($request->boolean('picks_field_present') && $request->user()?->can('settings.manage_home_picks')) {
             app(HomePicksService::class)->setProductMembership(

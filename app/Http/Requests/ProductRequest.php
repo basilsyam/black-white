@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Models\Product;
 use App\Support\CatalogInputNormalizer;
+use App\Support\CatalogPriceInput;
+use App\Support\RequestSchema;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -70,12 +72,51 @@ class ProductRequest extends FormRequest
             'stock_display_mode' => ['required', Rule::in(Product::STOCK_DISPLAY_MODES)],
             'stock_display_quantity' => ['nullable', 'integer', 'min:0', 'max:1000000', 'required_if:stock_display_mode,custom'],
         ];
+        if (RequestSchema::hasColumn('products', 'audience')) {
+            $rules['group_code'] = ['nullable', 'string', 'max:80', Rule::unique('products', 'group_code')->ignore($productId)];
+            $rules['audience'] = ['nullable', Rule::in(['retail', 'wholesale', 'both'])];
+        }
+        if (RequestSchema::hasTable('classification_values')) {
+            $rules['classification_value_ids'] = ['nullable', 'array'];
+            $rules['classification_value_ids.*'] = ['integer', Rule::exists('classification_values', 'id')];
+        }
+        if (RequestSchema::hasTable('homepage_sections')) {
+            $rules['home_section_ids'] = ['nullable', 'array'];
+            $rules['home_section_ids.*'] = ['integer', 'distinct', Rule::exists('homepage_sections', 'id')->whereNull('system_key')->whereIn('source', ['manual', 'mixed'])];
+        }
+        if (RequestSchema::hasTable('product_related_products')) {
+            $rules['related_product_ids'] = ['nullable', 'array'];
+            $rules['related_product_ids.*'] = ['integer', Rule::exists('products', 'id')];
+        }
+
+        $hasCu03Variant = RequestSchema::hasColumn('product_variants', 'barcode');
+        $pricePattern = $hasCu03Variant
+            ? '/^(?:[Nn]|\d+(?:\.\d{1,2})?)$/'
+            : '/^\d+(?:\.\d{1,2})?$/';
 
         if (! $isCreate) {
             $rules['version'] = ['required', 'integer', 'min:1'];
+            $rules['variants'] = ['nullable', 'array', 'min:1'];
+            $rules['variants.*.id'] = ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('product_id', $product->id)];
+            foreach ((array) $this->input('variants', []) as $index => $variant) {
+                $variantId = isset($variant['id']) && $variant['id'] !== '' ? (int) $variant['id'] : null;
+                $rules["variants.{$index}.sku"] = ['required', 'string', 'max:80', 'distinct', Rule::unique('product_variants', 'sku')->ignore($variantId)];
+                if ($hasCu03Variant) {
+                    $rules["variants.{$index}.barcode"] = ['nullable', 'string', 'max:100', 'distinct', Rule::unique('product_variants', 'barcode')->ignore($variantId)];
+                }
+            }
+            $rules['variants.*.sku'] = ['required', 'string', 'max:80', 'distinct'];
+            if ($hasCu03Variant) {
+                $rules['variants.*.barcode'] = ['nullable', 'string', 'max:100', 'distinct'];
+            }
+            $rules['variants.*.added_quantity'] = ['nullable', 'integer', 'min:0', 'max:1000000'];
+            $rules['variants.*.stock_idempotency_key'] = ['nullable', 'string', 'max:120'];
         } else {
             $rules['variants'] = ['required', 'array', 'min:1'];
             $rules['variants.*.sku'] = ['required', 'string', 'max:80', 'distinct', 'unique:product_variants,sku'];
+            if ($hasCu03Variant) {
+                $rules['variants.*.barcode'] = ['nullable', 'string', 'max:100', 'distinct', Rule::unique('product_variants', 'barcode')];
+            }
             if ($replay !== null) {
                 $rules['variants.*.sku'] = ['required', 'string', 'max:80', 'distinct'];
                 $existingSkus = $replay->variants()->pluck('id', 'sku');
@@ -85,30 +126,78 @@ class ProductRequest extends FormRequest
                     $rules["variants.{$index}.sku"] = ['required', Rule::unique('product_variants', 'sku')->ignore($existingId)];
                 }
             }
-            $rules['variants.*.label_ar'] = ['required', 'string', 'max:120'];
-            $rules['variants.*.label_en'] = ['required', 'string', 'max:120'];
-            $rules['variants.*.label_he'] = ['required', 'string', 'max:120'];
-            $rules['variants.*.retail_price'] = ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'];
-            $rules['variants.*.wholesale_price'] = ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'];
-            $rules['variants.*.stock_quantity'] = ['nullable', 'integer', 'min:0', 'max:1000000'];
-            $rules['variants.*.is_active'] = ['nullable', 'boolean'];
-            $rules['variants.*.sort_order'] = ['nullable', 'integer', 'min:-9999', 'max:999999'];
         }
+
+        $rules['variants.*.label_ar'] = ['required', 'string', 'max:120'];
+        $rules['variants.*.label_en'] = ['required', 'string', 'max:120'];
+        $rules['variants.*.label_he'] = ['required', 'string', 'max:120'];
+        $rules['variants.*.retail_price'] = ['required', 'regex:'.$pricePattern];
+        $rules['variants.*.wholesale_price'] = ['required', 'regex:'.$pricePattern];
+        if ($hasCu03Variant) {
+            $rules['variants.*.retail_discount'] = ['nullable', 'regex:/^(?:[Nn]|\d+(?:\.\d{1,2})?)$/'];
+            $rules['variants.*.wholesale_discount'] = ['nullable', 'regex:/^(?:[Nn]|\d+(?:\.\d{1,2})?)$/'];
+        }
+        $rules['variants.*.stock_quantity'] = ['nullable', 'integer', 'min:0', 'max:1000000'];
+        $rules['variants.*.is_active'] = ['nullable', 'boolean'];
+        $rules['variants.*.sort_order'] = ['nullable', 'integer', 'min:-9999', 'max:999999'];
 
         return $rules;
     }
 
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator): void {
+            $variants = $this->input('variants');
+            if ($validator->errors()->isNotEmpty() || ! is_array($variants) || $variants === []) {
+                return;
+            }
+            $audiences = [];
+            foreach ($variants as $index => $variant) {
+                try {
+                    $retail = CatalogPriceInput::amount($variant['retail_price'] ?? null);
+                    $wholesale = CatalogPriceInput::amount($variant['wholesale_price'] ?? null);
+                    $audiences[] = CatalogPriceInput::audience($retail, $wholesale);
+                    foreach (['retail' => $retail, 'wholesale' => $wholesale] as $kind => $price) {
+                        $rate = CatalogPriceInput::discount($variant[$kind.'_discount'] ?? null);
+                        if ($price === null && $rate !== 0) {
+                            $validator->errors()->add("variants.{$index}.{$kind}_discount", __('pricing.audience_required'));
+                        }
+                    }
+                } catch (\Throwable) {
+                    $validator->errors()->add("variants.{$index}.retail_price", __('pricing.audience_required'));
+                }
+            }
+            if (count(array_unique($audiences)) > 1 || ($this->filled('audience') && ($audiences[0] ?? null) !== $this->input('audience'))) {
+                $validator->errors()->add('audience', __('pricing.audience_required'));
+            }
+        });
+    }
+
     protected function prepareForValidation(): void
     {
-        $productId = $this->route('product')?->id;
+        if ($this->boolean('home_sections_present') && ! $this->has('home_section_ids')) {
+            $this->merge(['home_section_ids' => []]);
+        }
+        $existingProduct = $this->route('product');
+        $productId = $existingProduct?->id;
         $command = $this->input('creation_command');
         if ($productId === null && $this->user() && is_string($command) && Str::isUuid($command)) {
             $key = hash('sha256', $this->user()->id.'|'.$command);
             $this->replayedProduct = Product::where('create_command_key', $key)->first(['id']);
             $productId = $this->replayedProduct?->id;
         }
+        $input = $this->all();
+        if ($existingProduct instanceof Product) {
+            // Blank update fields keep established names and URLs. Slugs change only
+            // through an explicit slug edit, never as a side effect of renaming.
+            foreach (['name_en', 'name_ar', 'name_he', 'slug_en', 'slug_ar', 'slug_he'] as $field) {
+                if (trim((string) ($input[$field] ?? '')) === '') {
+                    $input[$field] = $existingProduct->{$field};
+                }
+            }
+        }
         $normalized = CatalogInputNormalizer::normalizeLocalizedRecord(
-            $this->all(),
+            $input,
             'products',
             'PRD',
             $productId
@@ -116,14 +205,31 @@ class ProductRequest extends FormRequest
 
         $effectiveCode = (string) ($normalized['internal_code'] ?? $this->input('internal_code', 'PRD'));
         if (is_array($this->input('variants'))) {
+            $rawVariants = $this->input('variants');
+            $existingVariantsById = $existingProduct instanceof Product
+                ? $existingProduct->variants()->pluck('sku', 'id')
+                : collect();
+            foreach ($rawVariants as $idx => $vRow) {
+                if (! is_array($vRow)) {
+                    continue;
+                }
+                if (array_key_exists('barcode', $vRow)) {
+                    $rawBarcode = trim((string) ($vRow['barcode'] ?? ''));
+                    $rawVariants[$idx]['barcode'] = ($rawBarcode === '' || strcasecmp($rawBarcode, 'N') === 0) ? null : $rawBarcode;
+                }
+                if (! empty($vRow['id']) && trim((string) ($vRow['sku'] ?? '')) === '') {
+                    $rawVariants[$idx]['sku'] = (string) ($existingVariantsById->get((int) $vRow['id']) ?? '');
+                }
+            }
             $normalized['variants'] = CatalogInputNormalizer::normalizeVariants(
-                $this->input('variants'),
+                $rawVariants,
                 $effectiveCode,
                 $this->replayedProduct?->id
             );
         }
 
         $this->merge(array_merge($normalized, [
+            'group_code' => trim((string) ($this->input('group_code') ?: $existingProduct?->group_code)) ?: null,
             'brand_id' => $this->input('brand_id') ?: null,
             'perfume_gender' => $this->input('product_type') === 'perfume' ? ($this->input('perfume_gender') ?: null) : null,
             'add_to_picks' => $this->boolean('add_to_picks'),

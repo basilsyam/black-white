@@ -5,15 +5,17 @@
         $seoService = app(\App\Support\StorefrontSeo::class);
         $seo = $seoService->page(request());
         $currentLocale = app()->getLocale();
-        $resolvedTitle = $seoMetadata['title'] ?? $structured['name'] ?? $title ?? config('app.name');
+        $resolvedTitle = $seoMetadata['title'] ?? $structured['name'] ?? $title ?? __('ui.brand_name');
         $resolvedDescription = $seoMetadata['description'] ?? $structured['description'] ?? null;
-        $resolvedImage = $seoMetadata['image'] ?? $structured['image'] ?? $seoService->absoluteUrl('pwa-512.png');
+        $resolvedImage = $seoMetadata['image'] ?? $structured['image'] ?? $seoService->absoluteUrl('og-default.png');
     @endphp
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FFFFFF" data-bw-theme-color>
     <link rel="icon" type="image/svg+xml" sizes="any" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <title>{{ $seoMetadata['title'] ?? $title ?? __('ui.shop') }} | {{ config('app.name') }}</title>
+    <link rel="apple-touch-icon" href="{{ asset('pwa-192.png') }}">
+    <title>{{ $seoMetadata['title'] ?? $title ?? __('ui.shop') }} | {{ __('ui.brand_name') }}</title>
     @if ($seo)
         <meta name="robots" content="{{ $seo['robots'] }}">
         <link rel="canonical" href="{{ $seo['canonical'] }}">
@@ -27,7 +29,7 @@
             <meta name="description" content="{{ $resolvedDescription }}">
         @endif
         <meta property="og:type" content="{{ $seo['og_type'] ?? 'website' }}">
-        <meta property="og:site_name" content="{{ config('app.name') }}">
+        <meta property="og:site_name" content="{{ __('ui.brand_name') }}">
         <meta property="og:locale" content="{{ $seoService->ogLocale($currentLocale) }}">
         @foreach ($seo['alternates'] as $altLocale => $altHref)
             @if ($altLocale !== $currentLocale)
@@ -62,8 +64,6 @@
     @endif
     @if ($seo)
         <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-        <meta name="theme-color" content="#151515">
-        <link rel="apple-touch-icon" href="{{ asset('pwa-192.png') }}">
     @endif
     <script src="{{ Vite::asset('resources/js/theme-init.js') }}"></script>
     @php
@@ -105,6 +105,9 @@
     {{ $slot }}
 </main>
 <x-storefront-footer />
+<button type="button" class="bw-back-to-top" data-bw-back-to-top aria-label="{{ __('ui.back_to_top') }}" hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+</button>
 <x-confirm-dialog />
 </body>
 </html>

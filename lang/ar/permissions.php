@@ -14,6 +14,7 @@ return [
         'employees' => 'الموظفون',
         'reports' => 'التقارير',
         'notifications' => 'الإشعارات',
+        'loyalty' => 'نقاط الولاء',
         'backups' => 'النسخ الاحتياطية المحمية',
     ],
     'keys' => [
@@ -27,6 +28,11 @@ return [
             'cancel' => 'إلغاء الطلبات',
             'reverse_status' => 'عكس الحالة',
             'override_price' => 'تجاوز السعر مع ذكر السبب',
+            'edit_discounts' => 'تعديل الخصومات المصرح بها',
+            'manage_gifts' => 'إدارة العروض والهدايا الاستثنائية',
+            'edit_delivery_fee' => 'تعديل رسوم التوصيل',
+            'edit_after_fulfillment' => 'تعديل/تصحيح الطلب بعد التنفيذ',
+            'view_edit_history' => 'الاطلاع على سجل تعديلات الفاتورة',
             'manage_tracking_labels' => 'إدارة مسميات التتبع',
             'export_shipping' => 'تصدير كشف الشحن (Excel)',
         ],
@@ -97,6 +103,17 @@ return [
         'notifications' => [
             'read_own' => 'قراءة الإشعارات الشخصية المسموح بها',
             'manage_settings' => 'إدارة إعدادات الإشعارات',
+        ],
+        'loyalty' => [
+            'view_retail' => 'عرض نقاط زبائن التجزئة',
+            'view_wholesale' => 'عرض نقاط التجار',
+            'add_points' => 'إضافة نقاط يدويًا',
+            'deduct_points' => 'خصم نقاط يدويًا',
+            'view_ledger' => 'عرض سجل حركات النقاط',
+            'view_reports' => 'عرض تقارير النقاط',
+            'export_reports' => 'تصدير تقارير النقاط',
+            'manage_settings' => 'إدارة تفعيل نظام النقاط',
+            'manage_visibility' => 'إدارة ظهور النقاط للعملاء والتجار',
         ],
         'backups' => [
             'view' => 'عرض النسخ الاحتياطية',

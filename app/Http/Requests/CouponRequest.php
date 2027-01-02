@@ -184,8 +184,12 @@ class CouponRequest extends FormRequest
     {
         $this->merge([
             'code' => Coupon::normalizeCode((string) $this->input('code', '')),
-            'starts_at' => $this->input('starts_at') ?: null,
-            'ends_at' => $this->input('ends_at') ?: null,
+            'starts_at' => $this->filled('starts_at')
+                ? \Carbon\CarbonImmutable::parse((string) $this->input('starts_at'), config('app.business_timezone', 'Asia/Hebron'))->utc()->toDateTimeString()
+                : null,
+            'ends_at' => $this->filled('ends_at')
+                ? \Carbon\CarbonImmutable::parse((string) $this->input('ends_at'), config('app.business_timezone', 'Asia/Hebron'))->utc()->toDateTimeString()
+                : null,
             'minimum_merchandise_amount' => $this->input('minimum_merchandise_amount') ?: null,
         ]);
     }

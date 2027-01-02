@@ -15,7 +15,7 @@ class CartQuoteRequest extends FormRequest
     {
         return [
             'lines' => ['required', 'array', 'min:1', 'max:50'],
-            'lines.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
+            'lines.*.variant_id' => ['required', 'integer', 'min:1'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'codes' => ['nullable', 'array', 'max:1'],
             'codes.*' => ['nullable', 'string', 'max:64'],

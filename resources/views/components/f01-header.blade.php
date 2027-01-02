@@ -14,7 +14,7 @@
             <x-f01-trigger panel="search" :label="__('catalog.search')" icon="search" />
             <button type="button" class="f01-trigger f01-desktop" data-f01-theme aria-label="{{ __('f01.theme') }}" aria-pressed="false"><x-f01-icon name="theme" /></button>
         </div>
-        <a class="f01-logo" href="{{ route('home') }}"><img src="{{ $logo }}" alt="{{ config('app.name') }}" width="140" height="88"></a>
+        <a class="f01-logo" href="{{ route('home') }}"><img src="{{ $logo }}" alt="{{ __('ui.brand_name') }}" width="140" height="88"></a>
         <div class="f01-group f01-end">
             <x-f01-trigger panel="account" :label="__('f01.account')" icon="account" class="f01-desktop" :href="$accountUrl" />
             <x-f01-trigger panel="wishlist" :label="__('order.wishlist')" icon="wishlist" class="f01-desktop" :href="route('wishlist.index')" />
@@ -23,15 +23,12 @@
         </div>
     </div>
     <nav class="f01-nav" aria-label="{{ __('ui.navigation') }}">
-        <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif><x-f01-icon name="home" /><span>{{ __('ui.home') }}</span></a>
-        <a href="{{ route('catalog.index') }}" @if(request()->routeIs('catalog.index')) aria-current="page" @endif><x-f01-icon name="products" /><span>{{ __('catalog.all_products') }}</span></a>
+        <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif><span>{{ __('ui.home') }}</span></a>
+        <a href="{{ route('catalog.index') }}" @if(request()->routeIs('catalog.index')) aria-current="page" @endif><span>{{ __('catalog.all_products') }}</span></a>
         @foreach($links as $link)
-            <a href="{{ route('catalog.'.$link) }}" @if(request()->routeIs('catalog.'.$link)) aria-current="page" @endif><x-f01-icon :name="$link === 'gift_boxes' ? 'gift' : $link" /><span>{{ __('catalog.'.$link) }}</span></a>
+            <a href="{{ route('catalog.'.$link) }}" @if(request()->routeIs('catalog.'.$link)) aria-current="page" @endif><span>{{ __('catalog.'.$link) }}</span></a>
         @endforeach
-        <a href="{{ route('catalog.offers') }}" @if(request()->routeIs('catalog.offers', 'catalog.daily_offers')) aria-current="page" @endif><x-f01-icon name="offers" /><span>{{ __('catalog.offers') }}</span></a>
-        @if(config('promotions.storefront_enabled', true))
-            <a href="{{ route('promotional-offers.index') }}" @if(request()->routeIs('promotional-offers.*')) aria-current="page" @endif><x-f01-icon name="gift" /><span>{{ __('promotional_offers.storefront.nav_link') }}</span></a>
-        @endif
+        <a href="{{ route('catalog.offers') }}" @if(request()->routeIs('catalog.offers', 'catalog.daily_offers')) aria-current="page" @endif><span>{{ __('catalog.offers') }}</span></a>
     </nav>
     <p data-offline role="status" tabindex="-1" hidden>{{ __('storefront.offline') }}</p>
 </header>
@@ -39,8 +36,8 @@
     <dialog id="f01-search" class="f01-panel f01-search" aria-label="{{ __('catalog.search') }}">
         <div class="f01-panel-title"><img loading="lazy" decoding="async" src="{{ $logo }}" class="f01-mobile f01-logo-image" alt="{{ config('app.name') }}"><h2>{{ __('catalog.search') }}</h2><x-f01-close /></div>
         <form action="{{ route('catalog.index') }}" method="get" data-f01-search data-suggestions="{{ route('search.suggestions') }}" data-autocomplete="{{ route('search.autocomplete') }}">
-            <div class="f01-search-field"><x-f01-icon name="search" /><input name="q" type="search" maxlength="120" placeholder="{{ __('catalog.search') }}" aria-label="{{ __('catalog.search') }}"><button type="submit">{{ __('f01.view_all') }}</button></div>
-            <div data-f01-suggestions class="f01-suggestions"></div>
+            <div class="f01-search-field"><x-f01-icon name="search" /><input name="q" type="search" maxlength="120" placeholder="{{ __('media.search_placeholder') }}" aria-label="{{ __('catalog.search') }}"><button type="submit">{{ __('f01.view_all') }}</button></div>
+            <div data-f01-suggestion-group hidden><h3 class="f01-suggestions-title">{{ __('catalog.search_suggestions') }}</h3><div data-f01-suggestions class="f01-suggestions"></div></div>
             <div data-f01-results class="f01-results" aria-live="polite"></div>
         </form>
     </dialog>
@@ -53,9 +50,6 @@
                 <a href="{{ route('catalog.'.$link) }}">{{ __('catalog.'.$link) }}</a>
             @endforeach
             <a href="{{ route('catalog.offers') }}">{{ __('catalog.offers') }}</a>
-            @if(config('promotions.storefront_enabled', true))
-                <a href="{{ route('promotional-offers.index') }}">{{ __('promotional_offers.storefront.nav_link') }}</a>
-            @endif
             <a href="{{ route('orders.track') }}">{{ __('phone.track_title') }}</a>
             @foreach(['account' => 'f01.account', 'wishlist' => 'order.wishlist', 'cart' => 'order.cart'] as $panel => $label)
                 <button type="button" data-f01-open="{{ $panel }}" aria-controls="f01-{{ $panel }}" aria-expanded="false"><x-f01-icon :name="$panel" />{{ __($label) }}</button>

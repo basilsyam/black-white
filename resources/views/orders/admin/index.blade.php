@@ -1,5 +1,6 @@
 <x-admin-layout>
     <h2>{{ __('order.orders') }}</h2>
+    <div data-admin-async-list data-error-text="{{ __('ui.common.network_error') }}" data-retry-text="{{ __('ui.common.retry') }}">
     <p>
         @can('orders.create_manual')
             <a href="{{ route('admin.orders.create') }}">{{ __('order.workflow.manual_order') }}</a>
@@ -12,7 +13,7 @@
         @endcan
     </p>
 
-    <form method="get" action="{{ route('admin.orders.index') }}">
+    <form method="get" action="{{ route('admin.orders.index') }}" data-admin-async-form>
         <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('order.search_orders') }}" aria-label="{{ __('order.search_orders') }}">
         <select name="status" aria-label="{{ __('order.status') }}">
             <option value="">{{ __('order.status') }}</option>
@@ -23,7 +24,7 @@
         <select name="payment_status" aria-label="{{ __('ui.common.payment') }}">
             <option value=""> {{ __('ui.common.payment') }}</option>
             @foreach (['unpaid', 'partial', 'paid'] as $ps)
-                <option value="{{ $ps }}" @selected(request('payment_status') === $ps)>{{ $ps }}</option>
+                <option value="{{ $ps }}" @selected(request('payment_status') === $ps)>{{ \Illuminate\Support\Facades\Lang::has('tracking.payments.'.$ps) ? __('tracking.payments.'.$ps) : $ps }}</option>
             @endforeach
         </select>
         <select name="delivery_region_id" aria-label="{{ __('order.delivery_region') }}">
@@ -40,7 +41,7 @@
         <select name="source" aria-label="{{ __('ui.common.source') }}">
             <option value=""> {{ __('ui.common.source') }}</option>
             @foreach (['website', 'whatsapp', 'phone', 'manual_online'] as $src)
-                <option value="{{ $src }}" @selected(request('source') === $src)>{{ $src }}</option>
+                <option value="{{ $src }}" @selected(request('source') === $src)>{{ \Illuminate\Support\Facades\Lang::has('ui.common.sources.'.$src) ? __('ui.common.sources.'.$src) : $src }}</option>
             @endforeach
         </select>
         <select name="responsible_employee_id" aria-label="{{ __('ui.common.employee') }}">
@@ -79,12 +80,12 @@
                     <td><a href="{{ route('admin.orders.show', $order) }}"><bdi dir="ltr">{{ $order->order_number }}</bdi></a></td>
                     <td><bdi dir="auto">{{ $order->customer_name }}</bdi></td>
                     <td><bdi dir="ltr">{{ $order->phone_normalized }}</bdi></td>
-                    <td>{{ $order->customer_audience }}</td>
+                    <td>{{ __('ui.common.'.($order->customer_audience === 'wholesale' ? 'wholesale' : 'retail')) }}</td>
                     <td>{{ $order->deliveryRegion?->localized('name') }}</td>
                     <td>{{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} ILS</td>
-                    <td>{{ __("order.statuses.{$order->status}") }}</td>
-                    <td>{{ $order->payment_status }}</td>
-                    <td>{{ $order->source }}</td>
+                    <td>{{ \App\Models\OrderStatus::labelFor($order->status) }}</td>
+                    <td>{{ \Illuminate\Support\Facades\Lang::has('tracking.payments.'.$order->payment_status) ? __('tracking.payments.'.$order->payment_status) : $order->payment_status }}</td>
+                    <td>{{ \Illuminate\Support\Facades\Lang::has('ui.common.sources.'.$order->source) ? __('ui.common.sources.'.$order->source) : $order->source }}</td>
                     <td>{{ $order->responsibleEmployee?->name ?? '—' }}</td>
                     <td>
                         @if ($order->needs_attention)[!]@endif
@@ -97,4 +98,5 @@
     </table>
 
     {{ $orders->links() }}
+    </div>
 </x-admin-layout>

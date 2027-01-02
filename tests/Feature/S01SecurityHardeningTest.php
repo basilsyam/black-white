@@ -88,4 +88,27 @@ class S01SecurityHardeningTest extends TestCase
         $this->actingAs($customer)->get('/admin/backups')->assertForbidden();
         $this->actingAs($customer)->get('/admin/customers')->assertForbidden();
     }
+
+    public function test_trusted_proxy_headers_enable_https_detection_and_hsts(): void
+    {
+        $response = $this->withHeaders([
+            'X-Forwarded-For' => '203.0.113.55',
+            'X-Forwarded-Proto' => 'https',
+        ])->get('/info/about');
+
+        $response->assertOk();
+        $response->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        $this->assertSame('203.0.113.55', request()->ip());
+        $this->assertTrue(request()->isSecure());
+    }
+
+    public function test_order_editor_asset_escapes_dynamic_html_fields(): void
+    {
+        $source = File::get(resource_path('js/order-editor.js'));
+
+        $this->assertStringContainsString('escapeHtml(d.product_name)', $source);
+        $this->assertStringContainsString('escapeHtml(d.variant_name)', $source);
+        $this->assertStringContainsString('escapeHtml(v.actor_name)', $source);
+        $this->assertStringContainsString('escapeHtml(v.reason)', $source);
+    }
 }

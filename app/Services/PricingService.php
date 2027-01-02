@@ -27,10 +27,13 @@ class PricingService
     public function priceVariant(ProductVariant $variant, string $audience, ?CarbonInterface $at = null): array
     {
         $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
-        if ($audience === 'wholesale' && ! $variant->hasWholesalePrice()) {
+        if (($audience === 'wholesale' && ! $variant->hasWholesalePrice())
+            || ($audience === 'retail' && ! $variant->hasRetailPrice())
+            || ($variant->product && ! in_array($variant->product->audience, [null, 'both', $audience], true))) {
             return [
-                'audience' => 'wholesale',
-                'wholesale_unavailable' => true,
+                'audience' => $audience,
+                'wholesale_unavailable' => $audience === 'wholesale',
+                'retail_unavailable' => $audience === 'retail',
                 'original_price_agorot' => 0,
                 'original_price' => Money::fromAgorot(0),
                 'final_price_agorot' => 0,
@@ -46,7 +49,7 @@ class PricingService
                 'offer_ends_at' => null,
                 'offer_placement' => null,
                 'currency' => 'ILS',
-                'revision' => hash('sha256', implode('|', [$variant->id, 'wholesale', 'unavailable'])),
+                'revision' => hash('sha256', implode('|', [$variant->id, $audience, 'unavailable'])),
             ];
         }
 
@@ -56,7 +59,9 @@ class PricingService
         $allocation = $this->findActiveAllocation($variant, $audience);
         $offer = $allocation?->offer;
 
-        $finalAgorot = $baseAgorot;
+        $directBps = (int) $variant->{"{$audience}_discount_bps"};
+        $directAgorot = Money::applyPercentageDiscount($baseAgorot, $directBps);
+        $finalAgorot = $directAgorot;
         $appliedOfferId = null;
         $offerName = null;
         $collectionType = null;
@@ -65,10 +70,12 @@ class PricingService
         if ($offer !== null && $offer->isEligibleForAudience($audience, $at)) {
             $method = $offer->{"{$audience}_method"};
             $value = (int) $offer->{"{$audience}_value"};
+            $withDirect = (bool) ($offer->{"{$audience}_with_direct_discount"} ?? true);
+            $offerInputAgorot = $withDirect ? $directAgorot : $baseAgorot;
 
-            $candidate = $this->promotionalPrice($baseAgorot, $method, $value);
+            $candidate = $this->promotionalPrice($offerInputAgorot, $method, $value);
 
-            if ($candidate < $baseAgorot) {
+            if ($candidate < $directAgorot) {
                 $finalAgorot = $candidate;
                 $appliedOfferId = $offer->id;
                 $offerName = $offer->localized('name');
@@ -86,6 +93,7 @@ class PricingService
             $variant->id,
             $audience,
             $baseAgorot,
+            $directBps,
             $appliedOfferId ?? 0,
             $offerVersion,
             $finalAgorot,
@@ -94,6 +102,8 @@ class PricingService
         return [
             'audience' => $audience,
             'wholesale_unavailable' => false,
+            'retail_unavailable' => false,
+            'direct_discount_bps' => $directBps,
             'original_price_agorot' => $baseAgorot,
             'original_price' => Money::fromAgorot($baseAgorot),
             'final_price_agorot' => $finalAgorot,

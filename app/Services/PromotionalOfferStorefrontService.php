@@ -8,7 +8,9 @@ use App\Models\ProductVariant;
 use App\Models\PromotionalOffer;
 use App\Models\PromotionalOfferBundleItem;
 use App\Models\PromotionalOfferTarget;
+use App\Models\User;
 use App\Support\Money;
+use App\Support\RequestSchema;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,65 +24,67 @@ class PromotionalOfferStorefrontService
         private PricingService $pricing
     ) {}
 
-    public function eligibleOffersQuery(string $audience, ?CarbonInterface $at = null): Builder
+    public function eligibleOffersQuery(string $audience, ?User $user = null, ?CarbonInterface $at = null): Builder
     {
         $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
         $at ??= now();
 
         return PromotionalOffer::query()
-            ->forAudience($audience)
+            ->visibleToUser($audience, $user)
             ->eligibleNow($at)
             ->where(function (Builder $valid) use ($audience, $at): void {
-                $valid->where(function (Builder $bundle) use ($audience, $at): void {
-                    $bundle->where('offer_type', 'fixed_price_bundle')
-                        ->whereHas('bundleItems')
-                        ->whereDoesntHave('bundleItems', function (Builder $item) use ($audience, $at): void {
-                            $item->where(function (Builder $invalid) use ($audience, $at): void {
-                                $invalid->where(function (Builder $prodRow) use ($audience, $at): void {
-                                    $prodRow->where('item_type', 'product')
-                                        ->whereDoesntHave('product', function (Builder $p) use ($audience, $at): void {
-                                            $this->constrainPublishedAudienceProduct($p, $audience, $at);
-                                        });
-                                })->orWhere(function (Builder $varRow) use ($audience, $at): void {
-                                    $varRow->where('item_type', 'variant')
-                                        ->whereDoesntHave('variant', function (Builder $v) use ($audience, $at): void {
-                                            $this->constrainActiveAudienceVariant($v, $audience, $at);
-                                        });
+                $valid->where('offer_type', 'spend_threshold_gift')
+                    ->orWhere(function (Builder $bundle) use ($audience, $at): void {
+                        $bundle->where('offer_type', 'fixed_price_bundle')
+                            ->whereHas('bundleItems')
+                            ->whereDoesntHave('bundleItems', function (Builder $item) use ($audience, $at): void {
+                                $item->where(function (Builder $invalid) use ($audience, $at): void {
+                                    $invalid->where(function (Builder $prodRow) use ($audience, $at): void {
+                                        $prodRow->where('item_type', 'product')
+                                            ->whereDoesntHave('product', function (Builder $p) use ($audience, $at): void {
+                                                $this->constrainPublishedAudienceProduct($p, $audience, $at);
+                                            });
+                                    })->orWhere(function (Builder $varRow) use ($audience, $at): void {
+                                        $varRow->where('item_type', 'variant')
+                                            ->whereDoesntHave('variant', function (Builder $v) use ($audience, $at): void {
+                                                $this->constrainActiveAudienceVariant($v, $audience, $at);
+                                            });
+                                    });
                                 });
                             });
-                        });
-                })->orWhere(function (Builder $nonBundle) use ($audience, $at): void {
-                    $nonBundle->whereIn('offer_type', ['quantity_fixed_price', 'buy_x_get_y_gift'])
-                        ->where(function (Builder $scope) use ($audience, $at): void {
-                            $scope->where('qualifying_scope', 'all')
-                                ->orWhere(function (Builder $cats): void {
-                                    $cats->where('qualifying_scope', 'categories')
-                                        ->whereHas('qualifyingTargets.category', fn (Builder $c) => $c->whereNull('deleted_at')->where('is_visible', true));
-                                })
-                                ->orWhere(function (Builder $brands): void {
-                                    $brands->where('qualifying_scope', 'brands')
-                                        ->whereHas('qualifyingTargets.brand', fn (Builder $b) => $b->whereNull('deleted_at')->where('is_visible', true));
-                                })
-                                ->orWhere(function (Builder $products) use ($audience, $at): void {
-                                    $products->where('qualifying_scope', 'products')
-                                        ->whereHas('qualifyingTargets.product', fn (Builder $p) => $this->constrainPublishedAudienceProduct($p, $audience, $at));
-                                })
-                                ->orWhere(function (Builder $variants) use ($audience, $at): void {
-                                    $variants->where('qualifying_scope', 'variants')
-                                        ->whereHas('qualifyingTargets.variant', fn (Builder $v) => $this->constrainActiveAudienceVariant($v, $audience, $at));
-                                });
-                        });
-                });
+                    })->orWhere(function (Builder $nonBundle) use ($audience, $at): void {
+                        $nonBundle->whereIn('offer_type', ['quantity_fixed_price', 'buy_x_get_y_gift'])
+                            ->where(function (Builder $scope) use ($audience, $at): void {
+                                $scope->where('qualifying_scope', 'all')
+                                    ->orWhere(function (Builder $cats): void {
+                                        $cats->where('qualifying_scope', 'categories')
+                                            ->whereHas('qualifyingTargets.category', fn (Builder $c) => $c->whereNull('deleted_at')->where('is_visible', true));
+                                    })
+                                    ->orWhere(function (Builder $brands): void {
+                                        $brands->where('qualifying_scope', 'brands')
+                                            ->whereHas('qualifyingTargets.brand', fn (Builder $b) => $b->whereNull('deleted_at')->where('is_visible', true));
+                                    })
+                                    ->orWhere(function (Builder $products) use ($audience, $at): void {
+                                        $products->where('qualifying_scope', 'products')
+                                            ->whereHas('qualifyingTargets.product', fn (Builder $p) => $this->constrainPublishedAudienceProduct($p, $audience, $at));
+                                    })
+                                    ->orWhere(function (Builder $variants) use ($audience, $at): void {
+                                        $variants->where('qualifying_scope', 'variants')
+                                            ->whereHas('qualifyingTargets.variant', fn (Builder $v) => $this->constrainActiveAudienceVariant($v, $audience, $at));
+                                    });
+                            });
+                    });
             });
     }
 
     /**
      * @return Collection<int, array<string, mixed>>
      */
-    public function homeOffers(string $audience, int $limit = 6): Collection
+    public function homeOffers(string $audience, int $limit = 6, ?User $user = null): Collection
     {
         $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
-        $offers = $this->eligibleOffersQuery($audience)
+        $offers = $this->eligibleOffersQuery($audience, $user)
+            ->when(RequestSchema::hasColumn('promotional_offers', 'placement'), fn (Builder $query) => $query->where('placement', 'home_and_offers'))
             ->with($this->cardRelations())
             ->latest('id')
             ->limit($limit)
@@ -91,16 +95,16 @@ class PromotionalOfferStorefrontService
         return $offers->map(fn (PromotionalOffer $offer) => $this->presentOfferCard($offer, $audience, $fallbacks))->values();
     }
 
-    public function paginateOffers(string $audience, ?string $offerType = null, int $perPage = 12): LengthAwarePaginator
+    public function paginateOffers(string $audience, ?string $offerType = null, int $perPage = 12, ?User $user = null, string $pageName = 'page'): LengthAwarePaginator
     {
         $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
-        $query = $this->eligibleOffersQuery($audience)->with($this->cardRelations())->latest('id');
+        $query = $this->eligibleOffersQuery($audience, $user)->with($this->cardRelations())->latest('id');
 
         if ($offerType !== null && in_array($offerType, PromotionalOffer::TYPES, true)) {
             $query->where('offer_type', $offerType);
         }
 
-        $paginator = $query->paginate($perPage)->withQueryString();
+        $paginator = $query->paginate($perPage, ['*'], $pageName)->withQueryString();
         $collection = $paginator->getCollection();
         $fallbacks = $this->preloadScopeCoverImages($collection, $audience);
 
@@ -111,11 +115,11 @@ class PromotionalOfferStorefrontService
         return $paginator;
     }
 
-    public function findVisibleOfferOrFail(int $offerId, string $audience): PromotionalOffer
+    public function findVisibleOfferOrFail(int $offerId, string $audience, ?User $user = null): PromotionalOffer
     {
         $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
 
-        $offer = $this->eligibleOffersQuery($audience)
+        $offer = $this->eligibleOffersQuery($audience, $user)
             ->whereKey($offerId)
             ->with($this->cardRelations())
             ->first();
@@ -147,6 +151,10 @@ class PromotionalOfferStorefrontService
             $gift = (int) ($rule['gift_quantity'] ?? 0);
             $headline = __('promotional_offers.preview.gift_headline', ['buy' => $buy, 'gift' => $gift]);
             $highlightAmount = null;
+        } elseif ($type === 'spend_threshold_gift') {
+            $threshold = Money::fromAgorot((int) ($rule['spend_threshold_agorot'] ?? 0));
+            $headline = __('promotional_offers.preview.spend_headline', ['amount' => $threshold]);
+            $highlightAmount = $threshold;
         } else {
             $price = Money::fromAgorot((int) ($rule['bundle_price_agorot'] ?? 0));
             $headline = __('promotional_offers.preview.bundle_headline', ['price' => $price]);

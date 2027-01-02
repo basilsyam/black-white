@@ -3,7 +3,16 @@
         <div>
             <h2>{{ $application->business_name }}</h2>
             <p class="f16-meta"><bdi dir="ltr">{{ $application->reference }}</bdi></p>
-            <span class="f16-status-pill {{ $application->status === 'approved' ? 'is-active' : ($application->status === 'pending' ? '' : 'is-suspended') }}">
+            @php
+                $pillClass = match ($application->status) {
+                    'approved' => 'is-active',
+                    'pending' => 'is-pending',
+                    'rejected' => 'is-rejected',
+                    'suspended' => 'is-suspended',
+                    default => '',
+                };
+            @endphp
+            <span class="f16-status-pill {{ $pillClass }}">
                 {{ __('f17.statuses.'.$application->status) }}
             </span>
         </div>
@@ -38,51 +47,55 @@
     @if ($isAdmin)
         @if ($application->status === 'pending')
             <section class="f16-staff-box">
-                <form class="f16-staff-form" method="post" action="{{ route('admin.merchant-applications.decide', $application) }}" data-f16-staff-mutation>
+                <form class="f16-staff-form" method="post" action="{{ route('admin.merchant-applications.decide', $application) }}" data-f16-staff-mutation autocomplete="off">
                     @csrf
                     <input type="hidden" name="version" value="{{ $application->version }}">
-                    <label>
-                        <span>{{ __('f17.admin.reason_label') }}</span>
-                        <input type="text" name="reason" maxlength="300">
-                    </label>
+                    <input type="hidden" name="decision" value="approved">
                     <label>
                         <span>{{ __('f16.staff.staff_password') }}</span>
                         <input type="password" name="staff_password" autocomplete="current-password" required>
                     </label>
                     <div class="f16-contact-actions">
-                        <button type="submit" name="decision" value="approved" class="f16-staff-btn-primary">{{ __('f17.admin.approve_btn') }}</button>
-                        <button type="submit" name="decision" value="rejected" class="f16-staff-btn-danger">{{ __('f17.admin.reject_btn') }}</button>
+                        <button type="submit" class="f16-staff-btn-approve">{{ __('f17.admin.approve_btn') }}</button>
+                        <button type="button" class="f16-staff-btn-danger"
+                            data-f16-open-reject-modal
+                            data-reject-url="{{ route('admin.merchant-applications.decide', $application) }}"
+                            data-reject-version="{{ $application->version }}"
+                            data-reject-business="{{ $application->business_name }}"
+                            data-reject-reference="{{ $application->reference }}">
+                            {{ __('f17.admin.reject_btn') }}
+                        </button>
                     </div>
                 </form>
             </section>
         @elseif ($application->user && $application->user->merchant_status === 'approved')
             <section class="f16-staff-box">
-                <form class="f16-staff-form" method="post" action="{{ route('admin.merchants.suspend_entitlement', $application->user) }}" data-f16-staff-mutation>
+                <form class="f16-staff-form" method="post" action="{{ route('admin.merchants.suspend_entitlement', $application->user) }}" data-f16-staff-mutation autocomplete="off">
                     @csrf
                     <label>
                         <span>{{ __('f17.admin.reason_label') }}</span>
-                        <input type="text" name="reason" maxlength="300" required>
+                        <input type="text" name="reason" maxlength="300" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" required>
                     </label>
                     <label>
                         <span>{{ __('f16.staff.staff_password') }}</span>
                         <input type="password" name="staff_password" autocomplete="current-password" required>
                     </label>
-                    <button type="submit" class="f16-staff-btn-danger">{{ __('f17.admin.suspend_btn') }}</button>
+                    <button type="submit" class="f16-staff-btn-warning">{{ __('f17.admin.suspend_btn') }}</button>
                 </form>
             </section>
         @elseif ($application->user && $application->user->merchant_status === 'suspended')
             <section class="f16-staff-box">
-                <form class="f16-staff-form" method="post" action="{{ route('admin.merchants.reactivate_entitlement', $application->user) }}" data-f16-staff-mutation>
+                <form class="f16-staff-form" method="post" action="{{ route('admin.merchants.reactivate_entitlement', $application->user) }}" data-f16-staff-mutation autocomplete="off">
                     @csrf
                     <label>
                         <span>{{ __('f17.admin.reason_label') }}</span>
-                        <input type="text" name="reason" maxlength="300" required>
+                        <input type="text" name="reason" maxlength="300" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" required>
                     </label>
                     <label>
                         <span>{{ __('f16.staff.staff_password') }}</span>
                         <input type="password" name="staff_password" autocomplete="current-password" required>
                     </label>
-                    <button type="submit" class="f16-staff-btn-primary">{{ __('f17.admin.reactivate_btn') }}</button>
+                    <button type="submit" class="f16-staff-btn-approve">{{ __('f17.admin.reactivate_btn') }}</button>
                 </form>
             </section>
         @endif
@@ -90,13 +103,15 @@
         @if ($audits->isNotEmpty())
             <section class="f16-staff-box">
                 <h3>{{ __('f16.staff.audit_title') }}</h3>
-                <ul class="f16-audit-list">
+                <ul class="f16-timeline">
                     @foreach ($audits as $entry)
                         <li>
-                            <strong>{{ $entry->action }}</strong>
-                            <span class="f16-meta">{{ $entry->actor?->name ?? '—' }} · <bdi dir="ltr">{{ $entry->created_at?->timezone('Asia/Hebron')->format('Y-m-d H:i') }}</bdi></span>
+                            <div class="f16-timeline-head">
+                                <strong>{{ $entry->actionLabel() }}</strong>
+                                <span class="f16-meta">{{ $entry->actor?->name ?? '—' }} · <bdi dir="ltr">{{ $entry->created_at?->timezone('Asia/Hebron')->format('Y-m-d H:i') }}</bdi></span>
+                            </div>
                             @if (! empty($entry->changes['reason']))
-                                <p class="f15-hint">{{ $entry->changes['reason'] }}</p>
+                                <p class="f16-timeline-reason">{{ $entry->changes['reason'] }}</p>
                             @endif
                         </li>
                     @endforeach

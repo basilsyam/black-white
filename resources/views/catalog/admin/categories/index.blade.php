@@ -37,6 +37,11 @@
                                     @csrf
                                     <button type="submit">{{ __('catalog.restore') }}</button>
                                 </form>
+                                <form method="post" action="{{ route('admin.categories.destroy', $category->id) }}" onsubmit="return confirm('{{ __('catalog.confirm_delete') }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit">{{ __('catalog.delete') }}</button>
+                                </form>
                             @endcan
                         @else
                             <a href="{{ route('admin.categories.edit', $category) }}">{{ __('catalog.edit') }}</a>
@@ -44,6 +49,11 @@
                                 <form method="post" action="{{ route('admin.categories.archive', $category) }}" onsubmit="return confirm('{{ __('catalog.confirm_archive') }}')">
                                     @csrf
                                     <button type="submit">{{ __('catalog.archive') }}</button>
+                                </form>
+                                <form method="post" action="{{ route('admin.categories.destroy', $category->id) }}" onsubmit="return confirm('{{ __('catalog.confirm_delete') }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit">{{ __('catalog.delete') }}</button>
                                 </form>
                             @endcan
                         @endif

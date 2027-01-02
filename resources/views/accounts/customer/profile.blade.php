@@ -5,7 +5,9 @@
     </header>
 
     <section class="f16-box">
-        <h2>{{ __('f16.profile.personal_info') }}</h2>
+        <header class="f16-box-header">
+            <h2>{{ __('f16.profile.personal_info') }}</h2>
+        </header>
         <form class="f15-form" method="post" action="{{ route('account.profile.update') }}" data-f16-profile-form>
             @csrf
             @method('PATCH')

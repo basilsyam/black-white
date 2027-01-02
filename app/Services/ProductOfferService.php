@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Http\Requests\OfferRequest;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\CatalogPriceInput;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -37,7 +38,11 @@ class ProductOfferService
                 if (empty($offer[$audience.'_enabled'])) {
                     continue;
                 }
-                $base = Money::toAgorot($variant[$audience.'_price']);
+                $base = CatalogPriceInput::amount($variant[$audience.'_price']);
+                if ($base === null) {
+                    throw ValidationException::withMessages(['initial_offer' => __('pricing.audience_required')]);
+                }
+                $base = Money::applyPercentageDiscount($base, CatalogPriceInput::discount($variant[$audience.'_discount'] ?? null));
                 if ($offer[$audience.'_method'] === 'fixed_price' && $offer[$audience.'_value'] > $base) {
                     throw ValidationException::withMessages(['initial_offer' => __('pricing.invalid_fixed_price')]);
                 }
@@ -108,6 +113,13 @@ class ProductOfferService
                 $request->setValidator($validator);
                 if (! $request->boolean('retail_enabled') && ! $request->boolean('wholesale_enabled')) {
                     throw ValidationException::withMessages(['initial_offer' => __('pricing.audience_required')]);
+                }
+                foreach ($this->selectedDraftVariants($data['variants'], $initial) as $draftVariant) {
+                    foreach (['retail', 'wholesale'] as $audience) {
+                        if ($request->boolean($audience.'_enabled') && CatalogPriceInput::amount($draftVariant[$audience.'_price']) === null) {
+                            throw ValidationException::withMessages(['initial_offer' => __('pricing.audience_required')]);
+                        }
+                    }
                 }
                 $this->offers->createOffer($actor, $request->offerPayload());
             }

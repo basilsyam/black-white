@@ -10,6 +10,8 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\PromotionalOffer;
 use App\Models\PromotionalOfferAudit;
+use App\Models\StoreSetting;
+use App\Models\User;
 use App\Services\PromotionalOfferService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -193,9 +195,9 @@ class PromotionalOfferController extends Controller
         Gate::authorize('promotions.manage_discounts');
 
         $data = $request->validate([
-            'kind' => ['required', 'in:categories,brands,products,variants'],
+            'kind' => ['required', 'in:categories,brands,products,variants,merchants'],
             'q' => ['nullable', 'string', 'max:120'],
-            'audience' => ['nullable', 'in:retail,wholesale'],
+            'audience' => ['nullable', 'in:retail,wholesale,both'],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ]);
 
@@ -203,11 +205,29 @@ class PromotionalOfferController extends Controller
         $locale = app()->getLocale();
         $search = trim((string) ($data['q'] ?? ''));
 
-        if ($kind === 'variants') {
+        if ($kind === 'merchants') {
+            $query = User::query()
+                ->where('account_type', 'merchant')
+                ->where('merchant_status', 'approved')
+                ->where('active', true);
+
+            if ($search !== '') {
+                $query->where(function ($sub) use ($search): void {
+                    $sub->whereLike('name', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%");
+                });
+            }
+
+            $rows = $query->orderBy('name')->orderBy('id')->paginate(15);
+            $items = $rows->getCollection()->map(fn (User $u) => [
+                'id' => $u->id,
+                'label' => trim($u->name.($u->email ? " ({$u->email})" : '')),
+            ]);
+        } elseif ($kind === 'variants') {
             $query = ProductVariant::query()
                 ->with('product')
                 ->whereHas('product', fn ($p) => $p->whereNull('deleted_at'));
-            if (($data['audience'] ?? null) === 'wholesale') {
+            if (in_array($data['audience'] ?? null, ['wholesale', 'both'], true)) {
                 $query->whereNotNull('wholesale_price_agorot')->where('wholesale_price_agorot', '>', 0);
             }
             if ($search !== '') {
@@ -271,6 +291,7 @@ class PromotionalOfferController extends Controller
     {
         return [
             'offer' => null,
+            'baseRetailLimit' => StoreSetting::current()->effectiveRetailPerfumeLimit(),
             'categories' => Category::query()->orderBy('sort_order')->orderBy('id')->get(),
             'brands' => Brand::query()->orderBy('sort_order')->orderBy('id')->get(),
             'products' => Product::query()->with(['variants' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')])->orderBy('id')->limit(200)->get(),

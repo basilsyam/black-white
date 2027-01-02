@@ -28,18 +28,7 @@ class MerchantQueueController extends Controller
         $q = trim((string) ($filters['q'] ?? ''));
         $status = (string) ($filters['status'] ?? 'all');
 
-        $countsRaw = MerchantApplication::query()
-            ->selectRaw('status, COUNT(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
-        $counts = [
-            'all' => (int) $countsRaw->sum(),
-            'pending' => (int) ($countsRaw['pending'] ?? 0),
-            'approved' => (int) ($countsRaw['approved'] ?? 0),
-            'rejected' => (int) ($countsRaw['rejected'] ?? 0),
-            'suspended' => (int) ($countsRaw['suspended'] ?? 0),
-        ];
+        $counts = $this->statusCounts();
 
         $query = MerchantApplication::query()
             ->with('user:id,name,email,phone,phone_canonical,account_type,merchant_status,active')
@@ -85,11 +74,18 @@ class MerchantQueueController extends Controller
         }
 
         if ($request->header('X-BW-Partial') === '1') {
-            return response()
-                ->view('merchants.admin.applications-list', [
-                    'applications' => $applications,
-                ])
-                ->header('Cache-Control', 'private, no-store');
+            $html = view('merchants.admin.applications-list', [
+                'applications' => $applications,
+            ])->render();
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'html' => $html,
+                    'counts' => $counts,
+                ])->header('Cache-Control', 'private, no-store');
+            }
+
+            return response($html)->header('Cache-Control', 'private, no-store');
         }
 
         return response()
@@ -151,6 +147,7 @@ class MerchantQueueController extends Controller
             return response()->json([
                 'message' => $message,
                 'status' => $updated->status,
+                'counts' => $this->statusCounts(),
                 'html' => view('merchants.admin.application-detail', $detail)->render(),
             ])->header('Cache-Control', 'private, no-store');
         }
@@ -168,7 +165,14 @@ class MerchantQueueController extends Controller
         $this->service->suspendEntitlement($request->user(), $merchant, $data['reason'], $data['staff_password']);
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => __('f17.admin.suspended_notice')])->header('Cache-Control', 'private, no-store');
+            $latestApp = MerchantApplication::with('user')->where('user_id', $merchant->id)->latest('id')->first();
+            $detailHtml = $latestApp ? view('merchants.admin.application-detail', $this->prepareDetail($request->user(), $latestApp))->render() : null;
+
+            return response()->json([
+                'message' => __('f17.admin.suspended_notice'),
+                'counts' => $this->statusCounts(),
+                'html' => $detailHtml,
+            ])->header('Cache-Control', 'private, no-store');
         }
 
         return back()->with('notice', __('f17.admin.suspended_notice'));
@@ -184,7 +188,14 @@ class MerchantQueueController extends Controller
         $this->service->reactivateEntitlement($request->user(), $merchant, $data['reason'], $data['staff_password']);
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => __('f17.admin.reactivated_notice')])->header('Cache-Control', 'private, no-store');
+            $latestApp = MerchantApplication::with('user')->where('user_id', $merchant->id)->latest('id')->first();
+            $detailHtml = $latestApp ? view('merchants.admin.application-detail', $this->prepareDetail($request->user(), $latestApp))->render() : null;
+
+            return response()->json([
+                'message' => __('f17.admin.reactivated_notice'),
+                'counts' => $this->statusCounts(),
+                'html' => $detailHtml,
+            ])->header('Cache-Control', 'private, no-store');
         }
 
         return back()->with('notice', __('f17.admin.reactivated_notice'));
@@ -246,6 +257,30 @@ class MerchantQueueController extends Controller
             'isAdmin' => $actor->account_type === 'owner',
             'audits' => $audits,
             'pendingChange' => $pendingChange,
+        ];
+    }
+
+    /**
+     * @return array{all: int, pending: int, approved: int, rejected: int, suspended: int}
+     */
+    private function statusCounts(): array
+    {
+        $byStatus = MerchantApplication::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $pending = (int) ($byStatus['pending'] ?? 0);
+        $approved = (int) ($byStatus['approved'] ?? 0);
+        $rejected = (int) ($byStatus['rejected'] ?? 0);
+        $suspended = (int) ($byStatus['suspended'] ?? 0);
+
+        return [
+            'all' => $pending + $approved + $rejected + $suspended,
+            'pending' => $pending,
+            'approved' => $approved,
+            'rejected' => $rejected,
+            'suspended' => $suspended,
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\MediaAsset;
 use App\Models\Product;
+use App\Models\SearchSuggestion;
 use App\Models\User;
 use App\Services\CatalogService;
 use App\Services\InventoryService;
@@ -163,6 +164,19 @@ class MediaBannersSearchTest extends TestCase
         $this->assertTrue($images[0]->is_primary);
         $this->assertFalse($images[1]->is_primary);
 
+        // The rendered admin page must expose exactly one primary image and no raw Blade syntax.
+        $page = $this->get("/admin/products/{$product->id}")->assertOk();
+        $page->assertDontSee('@hidden', false)->assertDontSee('-&gt;is_primary', false);
+        $document = new \DOMDocument;
+        @$document->loadHTML($page->getContent());
+        $xpath = new \DOMXPath($document);
+        $visibleBadges = $xpath->query('//ul[@data-admin-media-order]//*[@data-primary-badge and not(@hidden)]');
+        $visibleActions = $xpath->query('//ul[@data-admin-media-order]//form[@data-media-primary-form and not(@hidden)]');
+        $this->assertCount(1, $visibleBadges);
+        $this->assertCount(1, $visibleActions);
+        $this->assertSame((string) $images[0]->id, $xpath->evaluate('string(ancestor::li/@data-image-id)', $visibleBadges->item(0)));
+        $this->assertSame((string) $images[1]->id, $xpath->evaluate('string(ancestor::li/@data-image-id)', $visibleActions->item(0)));
+
         // Verify responsive variants and no upscaling on 600px image
         $asset1 = $images[0]->mediaAsset;
         $asset2 = $images[1]->mediaAsset;
@@ -259,7 +273,39 @@ class MediaBannersSearchTest extends TestCase
         ])->assertForbidden();
 
         $this->actingAs($unprivileged)->get('/admin/search-suggestions')->assertForbidden();
+        $this->getJson('/admin/search-suggestions/targets?type=product&q=oud')->assertForbidden();
         $this->get('/')->assertOk()->assertSee('f01-hero-title')->assertDontSee('hero-fallback');
+    }
+
+    public function test_suggestion_target_picker_and_server_validation_use_visible_items_and_automatic_order(): void
+    {
+        $owner = $this->makeOwner();
+        $visible = $this->makeProduct(['name_ar' => 'عطر تجريبي', 'name_en' => 'Sample Perfume', 'name_he' => 'בושם לדוגמה']);
+        $draft = $this->makeProduct(['name_en' => 'Draft Perfume', 'publication_status' => 'draft']);
+        $this->actingAs($owner);
+
+        $this->getJson('/admin/search-suggestions/targets?type=product&q=Perfume')
+            ->assertOk()
+            ->assertJsonCount(1, 'targets')
+            ->assertJsonPath('targets.0.id', $visible->id)
+            ->assertJsonPath('targets.0.term_ar', 'عطر تجريبي');
+
+        $terms = ['term_ar' => 'عطر تجريبي', 'term_en' => 'Sample Perfume', 'term_he' => 'בושם לדוגמה'];
+        $this->postJson('/admin/search-suggestions', $terms + ['target_type' => 'product'])
+            ->assertUnprocessable()->assertJsonValidationErrors('target_id');
+        $this->postJson('/admin/search-suggestions', $terms + ['target_type' => 'product', 'target_id' => $draft->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('target_id');
+        $this->postJson('/admin/search-suggestions', $terms + ['target_type' => 'product', 'target_id' => $visible->id])
+            ->assertCreated()->assertJsonPath('suggestion.sort_order', 0);
+        $this->postJson('/admin/search-suggestions', $terms + ['target_type' => 'keyword', 'target_id' => $draft->id])
+            ->assertCreated()->assertJsonPath('suggestion.target_id', null)
+            ->assertJsonPath('suggestion.sort_order', -1);
+        $this->assertSame(2, SearchSuggestion::count());
+
+        foreach (['ar', 'en', 'he'] as $locale) {
+            $this->withSession(['locale' => $locale])->get('/admin/search-suggestions')
+                ->assertOk()->assertSee(__('catalog.suggestions.types.product'));
+        }
     }
 
     public function test_manual_search_suggestions_localized_search_and_wholesale_isolation(): void
@@ -284,7 +330,7 @@ class MediaBannersSearchTest extends TestCase
             'target_type' => 'product',
             'target_id' => $draft->id,
             'is_active' => '1',
-        ])->assertRedirect();
+        ])->assertSessionHasErrors('target_id');
 
         auth()->logout();
         $this->post('/locale', ['locale' => 'ar']);

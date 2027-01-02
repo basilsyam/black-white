@@ -107,7 +107,7 @@ function initCustomerAccountShell() {
     mobileAccountMq.addEventListener('change', syncAccountNavCollapse);
 
     const syncActiveTab = (tab) => {
-        nav?.querySelectorAll('[data-f16-tab]').forEach((a) => {
+        nav?.querySelectorAll('a').forEach((a) => {
             const active = a.dataset.f16Tab === tab;
             a.classList.toggle('is-active', active);
             if (active) a.setAttribute('aria-current', 'page');
@@ -176,6 +176,19 @@ function initCustomerAccountShell() {
     }
 
     shell.addEventListener('click', (event) => {
+        const reapplyBtn = event.target.closest('[data-f17-toggle-reapply]');
+        if (reapplyBtn) {
+            const targetId = reapplyBtn.getAttribute('aria-controls');
+            const target = targetId ? document.getElementById(targetId) : null;
+            if (target) {
+                target.hidden = false;
+                reapplyBtn.setAttribute('aria-expanded', 'true');
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                target.querySelector('input:not([type="hidden"]), textarea')?.focus({ preventScroll: true });
+            }
+            return;
+        }
+
         const link = event.target.closest('[data-f16-tab], [data-f16-filter], [data-f16-pagination] a');
         if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();

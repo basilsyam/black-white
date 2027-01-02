@@ -13,7 +13,7 @@ return [
         'identifier_label' => 'رقم الهاتف أو البريد الإلكتروني',
         'identifier_placeholder' => '+970591234567 أو name@example.com',
         'password_label' => 'كلمة المرور',
-        'remember' => 'تذكّرني',
+        'remember' => 'إبقائي مسجل الدخول',
         'forgot_link' => 'نسيت كلمة المرور؟',
         'submit' => 'تسجيل الدخول',
         'no_account' => 'ليس لديك حساب بعد؟',

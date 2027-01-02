@@ -16,11 +16,13 @@
         <p class="f16-warning-box" role="note">{{ $isAdmin ? __('f17.admin.admin_only_note') : __('f17.admin.sales_only_note') }}</p>
         <div class="f16-toast" data-f16-staff-toast role="status" aria-live="polite" hidden></div>
 
-        <div class="f16-filter-pills">
+        <div class="f16-filter-pills" data-f16-pills>
             @foreach (['all', 'pending', 'approved', 'rejected', 'suspended'] as $key)
                 <a href="{{ route('admin.merchant-applications.index', ['status' => $key, 'q' => $q]) }}"
+                    data-f16-status-pill="{{ $key }}"
                     @class(['f16-pill', 'is-active' => $status === $key])>
-                    {{ $key === 'all' ? __('f17.admin.filter_all') : __('f17.statuses.'.$key) }} ({{ $counts[$key] }})
+                    <span>{{ $key === 'all' ? __('f17.admin.filter_all') : __('f17.statuses.'.$key) }}</span>
+                    (<span data-f16-pill-count>{{ $counts[$key] }}</span>)
                 </a>
             @endforeach
         </div>
@@ -64,7 +66,7 @@
                             @csrf
                             <label>
                                 <span>{{ __('f17.admin.reason_label') }}</span>
-                                <input type="text" name="reason" maxlength="300">
+                                <input type="text" name="reason" maxlength="300" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other">
                             </label>
                             <label>
                                 <span>{{ __('f16.staff.staff_password') }}</span>
@@ -79,5 +81,51 @@
                 @endforeach
             </section>
         @endif
+
+        <dialog class="f16-confirm-dialog f16-reject-dialog" data-f16-reject-modal aria-labelledby="f16-reject-modal-title">
+            <div class="f16-reject-modal-head">
+                <div>
+                    <h2 id="f16-reject-modal-title">{{ __('f17.admin.reject_modal_title') }}</h2>
+                    <p class="f16-meta">
+                        <strong data-f16-reject-business></strong>
+                        ·
+                        <bdi dir="ltr" data-f16-reject-ref></bdi>
+                    </p>
+                </div>
+                <button type="button" class="bw-close-clean" data-f16-reject-close aria-label="{{ __('f16.addresses.cancel') }}">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form class="f16-staff-form" method="post" action="" data-f16-reject-form
+                data-reason-required="{{ __('f17.errors.rejection_reason_required') }}"
+                autocomplete="off" novalidate>
+                @csrf
+                <input type="hidden" name="decision" value="rejected">
+                <input type="hidden" name="version" value="" data-f16-reject-version>
+
+                <p class="f15-error" data-f16-reject-error role="alert" hidden></p>
+
+                <label>
+                    <span>{{ __('f17.admin.reject_reason_label') }} <span aria-hidden="true">*</span></span>
+                    <textarea name="reason" rows="3" maxlength="300" required
+                        autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
+                        data-f16-reject-reason></textarea>
+                    <small class="f15-hint">{{ __('f17.admin.reject_reason_note') }}</small>
+                </label>
+
+                <label>
+                    <span>{{ __('f16.staff.staff_password') }} <span aria-hidden="true">*</span></span>
+                    <input id="f16-reject-password" type="password" name="staff_password" autocomplete="current-password" required data-f16-reject-password>
+                </label>
+
+                <div class="f16-dialog-actions">
+                    <button type="submit" class="f16-staff-btn-danger" data-f16-reject-submit>{{ __('f17.admin.confirm_reject_btn') }}</button>
+                    <button type="button" class="f16-staff-btn-secondary" data-f16-reject-close>{{ __('f16.addresses.cancel') }}</button>
+                </div>
+            </form>
+        </dialog>
     </section>
 </x-admin-layout>

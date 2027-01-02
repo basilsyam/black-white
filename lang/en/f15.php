@@ -13,7 +13,7 @@ return [
         'identifier_label' => 'Phone number or email',
         'identifier_placeholder' => '+970591234567 or name@example.com',
         'password_label' => 'Password',
-        'remember' => 'Remember me',
+        'remember' => 'Keep me signed in',
         'forgot_link' => 'Forgot password?',
         'submit' => 'Sign in',
         'no_account' => 'New to Black & White?',

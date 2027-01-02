@@ -30,7 +30,7 @@ return [
     'enlarge' => 'הגדל תמונה',
     'close' => 'סגור',
     'clear_search' => 'נקה חיפוש',
-    'search_placeholder' => 'חפש בשמים, בחור או מארזי מתנה...',
+    'search_placeholder' => 'חיפוש מוצר או מותג...',
     'search_loading' => 'מחפש...',
     'search_empty' => 'לא נמצאו תוצאות תואמות.',
     'search_error' => 'החיפוש נכשל. נסה שוב.',

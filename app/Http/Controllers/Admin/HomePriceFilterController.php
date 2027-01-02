@@ -62,7 +62,8 @@ class HomePriceFilterController extends Controller
         Gate::authorize('settings.manage_price_filters');
 
         $data = $request->validate([
-            'threshold' => ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'],
+            'threshold' => ['nullable', 'required_without:minimum', 'regex:/^\d{1,9}(?:\.\d{1,2})?$/'],
+            'minimum' => ['nullable', 'required_without:threshold', 'regex:/^\d{1,9}(?:\.\d{1,2})?$/'],
             'label_ar' => ['nullable', 'string', 'max:100'],
             'label_en' => ['nullable', 'string', 'max:100'],
             'label_he' => ['nullable', 'string', 'max:100'],
@@ -71,7 +72,8 @@ class HomePriceFilterController extends Controller
         ]);
 
         $filter = $this->service->createFilter($request->user(), [
-            'threshold_agorot' => Money::toAgorot($data['threshold']),
+            'threshold_agorot' => isset($data['threshold']) ? Money::toAgorot($data['threshold']) : PHP_INT_MAX,
+            'minimum_agorot' => Money::toAgorot($data['minimum'] ?? '0'),
             'label_ar' => $data['label_ar'] ?? null,
             'label_en' => $data['label_en'] ?? null,
             'label_he' => $data['label_he'] ?? null,
@@ -90,7 +92,8 @@ class HomePriceFilterController extends Controller
         Gate::authorize('settings.manage_price_filters');
 
         $data = $request->validate([
-            'threshold' => ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'],
+            'threshold' => ['nullable', 'required_without:minimum', 'regex:/^\d{1,9}(?:\.\d{1,2})?$/'],
+            'minimum' => ['nullable', 'required_without:threshold', 'regex:/^\d{1,9}(?:\.\d{1,2})?$/'],
             'label_ar' => ['nullable', 'string', 'max:100'],
             'label_en' => ['nullable', 'string', 'max:100'],
             'label_he' => ['nullable', 'string', 'max:100'],
@@ -99,7 +102,8 @@ class HomePriceFilterController extends Controller
         ]);
 
         $filter = $this->service->updateFilter($request->user(), $priceFilter, [
-            'threshold_agorot' => Money::toAgorot($data['threshold']),
+            'threshold_agorot' => isset($data['threshold']) ? Money::toAgorot($data['threshold']) : PHP_INT_MAX,
+            'minimum_agorot' => Money::toAgorot($data['minimum'] ?? '0'),
             'label_ar' => $data['label_ar'] ?? null,
             'label_en' => $data['label_en'] ?? null,
             'label_he' => $data['label_he'] ?? null,

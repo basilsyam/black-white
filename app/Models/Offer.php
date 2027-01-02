@@ -32,12 +32,14 @@ class Offer extends Model
         'retail_enabled',
         'retail_method',
         'retail_value',
+        'retail_with_direct_discount',
         'retail_active',
         'retail_starts_at',
         'retail_ends_at',
         'wholesale_enabled',
         'wholesale_method',
         'wholesale_value',
+        'wholesale_with_direct_discount',
         'wholesale_active',
         'wholesale_starts_at',
         'wholesale_ends_at',
@@ -55,11 +57,13 @@ class Offer extends Model
             'scope_product_types' => 'array',
             'retail_enabled' => 'boolean',
             'retail_value' => 'integer',
+            'retail_with_direct_discount' => 'boolean',
             'retail_active' => 'boolean',
             'retail_starts_at' => 'datetime',
             'retail_ends_at' => 'datetime',
             'wholesale_enabled' => 'boolean',
             'wholesale_value' => 'integer',
+            'wholesale_with_direct_discount' => 'boolean',
             'wholesale_active' => 'boolean',
             'wholesale_starts_at' => 'datetime',
             'wholesale_ends_at' => 'datetime',
@@ -129,11 +133,39 @@ class Offer extends Model
         if ($this->status !== 'active') {
             return $this->status;
         }
+
+        $hasEligibleAudience = false;
         foreach (['retail', 'wholesale'] as $audience) {
             if ($this->isEligibleForAudience($audience)) {
-                return 'active';
+                $hasEligibleAudience = true;
+                break;
             }
         }
+
+        if ($hasEligibleAudience) {
+            $activeCount = $this->getAttribute('active_allocations_count');
+            $replacedCount = $this->getAttribute('replaced_allocations_count');
+
+            if ($activeCount === null || $replacedCount === null) {
+                if ($this->relationLoaded('allocations')) {
+                    $activeCount = $this->allocations->where('is_active', true)->count();
+                    $replacedCount = $this->allocations->where('is_active', false)->whereNotNull('replaced_by_offer_id')->count();
+                } else {
+                    $activeCount = $this->allocations()->where('is_active', true)->count();
+                    $replacedCount = $this->allocations()->where('is_active', false)->whereNotNull('replaced_by_offer_id')->count();
+                }
+            }
+
+            if ((int) $replacedCount > 0 && (int) $activeCount === 0) {
+                return 'fully_replaced';
+            }
+            if ((int) $replacedCount > 0 && (int) $activeCount > 0) {
+                return 'partially_replaced';
+            }
+
+            return 'active';
+        }
+
         foreach (['retail', 'wholesale'] as $audience) {
             if ($this->{"{$audience}_enabled"} && $this->{"{$audience}_active"} && $this->{"{$audience}_starts_at"}?->gt(now())) {
                 return 'scheduled';

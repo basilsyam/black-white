@@ -34,6 +34,18 @@ if (promoForm) {
     const previewBox = promoForm.querySelector('[data-promo-preview-box]');
     const previewTrigger = promoForm.querySelector('[data-promo-preview-trigger]');
 
+    const audienceSelect = promoForm.querySelector('[data-promo-audience]');
+    const bothOption = promoForm.querySelector('[data-promo-both-option]');
+    const targetingSelect = promoForm.querySelector('[data-promo-targeting-mode]');
+    const targetingWrap = promoForm.querySelector('[data-promo-targeting-wrap]');
+    const merchantPicker = promoForm.querySelector('[data-promo-merchants-picker]');
+    const merchantSearchInput = promoForm.querySelector('[data-promo-merchant-search]');
+    const merchantSelectedList = promoForm.querySelector('[data-promo-merchant-selected]');
+    const merchantResultsList = promoForm.querySelector('[data-promo-merchant-results]');
+    const limitExceptionWrap = promoForm.querySelector('[data-promo-limit-exception-wrap]');
+    const limitExceptionCheck = promoForm.querySelector('[data-promo-limit-exception]');
+    const exceptionMaxWrap = promoForm.querySelector('[data-promo-exception-max-wrap]');
+
     const toggleSection = (section, visible) => {
         if (!section) return;
         section.hidden = !visible;
@@ -71,16 +83,54 @@ if (promoForm) {
         const type = typeSelect?.value || 'quantity_fixed_price';
         const isQuantity = type === 'quantity_fixed_price';
         const isGift = type === 'buy_x_get_y_gift';
+        const isSpend = type === 'spend_threshold_gift';
         const isBundle = type === 'fixed_price_bundle';
+
+        if (bothOption) {
+            bothOption.disabled = !isSpend;
+            bothOption.hidden = !isSpend;
+            if (!isSpend && audienceSelect?.value === 'both') {
+                audienceSelect.value = 'retail';
+            }
+        }
+
+        const audience = audienceSelect?.value || 'retail';
+        const isWholesale = audience === 'wholesale';
+        const isRetail = audience === 'retail';
+
+        if (targetingWrap) targetingWrap.hidden = !isWholesale;
+        if (targetingSelect) {
+            targetingSelect.disabled = !isWholesale;
+            if (!isWholesale) targetingSelect.value = 'audience';
+        }
+        const isPrivateMerchants = isWholesale && targetingSelect?.value === 'specific_merchants';
+        if (merchantPicker) merchantPicker.hidden = !isPrivateMerchants;
+
+        if (limitExceptionWrap) limitExceptionWrap.hidden = !(isRetail && !isPrivateMerchants);
+        if (exceptionMaxWrap) exceptionMaxWrap.hidden = !(isRetail && limitExceptionCheck?.checked);
 
         toggleSection(qualifyingSection, isQuantity || isGift);
         toggleSection(quantitySection, isQuantity);
-        toggleSection(giftSection, isGift);
+        toggleSection(giftSection, isGift || isSpend);
         toggleSection(bundleSection, isBundle);
+
+        giftSection?.querySelectorAll('[data-promo-spend-only]').forEach((el) => {
+            el.hidden = !isSpend;
+            el.querySelectorAll('input, select').forEach((inp) => { inp.disabled = !isSpend; });
+        });
+        giftSection?.querySelectorAll('[data-promo-buy-x-only]').forEach((el) => {
+            el.hidden = !isGift;
+            el.querySelectorAll('input, select').forEach((inp) => { inp.disabled = !isGift; });
+        });
+        giftSection?.querySelectorAll('[data-promo-spend-both-ceilings]').forEach((el) => {
+            const showBoth = isSpend && audience === 'both';
+            el.hidden = !showBoth;
+            el.querySelectorAll('input').forEach((inp) => { inp.disabled = !showBoth; });
+        });
 
         syncTargetPanels('qualifying', qualifyingScopeSelect?.value || 'all', isQuantity || isGift);
 
-        const specificGift = isGift && (giftSourceSelect?.value === 'specific_targets');
+        const specificGift = isSpend || (isGift && (giftSourceSelect?.value === 'specific_targets'));
         if (giftScopeWrap) giftScopeWrap.hidden = !specificGift;
         if (giftTargetsWrap) giftTargetsWrap.hidden = !specificGift;
         if (giftScopeSelect) giftScopeSelect.disabled = !specificGift;
@@ -89,6 +139,47 @@ if (promoForm) {
         promoForm.querySelectorAll('[data-bundle-row]').forEach(syncBundleRow);
         renderClientPreview();
     };
+
+    if (merchantSearchInput && merchantPicker) {
+        let timer = null;
+        let controller = null;
+        merchantSearchInput.addEventListener('input', () => {
+            clearTimeout(timer);
+            timer = setTimeout(async () => {
+                if (controller) controller.abort();
+                controller = new AbortController();
+                const url = new URL(merchantPicker.dataset.merchantsUrl, window.location.origin);
+                url.searchParams.set('q', merchantSearchInput.value.trim());
+                try {
+                    const res = await fetch(url.toString(), { headers: { Accept: 'application/json' }, signal: controller.signal });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (!merchantResultsList) return;
+                    const selectedIds = new Set(Array.from(merchantSelectedList?.querySelectorAll('input:checked') || []).map((i) => i.value));
+                    merchantResultsList.innerHTML = '';
+                    for (const item of (data.items || [])) {
+                        if (selectedIds.has(String(item.id))) continue;
+                        const lbl = document.createElement('label');
+                        const cb = document.createElement('input');
+                        cb.type = 'checkbox';
+                        cb.name = 'targeted_merchant_ids[]';
+                        cb.value = String(item.id);
+                        cb.addEventListener('change', () => {
+                            if (cb.checked && merchantSelectedList) merchantSelectedList.appendChild(lbl);
+                        });
+                        const span = document.createElement('span');
+                        span.textContent = item.label;
+                        lbl.append(cb, span);
+                        merchantResultsList.appendChild(lbl);
+                    }
+                } catch {}
+            }, 250);
+        });
+    }
+
+    audienceSelect?.addEventListener('change', syncAll);
+    targetingSelect?.addEventListener('change', syncAll);
+    limitExceptionCheck?.addEventListener('change', syncAll);
 
     const selectedText = (select) => select?.selectedOptions?.[0]?.textContent?.trim() || '';
 

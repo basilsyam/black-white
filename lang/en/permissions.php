@@ -14,6 +14,7 @@ return [
         'employees' => 'Employees',
         'reports' => 'Reports',
         'notifications' => 'Notifications',
+        'loyalty' => 'Loyalty Points',
         'backups' => 'Protected backups',
     ],
     'keys' => [
@@ -27,6 +28,11 @@ return [
             'cancel' => 'Cancel orders',
             'reverse_status' => 'Reverse status',
             'override_price' => 'Override price with reason',
+            'edit_discounts' => 'Edit authorized discounts',
+            'manage_gifts' => 'Manage promotional gifts & exceptions',
+            'edit_delivery_fee' => 'Edit delivery fee',
+            'edit_after_fulfillment' => 'Edit/correct order after fulfillment',
+            'view_edit_history' => 'View invoice edit history',
             'manage_tracking_labels' => 'Manage tracking labels',
             'export_shipping' => 'Export shipping list (Excel)',
         ],
@@ -97,6 +103,17 @@ return [
         'notifications' => [
             'read_own' => 'Read own permitted notifications',
             'manage_settings' => 'Manage notification settings',
+        ],
+        'loyalty' => [
+            'view_retail' => 'View retail customer points',
+            'view_wholesale' => 'View wholesale merchant points',
+            'add_points' => 'Manually add points',
+            'deduct_points' => 'Manually deduct points',
+            'view_ledger' => 'View points ledger',
+            'view_reports' => 'View loyalty reports',
+            'export_reports' => 'Export loyalty reports',
+            'manage_settings' => 'Manage loyalty system activation',
+            'manage_visibility' => 'Control loyalty visibility',
         ],
         'backups' => [
             'view' => 'View backups',

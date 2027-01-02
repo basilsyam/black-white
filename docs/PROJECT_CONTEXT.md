@@ -1,5 +1,7 @@
 # Project context
 
+CU04 adds configurable homepage sections and banners on top of the existing catalog and offer services. The three core product-type sections remain undeletable, while their catalog pages are independent of homepage visibility. See `CU04_HOMEPAGE_SECTIONS_BANNERS_EXCEL_REPORT.md` for migration and verification details.
+
 Load testing (2026-12-18): see `LOAD_TEST_REPORT.md` and `load-test-evidence/`. Isolated MariaDB/Apache checkout bursts persisted all 375 submissions across 1–64 concurrent guests. A follow-up guarded Apache/MariaDB rerun confirmed the catalog `availabilityState()` N+1 and fixed it: catalog queries dropped from 28 to 8 and search from 24–26 to 3. The valid rerun did not reproduce exit 3221225477; Apache instead exhausted its temporary thread pool at higher concurrency. The 20-user stage was the last complete HTTP-200 stage. These local measurements do not certify Hostinger capacity or a sustainable user limit. No commercial business rules changed.
 
 See DEPLOYMENT_GUIDE.md and FINAL_QA_REPORT.md for the Stage 12 release prerequisites.
@@ -57,3 +59,6 @@ Implemented the full return/exchange, gift-evaluation, physical inspection, repl
 - **Telegram Sales Notifications**: `TelegramOrderNotificationService`, queued `SendTelegramOrderNotification` (`$tries = 3`), `AppServiceProvider` post-commit `OrderSubmitted` listener, and `outbound_messages` (`channel = 'telegram'`, `purpose = 'telegram_sales_order'`) with admin review/retry in `Admin\OutboundMessageController` and `config/notifications.php` (`TELEGRAM_ENABLED`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_SALES_CHAT_ID`).
 - **Printable Customer Invoices**: `2026_12_31_000001_create_order_invoices_table.php`, `OrderInvoice`, `OrderInvoiceService`, `OrderInvoiceController` (`orders.invoice` signed guest route, `account.orders.invoice` authenticated owner route, `admin.orders.invoice` admin route), and `resources/views/orders/invoice.blade.php` (`ar`/`en`/`he`, `@media print`, `Cache-Control: private, no-store`, `noindex, nofollow`).
 - **Unified Alerts & Confirmations**: `<x-alert>` (`success`/`error`/`warning`/`info`), `<x-confirm-dialog>` (`role="alertdialog"` with focus restoration & `Esc` support), `resources/js/ui-alerts.js`, and CSS in `app.css` / `admin.css`, integrated into `layout.blade.php`, `admin-layout.blade.php`, `f08-admin.js`, and `promotional-offer-admin.js`.
+
+### HOME FINAL verification — 2026-12-30
+Final static home banners are integrated and tested on isolated fixtures (72 browser layouts, three locales/two themes). See HOME_FINAL_BANNERS_REPORT.md for screenshots, admin/source mapping and actual verification. The local staff-auth 000005 migration was applied after a fresh SQL backup to resolve missing last_login_at; existing offer/invoice 000003 and 000004 migrations remain pending and are not certified on the live local DB.

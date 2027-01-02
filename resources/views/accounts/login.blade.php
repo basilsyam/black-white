@@ -15,14 +15,14 @@
                 <label for="f15-login-id">{{ __('f15.login.identifier_label') }}</label>
                 <input id="f15-login-id" name="username" type="text" autocomplete="username" dir="ltr"
                     placeholder="{{ __('f15.login.identifier_placeholder') }}"
-                    value="{{ old('username') }}" required>
+                    value="{{ old('username') }}" @error('username') aria-invalid="true" autofocus @enderror required>
                 @error('username')<p class="f15-error" role="alert">{{ $message }}</p>@enderror
             </div>
 
             <div class="f15-field">
                 <label for="f15-login-password">{{ __('f15.login.password_label') }}</label>
                 <div class="f15-password-wrap">
-                    <input id="f15-login-password" name="password" type="password" autocomplete="current-password" required>
+                    <input id="f15-login-password" name="password" type="password" autocomplete="current-password" @error('password') aria-invalid="true" autofocus @enderror required>
                     <button type="button" class="f15-eye" data-password-toggle="f15-login-password"
                         data-show-label="{{ __('f15.login.show_password') }}"
                         data-hide-label="{{ __('f15.login.hide_password') }}"

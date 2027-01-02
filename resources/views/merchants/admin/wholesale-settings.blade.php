@@ -8,7 +8,8 @@
         </header>
 
         <section class="f16-staff-list-pane">
-            <form class="f16-staff-form" method="post" action="{{ route('admin.wholesale-settings.update') }}">
+            <div class="bw-alert" data-ws-feedback hidden role="status" aria-live="polite" style="margin-bottom:.75rem;"></div>
+            <form class="f16-staff-form" method="post" action="{{ route('admin.wholesale-settings.update') }}" data-wholesale-settings-form data-no-pending data-error="{{ __('ui.common.error') }}">
                 @csrf
                 @method('PATCH')
                 <input type="hidden" name="version" value="{{ $setting->version }}">
@@ -22,13 +23,22 @@
                     <span>{{ __('f18.settings.min_amount_label') }}</span>
                     <input type="text" name="min_order_ils" dir="ltr" inputmode="decimal"
                         value="{{ old('min_order_ils', \App\Support\Money::fromAgorot($setting->min_order_agorot)) }}" required>
+                    <small class="f15-error" data-ws-error="min_order_ils" style="color:#dc2626;" hidden></small>
                 </label>
 
                 <p class="f15-hint">{{ __('f18.minimum.basis_note') }}</p>
 
                 <label>
+                    <span>{{ __('promotional_offers.retail_perfume_limit_label') }}</span>
+                    <input type="number" name="retail_perfume_limit" min="1" max="100" dir="ltr"
+                        value="{{ old('retail_perfume_limit', ($storeSetting ?? \App\Models\StoreSetting::current())->effectiveRetailPerfumeLimit()) }}">
+                    <small class="f15-error" data-ws-error="retail_perfume_limit" style="color:#dc2626;" hidden></small>
+                </label>
+
+                <label>
                     <span>{{ __('f16.staff.staff_password') }}</span>
                     <input type="password" name="staff_password" autocomplete="current-password" required>
+                    <small class="f15-error" data-ws-error="staff_password" style="color:#dc2626;" hidden></small>
                 </label>
 
                 <button type="submit" class="f16-staff-btn-primary">{{ __('f18.settings.save_btn') }}</button>

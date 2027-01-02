@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\AccountAudit;
+use App\Models\StoreSetting;
 use App\Models\User;
 use App\Models\WholesaleSetting;
 use App\Support\Money;
+use App\Support\RequestSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +39,7 @@ class WholesaleSettingsService
 
         $expectedVersion = isset($data['version']) ? (int) $data['version'] : null;
 
-        return DB::transaction(function () use ($actor, $isEnabled, $agorot, $expectedVersion) {
+        return DB::transaction(function () use ($actor, $data, $isEnabled, $agorot, $expectedVersion) {
             $setting = WholesaleSetting::query()->orderBy('id')->lockForUpdate()->first();
             if ($setting === null) {
                 $setting = WholesaleSetting::create([
@@ -64,16 +66,36 @@ class WholesaleSettingsService
                 'updated_by' => $actor->id,
             ])->save();
 
+            $retailLimit = isset($data['retail_perfume_limit']) ? max(1, (int) $data['retail_perfume_limit']) : null;
+            $retailBefore = null;
+            $retailAfter = null;
+            if ($retailLimit !== null && RequestSchema::hasTable('store_settings')) {
+                $storeSetting = StoreSetting::query()->orderBy('id')->lockForUpdate()->first();
+                if ($storeSetting === null) {
+                    $storeSetting = StoreSetting::create([
+                        'retail_perfume_limit' => 2,
+                        'version' => 1,
+                    ]);
+                }
+                $retailBefore = (int) $storeSetting->retail_perfume_limit;
+                $storeSetting->forceFill([
+                    'retail_perfume_limit' => $retailLimit,
+                    'version' => $storeSetting->version + 1,
+                    'updated_by' => $actor->id,
+                ])->save();
+                $retailAfter = $retailLimit;
+            }
+
             AccountAudit::create([
                 'actor_id' => $actor->id,
                 'target_id' => $actor->id,
                 'action' => 'wholesale.settings_updated',
                 'changes' => [
-                    'before' => $before,
-                    'after' => [
+                    'before' => array_merge($before, $retailBefore !== null ? ['retail_perfume_limit' => $retailBefore] : []),
+                    'after' => array_merge([
                         'is_enabled' => $setting->is_enabled,
                         'min_order_agorot' => $setting->min_order_agorot,
-                    ],
+                    ], $retailAfter !== null ? ['retail_perfume_limit' => $retailAfter] : []),
                 ],
             ]);
 

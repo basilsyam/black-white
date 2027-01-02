@@ -26,8 +26,9 @@
                             <button type="button" data-detail-variant data-id="{{ $variant['id'] }}" data-price="{{ $variant['price'] }}" data-original="{{ $variant['original_price'] }}" data-discount="{{ $variant['has_discount'] ? '1' : '0' }}" data-available="{{ $variant['purchasable'] ? '1' : '0' }}" data-wholesale-unavailable="{{ ! empty($variant['wholesale_unavailable']) ? '1' : '0' }}" aria-pressed="{{ $selected['id'] === $variant['id'] ? 'true' : 'false' }}" @disabled(! $variant['purchasable'])>{{ $variant['label'] }}</button>
                         @endforeach
                     </fieldset>
-                    <label class="f11-quantity">{{ __('order.quantity') }} <input type="number" min="1" max="{{ $presented['product_type'] === 'perfume' && $audience !== 'wholesale' ? 2 : 99 }}" value="1" data-detail-quantity></label>
-                    <button type="button" class="f11-add" data-add-to-cart data-variant-id="{{ $selected['id'] }}" data-product-id="{{ $presented['id'] }}" data-max="{{ $presented['product_type'] === 'perfume' && $audience !== 'wholesale' ? 2 : 99 }}" data-limit-text="{{ __('catalog.perfume_limit') }}" @disabled($selectedWsUnavailable || ! $selected['purchasable'])>{{ __('order.add_to_cart') }}</button>
+                    @php($effectiveMax = $presented['product_type'] === 'perfume' && $audience !== 'wholesale' ? ($retailPurchaseLimit ?? 2) : 99)
+                    <label class="f11-quantity">{{ __('order.quantity') }} <input type="number" min="1" max="{{ $effectiveMax }}" value="1" data-detail-quantity></label>
+                    <button type="button" class="f11-add" data-add-to-cart data-variant-id="{{ $selected['id'] }}" data-product-id="{{ $presented['id'] }}" data-max="{{ $effectiveMax }}" data-limit-text="{{ $effectiveMax === 2 ? __('catalog.perfume_limit') : __('catalog.perfume_limit_dynamic', ['limit' => $effectiveMax]) }}" @disabled($selectedWsUnavailable || ! $selected['purchasable'])>{{ __('order.add_to_cart') }}</button>
                     <div class="f11-mobile-buy" data-mobile-buy>
                         <strong data-mobile-price>{{ $selectedWsUnavailable ? __('f18.wholesale_unavailable') : $selected['price'].' '.__('catalog.currency_ils') }}</strong>
                         <button type="button" data-mobile-add @disabled($selectedWsUnavailable || ! $selected['purchasable'])>{{ __('order.add_to_cart') }}</button>
@@ -41,14 +42,29 @@
                 @endif
             </div>
         </div>
-        @if ($presented['description'] || $presented['specifications'] || $presented['additional_info'])
+        @if ($presented['description'] || $presented['specifications'] || ! empty($presented['fragrance_notes']) || $presented['additional_info'])
             <section class="f11-information" data-detail-tabs>
                 <div role="tablist" aria-label="{{ __('f11.additional_info') }}">
                     @if ($presented['description'])<button type="button" role="tab" data-detail-tab="description" aria-controls="f11-description">{{ __('f11.description') }}</button>@endif
+                    @if (! empty($presented['fragrance_notes']))<button type="button" role="tab" data-detail-tab="notes" aria-controls="f11-notes">{{ __('cu03.notes.title') }}</button>@endif
                     @if ($presented['specifications'])<button type="button" role="tab" data-detail-tab="specifications" aria-controls="f11-specifications">{{ __('f11.specifications') }}</button>@endif
                     @if ($presented['additional_info'])<button type="button" role="tab" data-detail-tab="additional" aria-controls="f11-additional">{{ __('f11.additional_info') }}</button>@endif
                 </div>
                 @if ($presented['description'])<div id="f11-description" role="tabpanel" data-detail-panel="description"><h2>{{ __('f11.description') }}</h2><p>{{ $presented['description'] }}</p></div>@endif
+                @if (! empty($presented['fragrance_notes']))
+                    <div id="f11-notes" role="tabpanel" data-detail-panel="notes">
+                        <div class="f11-pyramid-grid">
+                            @foreach (['top', 'heart', 'base'] as $stage)
+                                @if (! empty($presented['fragrance_notes'][$stage]))
+                                    <div class="f11-pyramid-card">
+                                        <span class="f11-pyramid-label">{{ __('cu03.notes.'.$stage) }}</span>
+                                        <strong class="f11-pyramid-value"><bdi dir="auto">{{ $presented['fragrance_notes'][$stage] }}</bdi></strong>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 @if ($presented['specifications'])<div id="f11-specifications" role="tabpanel" data-detail-panel="specifications"><h2>{{ __('f11.specifications') }}</h2><dl>@foreach ($presented['specifications'] as $key => $value)<dt>{{ __('catalog.spec_labels.'.$key) }}</dt><dd><bdi dir="auto">{{ $value }}</bdi></dd>@endforeach</dl></div>@endif
                 @if ($presented['additional_info'])<div id="f11-additional" role="tabpanel" data-detail-panel="additional"><h2>{{ __('f11.additional_info') }}</h2><p>{{ $presented['additional_info'] }}</p></div>@endif
             </section>

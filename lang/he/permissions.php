@@ -14,6 +14,7 @@ return [
         'employees' => 'עובדים',
         'reports' => 'דוחות',
         'notifications' => 'התראות',
+        'loyalty' => 'נקודות נאמנות',
         'backups' => 'גיבויים מוגנים',
     ],
     'keys' => [
@@ -27,6 +28,11 @@ return [
             'cancel' => 'ביטול הזמנות',
             'reverse_status' => 'החזרת מצב קודם',
             'override_price' => 'עקיפת מחיר עם סיבה',
+            'edit_discounts' => 'עריכת הנחות מאושרות',
+            'manage_gifts' => 'ניהול מתנות וחריגי מבצעים',
+            'edit_delivery_fee' => 'עריכת דמי משלוח',
+            'edit_after_fulfillment' => 'עריכת/תיקון הזמנה לאחר מסירה',
+            'view_edit_history' => 'צפייה בהיסטוריית עריכות חשבונית',
             'manage_tracking_labels' => 'ניהול תוויות מעקב',
             'export_shipping' => 'ייצוא רשימת משלוחים (Excel)',
         ],
@@ -97,6 +103,17 @@ return [
         'notifications' => [
             'read_own' => 'קריאת התראות אישיות מותרות',
             'manage_settings' => 'ניהול הגדרות התראות',
+        ],
+        'loyalty' => [
+            'view_retail' => 'צפייה בנקודות לקוחות קמעונאיים',
+            'view_wholesale' => 'צפייה בנקודות סוחרים',
+            'add_points' => 'הוספת נקודות ידנית',
+            'deduct_points' => 'ניכוי נקודות ידני',
+            'view_ledger' => 'צפייה ביומן תנועות נקודות',
+            'view_reports' => 'צפייה בדוחות נקודות',
+            'export_reports' => 'ייצוא דוחות נקודות',
+            'manage_settings' => 'ניהול הפעלת מערכת הנקודות',
+            'manage_visibility' => 'ניהול נראות הנקודות',
         ],
         'backups' => [
             'view' => 'צפייה בגיבויים',

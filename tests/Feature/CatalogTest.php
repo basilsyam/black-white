@@ -139,7 +139,7 @@ class CatalogTest extends TestCase
         $this->get('/?lang=en')->assertOk()
             ->assertSee('Featured published perfume')
             ->assertDontSee('Hidden draft perfume')
-            ->assertDontSee('Non-featured perfume')
+            ->assertSee('Non-featured perfume')
             ->assertSee('199.90')
             ->assertDontSee('140.50');
     }
@@ -157,7 +157,7 @@ class CatalogTest extends TestCase
             ]));
         }
         $this->get('/?lang=en')->assertOk()
-            ->assertSeeInOrder(['Selected perfumes', 'Featured Perfume Test', 'Selected gift boxes', 'Featured Gift Test', 'Selected bakhoor', 'Featured Bakhoor Test'])
+            ->assertSeeInOrder(['Perfumes', 'Featured Perfume Test', 'Gift Boxes', 'Featured Gift Test', 'Bakhoor', 'Featured Bakhoor Test'])
             ->assertDontSee('140.50');
     }
 

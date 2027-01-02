@@ -1,12 +1,11 @@
 @php
     $isWholesale = $audience === 'wholesale';
-    $listTitle = $isWholesale ? __('promotional_offers.storefront.wholesale_title') : __('promotional_offers.storefront.retail_title');
 @endphp
 <x-layout :title="$offer['name']">
     <div class="po-page po-detail" data-promotional-offer-detail data-offer-id="{{ $offer['id'] }}">
         <nav class="f05-breadcrumb" aria-label="{{ __('ui.admin_ui.breadcrumb') }}">
             <a href="{{ route('home') }}">{{ __('ui.home') }}</a> /
-            <a href="{{ route('promotional-offers.index') }}">{{ $listTitle }}</a> /
+            <a href="{{ route('catalog.offers') }}">{{ __('catalog.offers') }}</a> /
             <span><bdi>{{ $offer['name'] }}</bdi></span>
         </nav>
 

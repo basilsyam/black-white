@@ -57,7 +57,8 @@ class PromotionalOfferEngine
         $declinedOfferIds = array_values(array_unique(array_map('intval', $options['declined_offer_ids'] ?? [])));
 
         $activeOffers = PromotionalOffer::query()
-            ->forAudience($audience)
+            ->visibleToUser($audience, $user)
+            ->where('offer_type', '!=', 'spend_threshold_gift')
             ->eligibleNow($at)
             ->with([
                 'targets.category',
@@ -71,7 +72,15 @@ class PromotionalOfferEngine
             ->get();
 
         if ($activeOffers->isEmpty()) {
-            return $this->passthroughResult($baseLines);
+            $allocated = [];
+            foreach ($baseLines as $line) {
+                $vid = (int) $line['variant_id'];
+                $allocated[$vid] = ($allocated[$vid] ?? 0) + (int) $line['quantity'];
+            }
+            $res = $this->passthroughResult($baseLines, [], false);
+            $res['allocated_stock'] = $allocated;
+
+            return $res;
         }
 
         // Expand eligible purchased lines into individual unit slots.
@@ -102,7 +111,10 @@ class PromotionalOfferEngine
         }
 
         if ($slots === []) {
-            return $this->passthroughResult($baseLines);
+            $res = $this->passthroughResult($baseLines);
+            $res['allocated_stock'] = $allocatedStock;
+
+            return $res;
         }
 
         $usageMap = $this->loadUsageMap($activeOffers->pluck('id')->all(), $user, $phoneNormalized);
@@ -174,7 +186,10 @@ class PromotionalOfferEngine
         }
 
         if ($candidateOffers === []) {
-            return $this->passthroughResult($baseLines, $notices, $phoneDependent);
+            $res = $this->passthroughResult($baseLines, $notices, $phoneDependent);
+            $res['allocated_stock'] = $allocatedStock;
+
+            return $res;
         }
 
         // Partition candidate offers into connected overlap components based on touched slot IDs.
@@ -208,7 +223,7 @@ class PromotionalOfferEngine
             );
         }
 
-        return $this->buildFinalLinesAndSummary(
+        $result = $this->buildFinalLinesAndSummary(
             $baseLines,
             $slots,
             $slotAllocations,
@@ -220,6 +235,201 @@ class PromotionalOfferEngine
             $notices,
             $phoneDependent
         );
+        $result['allocated_stock'] = $allocatedStock;
+
+        return $result;
+    }
+
+    /**
+     * Evaluate spend-threshold gift offers linearly after item-level offers and allowed coupon discounts.
+     *
+     * @param  array<string, mixed>  $promoResult
+     * @param  array{gift_selections?: array<int, array{offer_id:int, variant_id:int, quantity:int}>, selected_offer_ids?: array<int, int>, declined_offer_ids?: array<int, int>}  $options
+     * @return array<string, mixed>
+     */
+    public function evaluateSpendThresholdOffers(
+        array $promoResult,
+        int $netMerchandiseAfterDiscountsAgorot,
+        string $audience,
+        ?User $user,
+        ?string $phoneNormalized,
+        array $options = [],
+        ?CarbonInterface $at = null
+    ): array {
+        $at ??= now();
+        $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
+        $phoneNormalized = PhoneNumber::normalize($phoneNormalized);
+
+        if (! config('promotions.cart_calculation_enabled', true)
+            || ! RequestSchema::hasTable('promotional_offers')) {
+            $promoResult['spend_threshold_progress'] = [];
+
+            return $promoResult;
+        }
+
+        $spendOffers = PromotionalOffer::query()
+            ->visibleToUser($audience, $user)
+            ->where('offer_type', 'spend_threshold_gift')
+            ->eligibleNow($at)
+            ->with(['targets.category', 'targets.brand', 'targets.product', 'targets.variant.product'])
+            ->orderBy('id')
+            ->get();
+
+        if ($spendOffers->isEmpty()) {
+            $promoResult['spend_threshold_progress'] = [];
+
+            return $promoResult;
+        }
+
+        $giftSelections = $this->normalizeGiftSelections($options['gift_selections'] ?? []);
+        $selectedOfferIds = array_values(array_unique(array_map('intval', $options['selected_offer_ids'] ?? [])));
+        $declinedOfferIds = array_values(array_unique(array_map('intval', $options['declined_offer_ids'] ?? [])));
+        $allocatedStock = $promoResult['allocated_stock'] ?? [];
+        $appliedOffers = $promoResult['applied_offers'] ?? [];
+        $usageMap = $this->loadUsageMap($spendOffers->pluck('id')->all(), $user, $phoneNormalized);
+
+        $hasExclusiveApplied = collect($appliedOffers)->contains(function (array $applied): bool {
+            $policy = (string) ($applied['rule_config']['stacking_policy'] ?? 'stack_different_items');
+
+            return in_array($policy, ['exclusive_order', 'no_spend_threshold'], true);
+        });
+
+        $progress = [];
+        $qualifiedSpendOffers = [];
+
+        foreach ($spendOffers as $offer) {
+            if (in_array($offer->id, $declinedOfferIds, true)) {
+                continue;
+            }
+
+            if ($offer->max_total_uses !== null && ($usageMap[$offer->id]['total'] ?? 0) >= $offer->max_total_uses) {
+                continue;
+            }
+
+            if ($offer->max_uses_per_customer !== null) {
+                if ($user === null && $phoneNormalized === null) {
+                    $promoResult['phone_dependent'] = true;
+                } elseif (($usageMap[$offer->id]['customer'] ?? 0) >= $offer->max_uses_per_customer) {
+                    continue;
+                }
+            }
+
+            $minSpend = max(0, (int) ($offer->rule_config['spend_threshold_agorot'] ?? 0));
+            if ($minSpend <= 0) {
+                continue;
+            }
+
+            if ($netMerchandiseAfterDiscountsAgorot < $minSpend) {
+                $progress[] = [
+                    'offer_id' => $offer->id,
+                    'offer_name' => $offer->localized('name'),
+                    'threshold_agorot' => $minSpend,
+                    'current_agorot' => $netMerchandiseAfterDiscountsAgorot,
+                    'remaining_agorot' => $minSpend - $netMerchandiseAfterDiscountsAgorot,
+                    'qualified' => false,
+                ];
+
+                continue;
+            }
+
+            $offerPolicy = (string) ($offer->rule_config['stacking_policy'] ?? 'stack_different_items');
+            if ($appliedOffers !== [] && ($hasExclusiveApplied || $offerPolicy === 'exclusive_order' || ! $offer->allow_with_other_offers)) {
+                $promoResult['notices'][] = [
+                    'offer_id' => $offer->id,
+                    'offer_name' => $offer->localized('name'),
+                    'reason' => 'stacking_blocked_by_other_offer',
+                ];
+
+                continue;
+            }
+
+            $qualifiedSpendOffers[] = $offer;
+        }
+
+        // If multiple spend offers qualify and cannot stack, pick selected or first highest-threshold one
+        if (count($qualifiedSpendOffers) > 1) {
+            $nonStacking = collect($qualifiedSpendOffers)->contains(fn (PromotionalOffer $o) => ! $o->allow_with_other_offers);
+            if ($nonStacking) {
+                $chosen = collect($qualifiedSpendOffers)->first(fn (PromotionalOffer $o) => in_array($o->id, $selectedOfferIds, true));
+                $qualifiedSpendOffers = [$chosen ?? collect($qualifiedSpendOffers)->sortByDesc(fn (PromotionalOffer $o) => (int) ($o->rule_config['spend_threshold_agorot'] ?? 0))->first()];
+            }
+        }
+
+        foreach ($qualifiedSpendOffers as $offer) {
+            $eval = [
+                'applications' => 1,
+                'discount_agorot' => 0,
+                'claimed_slot_ids' => [],
+                'slot_discounts' => [],
+                'claimed_slots' => [],
+            ];
+
+            $giftResolution = $this->resolveGiftsForOffer(
+                $offer,
+                $eval,
+                $giftSelections[$offer->id] ?? [],
+                $audience,
+                $at,
+                $allocatedStock
+            );
+
+            if (! empty($giftResolution['prompt'])) {
+                $promoResult['gift_prompts'][] = $giftResolution['prompt'];
+            }
+
+            if (! empty($giftResolution['blocking_issue'])) {
+                $promoResult['blocking_issues'][] = $giftResolution['blocking_issue'];
+                if ($giftResolution['abort_offer'] ?? false) {
+                    continue;
+                }
+            }
+
+            $resolvedGifts = $giftResolution['gifts'] ?? [];
+            $totalGiftQty = 0;
+            foreach ($resolvedGifts as $g) {
+                $promoResult['gift_lines'][] = $g;
+                $totalGiftQty += (int) $g['quantity'];
+            }
+
+            $promoResult['applied_offers'][] = [
+                'offer_id' => $offer->id,
+                'offer_version' => $offer->version,
+                'name' => $offer->localized('name'),
+                'name_ar' => $offer->name_ar,
+                'name_en' => $offer->name_en,
+                'name_he' => $offer->name_he,
+                'offer_type' => $offer->offer_type,
+                'offer_type_label' => __('promotional_offers.types.'.$offer->offer_type),
+                'rule_config' => $offer->rule_config,
+                'applications' => 1,
+                'discount_agorot' => 0,
+                'allow_with_coupons' => (bool) $offer->allow_with_coupons,
+                'allow_with_other_offers' => (bool) $offer->allow_with_other_offers,
+                'net_spend_agorot' => $netMerchandiseAfterDiscountsAgorot,
+                'gift_quantity' => $totalGiftQty,
+                'gifts' => array_map(fn (array $g) => [
+                    'variant_id' => $g['variant_id'],
+                    'product_id' => $g['product_id'],
+                    'quantity' => $g['quantity'],
+                    'unit_value_agorot' => $g['promotional_unit_price_agorot'],
+                ], $resolvedGifts),
+                'qualifying_items' => [],
+            ];
+
+            $progress[] = [
+                'offer_id' => $offer->id,
+                'offer_name' => $offer->localized('name'),
+                'threshold_agorot' => (int) ($offer->rule_config['spend_threshold_agorot'] ?? 0),
+                'current_agorot' => $netMerchandiseAfterDiscountsAgorot,
+                'remaining_agorot' => 0,
+                'qualified' => true,
+            ];
+        }
+
+        $promoResult['allocated_stock'] = $allocatedStock;
+        $promoResult['spend_threshold_progress'] = $progress;
+
+        return $promoResult;
     }
 
     /**
@@ -588,15 +798,33 @@ class PromotionalOfferEngine
                 $newApplications = min($oldApplications, intdiv($availTotal, $reqQty));
             } elseif ($offerType === 'buy_x_get_y_gift') {
                 $buyQty = max(1, (int) ($rule['buy_quantity'] ?? 1));
-                $availTotal = 0;
-                foreach ($qualifyingItems as $qEntry) {
-                    $vid = (int) $qEntry['variant_id'];
-                    $currentItem = $standardItems->get($vid);
-                    if ($currentItem !== null && ! $currentItem->is_manual_price) {
-                        $availTotal += min($currentItem->quantity, (int) $qEntry['quantity']);
+                $grouping = (string) ($rule['qualifying_grouping'] ?? 'any_matching');
+                if ($grouping === 'per_variant') {
+                    $apps = 0;
+                    foreach ($qualifyingItems as $qEntry) {
+                        $vid = (int) $qEntry['variant_id'];
+                        $currentItem = $standardItems->get($vid);
+                        if ($currentItem !== null && ! $currentItem->is_manual_price) {
+                            $apps += intdiv(min($currentItem->quantity, (int) $qEntry['quantity']), $buyQty);
+                        }
                     }
+                    $newApplications = min($oldApplications, $apps);
+                } else {
+                    $availTotal = 0;
+                    foreach ($qualifyingItems as $qEntry) {
+                        $vid = (int) $qEntry['variant_id'];
+                        $currentItem = $standardItems->get($vid);
+                        if ($currentItem !== null && ! $currentItem->is_manual_price) {
+                            $availTotal += min($currentItem->quantity, (int) $qEntry['quantity']);
+                        }
+                    }
+                    $newApplications = min($oldApplications, intdiv($availTotal, $buyQty));
                 }
-                $newApplications = min($oldApplications, intdiv($availTotal, $buyQty));
+            } elseif ($offerType === 'spend_threshold_gift') {
+                $threshold = max(1, (int) ($rule['spend_threshold_agorot'] ?? 0));
+                $remainingMerchandise = $standardItems->sum(fn (OrderItem $i) => (int) $i->line_subtotal_agorot);
+                $netRemaining = max(0, $remainingMerchandise - (int) $order->merchandise_coupon_discount_agorot);
+                $newApplications = $netRemaining >= $threshold ? 1 : 0;
             }
 
             if ($newApplications <= 0) {
@@ -850,8 +1078,13 @@ class PromotionalOfferEngine
     private function buildOverlapComponents(array $candidateOffers): array
     {
         $offerSlotSets = [];
+        $exclusiveIds = [];
         foreach ($candidateOffers as $offerId => $entry) {
             $offerSlotSets[$offerId] = $entry['preview']['possible_slot_ids'];
+            $policy = (string) ($entry['offer']->rule_config['stacking_policy'] ?? 'stack_different_items');
+            if ($policy === 'exclusive_order' || ($entry['offer']->allow_with_other_offers === false && $policy === 'exclusive_order')) {
+                $exclusiveIds[$offerId] = true;
+            }
         }
 
         $visited = [];
@@ -873,7 +1106,9 @@ class PromotionalOfferEngine
                     if (isset($visited[$otherId])) {
                         continue;
                     }
-                    if (array_intersect($offerSlotSets[$curr], $offerSlotSets[$otherId]) !== []) {
+                    $sharesSlots = array_intersect($offerSlotSets[$curr], $offerSlotSets[$otherId]) !== [];
+                    $hasExclusive = isset($exclusiveIds[$curr]) || isset($exclusiveIds[$otherId]);
+                    if ($sharesSlots || $hasExclusive) {
                         $visited[$otherId] = true;
                         $queue[] = $otherId;
                     }
@@ -1318,6 +1553,7 @@ class PromotionalOfferEngine
 
         if ($type === 'buy_x_get_y_gift') {
             $buyQty = max(1, (int) ($rule['buy_quantity'] ?? 1));
+            $grouping = (string) ($rule['qualifying_grouping'] ?? 'any_matching');
             $matching = array_values(array_filter(
                 $availableSlots,
                 fn (array $s) => $offer->matchesVariant($s['variant'], 'qualifying')
@@ -1325,6 +1561,51 @@ class PromotionalOfferEngine
 
             if (count($matching) < $buyQty) {
                 return null;
+            }
+
+            if ($grouping === 'per_variant') {
+                $byVariant = [];
+                foreach ($matching as $s) {
+                    $byVariant[$s['variant_id']][] = $s;
+                }
+
+                $claimed = [];
+                $slotDiscounts = [];
+                $perVariantApps = [];
+                $totalApps = 0;
+
+                foreach ($byVariant as $vid => $vSlots) {
+                    $remAllowed = $maxUses - $totalApps;
+                    if ($remAllowed <= 0) {
+                        break;
+                    }
+                    usort($vSlots, fn (array $a, array $b) => $b['unit_price_agorot'] <=> $a['unit_price_agorot'] ?: $a['slot_id'] <=> $b['slot_id']);
+                    $vApps = min($remAllowed, intdiv(count($vSlots), $buyQty));
+                    if ($vApps <= 0) {
+                        continue;
+                    }
+                    $perVariantApps[(int) $vid] = $vApps;
+                    $totalApps += $vApps;
+                    $picked = array_slice($vSlots, 0, $vApps * $buyQty);
+                    foreach ($picked as $s) {
+                        $claimed[] = $s;
+                        $slotDiscounts[$s['slot_id']] = 0;
+                    }
+                }
+
+                if ($totalApps <= 0) {
+                    return null;
+                }
+
+                return [
+                    'applications' => $totalApps,
+                    'discount_agorot' => 0,
+                    'claimed_slot_ids' => array_column($claimed, 'slot_id'),
+                    'possible_slot_ids' => array_column($matching, 'slot_id'),
+                    'slot_discounts' => $slotDiscounts,
+                    'claimed_slots' => $claimed,
+                    'per_variant_applications' => $perVariantApps,
+                ];
             }
 
             usort($matching, fn (array $a, array $b) => $b['unit_price_agorot'] <=> $a['unit_price_agorot'] ?: $a['slot_id'] <=> $b['slot_id']);
@@ -1485,8 +1766,12 @@ class PromotionalOfferEngine
         $mode = (string) ($rule['gift_selection_mode'] ?? 'automatic');
         $basis = (string) ($rule['gift_price_comparison_basis'] ?? 'original_price');
         $priority = (string) ($rule['gift_selection_priority'] ?? 'lowest_price');
-        $minPrice = $rule['gift_min_price_agorot'] ?? null;
-        $maxPrice = $rule['gift_max_price_agorot'] ?? null;
+        $minPrice = $offer->audience === 'both'
+            ? ($rule[$audience.'_gift_min_price_agorot'] ?? $rule['gift_min_price_agorot'] ?? null)
+            : ($rule['gift_min_price_agorot'] ?? null);
+        $maxPrice = $offer->audience === 'both'
+            ? ($rule[$audience.'_gift_max_price_agorot'] ?? $rule['gift_max_price_agorot'] ?? null)
+            : ($rule['gift_max_price_agorot'] ?? null);
         $capAtBought = (bool) ($rule['gift_must_not_exceed_bought_price'] ?? false);
 
         $boughtCeiling = null;
@@ -1531,6 +1816,29 @@ class PromotionalOfferEngine
                 'comparison_price_agorot' => $comparisonPrice,
                 'available_stock' => $availStock,
             ];
+        }
+
+        if (! empty($eval['per_variant_applications']) && ($rule['gift_source'] ?? 'same_as_qualifying') === 'same_as_qualifying') {
+            $gifts = [];
+            foreach ($eval['per_variant_applications'] as $vid => $vApps) {
+                $needForVid = $vApps * $giftPerApp;
+                if (! isset($eligiblePool[$vid]) || $eligiblePool[$vid]['available_stock'] < $needForVid) {
+                    return [
+                        'abort_offer' => true,
+                        'blocking_issue' => [
+                            'type' => 'gift_unavailable',
+                            'offer_id' => $offer->id,
+                            'offer_name' => $offer->localized('name'),
+                            'message' => __('promotional_offers.cart.gift_out_of_stock', ['offer' => $offer->localized('name')]),
+                        ],
+                    ];
+                }
+                $entry = $eligiblePool[$vid];
+                $allocatedStock[$vid] = ($allocatedStock[$vid] ?? 0) + $needForVid;
+                $gifts[] = $this->formatGiftLine($offer, $entry['variant'], $entry['priced'], $needForVid);
+            }
+
+            return ['gifts' => $gifts];
         }
 
         $totalAvailableGiftStock = array_sum(array_column($eligiblePool, 'available_stock'));

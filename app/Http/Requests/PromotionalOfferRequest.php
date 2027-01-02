@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\PromotionalOffer;
+use App\Models\StoreSetting;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,6 +24,7 @@ class PromotionalOfferRequest extends FormRequest
         $qualifyingScope = (string) $this->input('qualifying_scope', '');
         $giftSource = (string) $this->input('gift_source', 'same_as_qualifying');
         $giftScope = (string) $this->input('gift_scope', '');
+        $targetingMode = (string) $this->input('targeting_mode', 'audience');
 
         $rules = [
             'name_ar' => ['required', 'string', 'max:160'],
@@ -32,6 +34,16 @@ class PromotionalOfferRequest extends FormRequest
             'description_en' => ['required', 'string', 'max:2000'],
             'description_he' => ['required', 'string', 'max:2000'],
             'audience' => ['required', Rule::in(PromotionalOffer::AUDIENCES)],
+            'targeting_mode' => ['nullable', Rule::in(PromotionalOffer::TARGETING_MODES)],
+            'placement' => ['nullable', Rule::in(['offers_only', 'home_and_offers'])],
+            'targeted_merchant_ids' => [$targetingMode === 'specific_merchants' ? 'required' : 'nullable', 'array', 'max:200'],
+            'targeted_merchant_ids.*' => [
+                'integer',
+                Rule::exists('users', 'id')
+                    ->where('account_type', 'merchant')
+                    ->where('merchant_status', 'approved')
+                    ->where('active', true),
+            ],
             'offer_type' => ['required', Rule::in(PromotionalOffer::TYPES)],
             'status' => ['nullable', Rule::in(PromotionalOffer::STATUSES)],
             'starts_at' => ['nullable', 'date'],
@@ -39,6 +51,10 @@ class PromotionalOfferRequest extends FormRequest
             'max_total_uses' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'max_uses_per_customer' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'allow_with_coupons' => ['boolean'],
+            'allow_with_other_offers' => ['boolean'],
+            'stacking_policy' => ['nullable', Rule::in(['stack_different_items', 'exclusive_order', 'no_spend_threshold'])],
+            'allow_limit_exception' => ['boolean'],
+            'exception_max_quantity' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'can_repeat' => ['boolean'],
         ];
 
@@ -77,12 +93,36 @@ class PromotionalOfferRequest extends FormRequest
             $rules['gift_variant_ids'] = [$giftSource === 'specific_targets' && $giftScope === 'variants' ? 'required' : 'nullable', 'array'];
             $rules['gift_variant_ids.*'] = ['integer', Rule::exists('product_variants', 'id')->whereNull('deleted_at')];
 
+            $rules['qualifying_grouping'] = ['nullable', Rule::in(PromotionalOffer::QUALIFYING_GROUPINGS)];
             $rules['gift_selection_mode'] = ['required', Rule::in(PromotionalOffer::GIFT_SELECTION_MODES)];
             $rules['gift_price_comparison_basis'] = ['required', Rule::in(PromotionalOffer::GIFT_PRICE_COMPARISON_BASES)];
             $rules['gift_selection_priority'] = ['required', Rule::in(PromotionalOffer::GIFT_SELECTION_PRIORITIES)];
             $rules['gift_min_price'] = ['nullable', 'regex:/^\d+(?:\.\d{1,2})?$/'];
             $rules['gift_max_price'] = ['nullable', 'regex:/^\d+(?:\.\d{1,2})?$/'];
             $rules['gift_must_not_exceed_bought_price'] = ['boolean'];
+        }
+
+        if ($offerType === 'spend_threshold_gift') {
+            $rules['spend_threshold'] = ['required', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['gift_quantity'] = ['nullable', 'integer', 'min:1', 'max:100'];
+            $rules['gift_scope'] = ['required', Rule::in(PromotionalOffer::GIFT_SCOPES)];
+            $rules['gift_category_ids'] = [$giftScope === 'categories' ? 'required' : 'nullable', 'array'];
+            $rules['gift_category_ids.*'] = ['integer', Rule::exists('categories', 'id')->whereNull('deleted_at')];
+            $rules['gift_brand_ids'] = [$giftScope === 'brands' ? 'required' : 'nullable', 'array'];
+            $rules['gift_brand_ids.*'] = ['integer', Rule::exists('brands', 'id')->whereNull('deleted_at')];
+            $rules['gift_product_ids'] = [$giftScope === 'products' ? 'required' : 'nullable', 'array'];
+            $rules['gift_product_ids.*'] = ['integer', Rule::exists('products', 'id')->whereNull('deleted_at')];
+            $rules['gift_variant_ids'] = [$giftScope === 'variants' ? 'required' : 'nullable', 'array'];
+            $rules['gift_variant_ids.*'] = ['integer', Rule::exists('product_variants', 'id')->whereNull('deleted_at')];
+            $rules['gift_selection_mode'] = ['required', Rule::in(PromotionalOffer::GIFT_SELECTION_MODES)];
+            $rules['gift_price_comparison_basis'] = ['required', Rule::in(PromotionalOffer::GIFT_PRICE_COMPARISON_BASES)];
+            $rules['gift_selection_priority'] = ['required', Rule::in(PromotionalOffer::GIFT_SELECTION_PRIORITIES)];
+            $rules['gift_min_price'] = ['nullable', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['gift_max_price'] = ['nullable', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['retail_gift_min_price'] = ['nullable', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['retail_gift_max_price'] = ['nullable', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['wholesale_gift_min_price'] = ['nullable', 'regex:/^\d+(?:\.\d{1,2})?$/'];
+            $rules['wholesale_gift_max_price'] = ['nullable', 'regex:/^\d+(?:\.\d{1,2})?$/'];
         }
 
         if ($offerType === 'fixed_price_bundle') {
@@ -119,7 +159,57 @@ class PromotionalOfferRequest extends FormRequest
 
             $offerType = (string) $this->input('offer_type');
             $audience = (string) $this->input('audience');
+            $targetingMode = (string) $this->input('targeting_mode', 'audience');
             $explicitVariantIds = [];
+
+            if ($audience === 'both' && $offerType !== 'spend_threshold_gift') {
+                $validator->errors()->add('audience', __('promotional_offers.errors.both_audience_spend_only'));
+            }
+
+            if ($targetingMode === 'specific_merchants' && $audience !== 'wholesale') {
+                $validator->errors()->add('targeting_mode', __('promotional_offers.errors.specific_merchants_wholesale_only'));
+            }
+
+            if ($this->boolean('allow_limit_exception')) {
+                if ($audience !== 'retail' || $targetingMode !== 'audience') {
+                    $validator->errors()->add('allow_limit_exception', __('promotional_offers.errors.limit_exception_retail_only'));
+                } elseif (! $this->filled('exception_max_quantity')) {
+                    $validator->errors()->add('exception_max_quantity', __('promotional_offers.errors.exception_max_required'));
+                }
+            }
+
+            $baseRetailLimit = StoreSetting::current()->effectiveRetailPerfumeLimit();
+            if ($audience === 'retail' && in_array($offerType, ['quantity_fixed_price', 'buy_x_get_y_gift'], true)) {
+                $neededUnits = $offerType === 'quantity_fixed_price'
+                    ? (int) $this->input('required_quantity', 0)
+                    : (int) $this->input('buy_quantity', 0);
+
+                if ($neededUnits > $baseRetailLimit) {
+                    if (! $this->boolean('allow_limit_exception') || (int) $this->input('exception_max_quantity', 0) < $neededUnits) {
+                        $validator->errors()->add('exception_max_quantity', __('promotional_offers.errors.retail_limit_exception_required', ['limit' => $baseRetailLimit, 'needed' => $neededUnits]));
+                    }
+                }
+            }
+
+            if ($offerType === 'spend_threshold_gift') {
+                $spendAgorot = Money::toAgorot((string) $this->input('spend_threshold'));
+                if ($spendAgorot <= 0) {
+                    $validator->errors()->add('spend_threshold', __('promotional_offers.errors.price_must_be_positive'));
+                }
+                if ($this->input('gift_scope') === 'variants') {
+                    $explicitVariantIds = array_merge($explicitVariantIds, array_map('intval', (array) $this->input('gift_variant_ids', [])));
+                }
+                foreach (['' => '', 'retail_' => 'retail_', 'wholesale_' => 'wholesale_'] as $prefix => $_) {
+                    $minAg = $this->filled("{$prefix}gift_min_price") ? Money::toAgorot((string) $this->input("{$prefix}gift_min_price")) : null;
+                    $maxAg = $this->filled("{$prefix}gift_max_price") ? Money::toAgorot((string) $this->input("{$prefix}gift_max_price")) : null;
+                    if ($maxAg !== null && $maxAg <= 0) {
+                        $validator->errors()->add("{$prefix}gift_max_price", __('promotional_offers.errors.price_must_be_positive'));
+                    }
+                    if ($minAg !== null && $maxAg !== null && $maxAg < $minAg) {
+                        $validator->errors()->add("{$prefix}gift_max_price", __('promotional_offers.errors.gift_max_below_min'));
+                    }
+                }
+            }
 
             if ($offerType === 'quantity_fixed_price') {
                 $priceAgorot = Money::toAgorot((string) $this->input('fixed_total_price'));
@@ -219,7 +309,7 @@ class PromotionalOfferRequest extends FormRequest
                 foreach ($variants as $variant) {
                     if ($variant->product === null || $variant->product->trashed()) {
                         $validator->errors()->add('qualifying_variant_ids', __('promotional_offers.errors.variant_product_deleted', ['sku' => $variant->sku]));
-                    } elseif ($audience === 'wholesale' && ! $variant->hasWholesalePrice()) {
+                    } elseif (in_array($audience, ['wholesale', 'both'], true) && ! $variant->hasWholesalePrice()) {
                         $validator->errors()->add('audience', __('promotional_offers.errors.wholesale_variant_missing_price', ['sku' => $variant->sku]));
                     }
                 }
@@ -249,23 +339,29 @@ class PromotionalOfferRequest extends FormRequest
         $giftTargets = [];
         $bundleItems = [];
 
+        $stackingPolicy = (string) ($data['stacking_policy'] ?? (($data['allow_with_other_offers'] ?? true) ? 'stack_different_items' : 'exclusive_order'));
+
         if ($offerType === 'quantity_fixed_price') {
             $qualifyingScope = $data['qualifying_scope'];
             $ruleConfig = [
                 'required_quantity' => (int) $data['required_quantity'],
                 'fixed_total_price_agorot' => Money::toAgorot((string) $data['fixed_total_price']),
                 'can_repeat' => (bool) ($data['can_repeat'] ?? true),
+                'stacking_policy' => $stackingPolicy,
             ];
             $qualifyingTargets = $this->extractTargetRows('qualifying', $qualifyingScope, $data);
         } elseif ($offerType === 'buy_x_get_y_gift') {
             $qualifyingScope = $data['qualifying_scope'];
             $giftSource = $data['gift_source'];
             $giftScope = $giftSource === 'specific_targets' ? ($data['gift_scope'] ?? null) : null;
+            $defaultGrouping = $data['audience'] === 'wholesale' ? 'per_variant' : 'any_matching';
 
             $ruleConfig = [
                 'buy_quantity' => (int) $data['buy_quantity'],
                 'gift_quantity' => (int) $data['gift_quantity'],
+                'qualifying_grouping' => $data['qualifying_grouping'] ?? $defaultGrouping,
                 'can_repeat' => (bool) ($data['can_repeat'] ?? true),
+                'stacking_policy' => $stackingPolicy,
                 'gift_source' => $giftSource,
                 'gift_scope' => $giftScope,
                 'gift_selection_mode' => $data['gift_selection_mode'],
@@ -280,10 +376,32 @@ class PromotionalOfferRequest extends FormRequest
             if ($giftSource === 'specific_targets' && $giftScope !== null) {
                 $giftTargets = $this->extractTargetRows('gift', $giftScope, $data);
             }
+        } elseif ($offerType === 'spend_threshold_gift') {
+            $giftScope = $data['gift_scope'];
+            $ruleConfig = [
+                'spend_threshold_agorot' => Money::toAgorot((string) $data['spend_threshold']),
+                'gift_quantity' => (int) ($data['gift_quantity'] ?? 1),
+                'can_repeat' => false,
+                'stacking_policy' => $stackingPolicy,
+                'gift_source' => 'specific_targets',
+                'gift_scope' => $giftScope,
+                'gift_selection_mode' => $data['gift_selection_mode'],
+                'gift_price_comparison_basis' => $data['gift_price_comparison_basis'],
+                'gift_selection_priority' => $data['gift_selection_priority'],
+                'gift_min_price_agorot' => isset($data['gift_min_price']) && $data['gift_min_price'] !== '' ? Money::toAgorot((string) $data['gift_min_price']) : null,
+                'gift_max_price_agorot' => isset($data['gift_max_price']) && $data['gift_max_price'] !== '' ? Money::toAgorot((string) $data['gift_max_price']) : null,
+                'retail_gift_min_price_agorot' => isset($data['retail_gift_min_price']) && $data['retail_gift_min_price'] !== '' ? Money::toAgorot((string) $data['retail_gift_min_price']) : null,
+                'retail_gift_max_price_agorot' => isset($data['retail_gift_max_price']) && $data['retail_gift_max_price'] !== '' ? Money::toAgorot((string) $data['retail_gift_max_price']) : null,
+                'wholesale_gift_min_price_agorot' => isset($data['wholesale_gift_min_price']) && $data['wholesale_gift_min_price'] !== '' ? Money::toAgorot((string) $data['wholesale_gift_min_price']) : null,
+                'wholesale_gift_max_price_agorot' => isset($data['wholesale_gift_max_price']) && $data['wholesale_gift_max_price'] !== '' ? Money::toAgorot((string) $data['wholesale_gift_max_price']) : null,
+            ];
+
+            $giftTargets = $this->extractTargetRows('gift', $giftScope, $data);
         } elseif ($offerType === 'fixed_price_bundle') {
             $ruleConfig = [
                 'bundle_price_agorot' => Money::toAgorot((string) $data['bundle_price']),
                 'can_repeat' => (bool) ($data['can_repeat'] ?? true),
+                'stacking_policy' => $stackingPolicy,
             ];
 
             foreach (array_values($data['bundle_items'] ?? []) as $sortOrder => $row) {
@@ -307,6 +425,9 @@ class PromotionalOfferRequest extends FormRequest
             'description_en' => trim((string) $data['description_en']),
             'description_he' => trim((string) $data['description_he']),
             'audience' => $data['audience'],
+            'targeting_mode' => $data['targeting_mode'] ?? 'audience',
+            'placement' => $data['placement'] ?? null,
+            'targeted_merchant_ids' => array_values(array_unique(array_map('intval', $data['targeted_merchant_ids'] ?? []))),
             'offer_type' => $offerType,
             'qualifying_scope' => $qualifyingScope,
             'status' => $data['status'] ?? 'draft',
@@ -316,6 +437,9 @@ class PromotionalOfferRequest extends FormRequest
             'max_total_uses' => isset($data['max_total_uses']) ? (int) $data['max_total_uses'] : null,
             'max_uses_per_customer' => isset($data['max_uses_per_customer']) ? (int) $data['max_uses_per_customer'] : null,
             'allow_with_coupons' => (bool) ($data['allow_with_coupons'] ?? false),
+            'allow_with_other_offers' => $stackingPolicy !== 'exclusive_order',
+            'allow_limit_exception' => (bool) ($data['allow_limit_exception'] ?? false),
+            'exception_max_quantity' => ! empty($data['allow_limit_exception']) && isset($data['exception_max_quantity']) ? (int) $data['exception_max_quantity'] : null,
             'version' => isset($data['version']) ? (int) $data['version'] : null,
             'targets' => array_merge($qualifyingTargets, $giftTargets),
             'bundle_items' => $bundleItems,
@@ -365,14 +489,22 @@ class PromotionalOfferRequest extends FormRequest
 
         $this->merge([
             'allow_with_coupons' => $this->boolean('allow_with_coupons'),
+            'allow_with_other_offers' => $this->has('allow_with_other_offers') ? $this->boolean('allow_with_other_offers') : true,
+            'allow_limit_exception' => $this->boolean('allow_limit_exception'),
             'can_repeat' => $this->has('can_repeat') ? $this->boolean('can_repeat') : true,
             'gift_must_not_exceed_bought_price' => $this->boolean('gift_must_not_exceed_bought_price'),
+            'targeting_mode' => $this->input('targeting_mode') ?: 'audience',
             'starts_at' => $this->input('starts_at') ?: null,
             'ends_at' => $this->input('ends_at') ?: null,
             'max_total_uses' => $this->input('max_total_uses') !== '' && $this->input('max_total_uses') !== null ? $this->input('max_total_uses') : null,
             'max_uses_per_customer' => $this->input('max_uses_per_customer') !== '' && $this->input('max_uses_per_customer') !== null ? $this->input('max_uses_per_customer') : null,
+            'exception_max_quantity' => $this->input('exception_max_quantity') !== '' && $this->input('exception_max_quantity') !== null ? $this->input('exception_max_quantity') : null,
             'gift_min_price' => $this->input('gift_min_price') !== '' && $this->input('gift_min_price') !== null ? trim((string) $this->input('gift_min_price')) : null,
             'gift_max_price' => $this->input('gift_max_price') !== '' && $this->input('gift_max_price') !== null ? trim((string) $this->input('gift_max_price')) : null,
+            'retail_gift_min_price' => $this->input('retail_gift_min_price') !== '' && $this->input('retail_gift_min_price') !== null ? trim((string) $this->input('retail_gift_min_price')) : null,
+            'retail_gift_max_price' => $this->input('retail_gift_max_price') !== '' && $this->input('retail_gift_max_price') !== null ? trim((string) $this->input('retail_gift_max_price')) : null,
+            'wholesale_gift_min_price' => $this->input('wholesale_gift_min_price') !== '' && $this->input('wholesale_gift_min_price') !== null ? trim((string) $this->input('wholesale_gift_min_price')) : null,
+            'wholesale_gift_max_price' => $this->input('wholesale_gift_max_price') !== '' && $this->input('wholesale_gift_max_price') !== null ? trim((string) $this->input('wholesale_gift_max_price')) : null,
             'bundle_items' => $bundleItems,
         ]);
     }

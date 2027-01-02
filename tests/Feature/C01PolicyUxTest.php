@@ -85,4 +85,32 @@ class C01PolicyUxTest extends TestCase
         $this->assertFalse(ReturnPolicyGuidance::late($delivered, $delivered->copy()->addHours(6), 'defect'));
         $this->assertTrue(ReturnPolicyGuidance::late($delivered, $delivered->copy()->addHours(6)->addSecond(), 'error'));
     }
+
+    public function test_new_returns_policy_copy_and_default_defect_reason_are_consistent(): void
+    {
+        $this->assertSame('2026-12-30', config('policy.versions.returns'));
+
+        $this->get(route('info.returns', ['lang' => 'ar']))
+            ->assertOk()
+            ->assertSee('طبيعة منتجات العطور')
+            ->assertSee('الإبلاغ عن مشكلة في المنتج')
+            ->assertDontSee('24 ساعة')
+            ->assertDontSee('5–7 أيام عمل');
+
+        $data = $this->orderData();
+        $order = app(OrderService::class)->create($data, null, hash('sha256', 'c01-new-policy'), 'ar');
+        $owner = User::forceCreate(['name' => 'Owner 2', 'username' => 'owner_c01_new', 'password' => bcrypt('SecretPass123!'), 'account_type' => 'owner', 'active' => true]);
+        $item = $order->items->first();
+
+        $this->actingAs($owner)->post(route('admin.orders.return_inquiries.store', $order), [
+            'idempotency_key' => 'inquiry-default-defect',
+            'request_type' => 'exchange',
+            'description' => 'Damaged sprayer upon delivery',
+            'reported_at' => now()->timezone('Asia/Hebron')->format('Y-m-d\TH:i'),
+            'items' => [$item->id => 1],
+        ])->assertRedirect();
+
+        $inquiry = $order->returnInquiries()->where('idempotency_key', 'inquiry-default-defect')->firstOrFail();
+        $this->assertSame('defect', $inquiry->reason_category);
+    }
 }

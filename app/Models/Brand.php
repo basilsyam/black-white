@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasLocalizedAttributes;
+use App\Support\PublicCatalogCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,13 @@ class Brand extends Model
 {
     use HasLocalizedAttributes;
     use SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::saved(static fn () => PublicCatalogCache::forgetBrands());
+        static::deleted(static fn () => PublicCatalogCache::forgetBrands());
+        static::restored(static fn () => PublicCatalogCache::forgetBrands());
+    }
 
     protected $fillable = [
         'internal_code',

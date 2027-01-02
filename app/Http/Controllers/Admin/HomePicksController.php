@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Brand;
 use App\Models\Product;
 use App\Services\HomePicksService;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class HomePicksController extends Controller
 
         $items = $this->picks->adminList($filters);
         $config = $this->picks->sectionConfig();
+        $summary = $this->picks->summary();
         $isFiltered = ($filters['q'] ?? '') !== '' || ! empty($filters['type']) || ! empty($filters['status']);
 
         if ($request->expectsJson() || $request->boolean('partial')) {
@@ -32,10 +34,13 @@ class HomePicksController extends Controller
                 'html' => view('catalog.admin.picks._list', compact('items', 'config', 'isFiltered'))->render(),
                 'version' => $config->version,
                 'total' => $items->total(),
+                'summary' => $summary,
             ])->header('Cache-Control', 'private, no-store');
         }
 
-        return view('catalog.admin.picks.index', compact('items', 'config', 'isFiltered', 'filters'));
+        $brands = Brand::orderBy('name_en')->get(['id', 'name_ar', 'name_en', 'name_he']);
+
+        return view('catalog.admin.picks.index', compact('items', 'config', 'isFiltered', 'filters', 'summary', 'brands'));
     }
 
     public function picker(Request $request)
@@ -45,6 +50,7 @@ class HomePicksController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', Rule::in(Product::TYPES)],
+            'brand_id' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', Rule::in(Product::PUBLICATION_STATUSES)],
         ]);
 

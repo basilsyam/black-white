@@ -7,6 +7,7 @@ use App\Models\HomeCurationAudit;
 use App\Models\HomeSectionConfig;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\PublicCatalogCache;
 use App\Support\RequestSchema;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -23,6 +24,11 @@ class HomePicksService
 
     public function sectionConfig(): HomeSectionConfig
     {
+        $cached = PublicCatalogCache::homeSectionConfigs()->get(self::SECTION_KEY);
+        if ($cached !== null) {
+            return $cached;
+        }
+
         return HomeSectionConfig::firstOrCreate(
             ['key' => self::SECTION_KEY],
             ['is_enabled' => true, 'version' => 1]
@@ -30,23 +36,28 @@ class HomePicksService
     }
 
     /**
-     * @return array{items: Collection<int, array<string, mixed>>, has_more: bool, version: int}
+     * @return array{products: Collection<int, Product>, has_more: bool, version: int}
      */
-    public function storefrontItems(string $audience, int $limit = 12, int $offset = 0): array
+    public function storefrontProductModels(string $audience, int $limit = 12, int $offset = 0, bool $eagerLoad = true): array
     {
         if (! RequestSchema::hasTable('home_curated_items') || ! RequestSchema::hasTable('home_section_configs')) {
-            return ['items' => collect(), 'has_more' => false, 'version' => 1];
+            return ['products' => collect(), 'has_more' => false, 'version' => 1];
         }
 
         $config = $this->sectionConfig();
         if (! $config->is_enabled) {
-            return ['items' => collect(), 'has_more' => false, 'version' => $config->version];
+            return ['products' => collect(), 'has_more' => false, 'version' => $config->version];
         }
 
-        $limit = max(1, min(12, $limit));
+        $limit = max(1, min(48, $limit));
         $offset = max(0, $offset);
 
-        $rows = $this->catalog->storefrontQuery([], null, $audience)
+        $query = $this->catalog->storefrontQuery([], null, $audience);
+        if (! $eagerLoad) {
+            $query->setEagerLoads([]);
+        }
+
+        $rows = $query
             ->join('home_curated_items as hci', function ($join) {
                 $join->on('hci.product_id', '=', 'products.id')
                     ->where('hci.section_key', '=', self::SECTION_KEY);
@@ -59,13 +70,24 @@ class HomePicksService
             ->limit($limit + 1)
             ->get();
 
-        $hasMore = $rows->count() > $limit;
-        $items = $rows->take($limit)->values()->map(fn (Product $product) => $this->catalog->presentProduct($product, $audience));
+        return [
+            'products' => $rows->take($limit)->values(),
+            'has_more' => $rows->count() > $limit,
+            'version' => $config->version,
+        ];
+    }
+
+    /**
+     * @return array{items: Collection<int, array<string, mixed>>, has_more: bool, version: int}
+     */
+    public function storefrontItems(string $audience, int $limit = 12, int $offset = 0): array
+    {
+        $raw = $this->storefrontProductModels($audience, $limit, $offset, true);
 
         return [
-            'items' => $items,
-            'has_more' => $hasMore,
-            'version' => $config->version,
+            'items' => $raw['products']->map(fn (Product $product) => $this->catalog->presentProduct($product, $audience)),
+            'has_more' => $raw['has_more'],
+            'version' => $raw['version'],
         ];
     }
 
@@ -115,17 +137,54 @@ class HomePicksService
             });
         }
 
-        $paginator = $query->paginate(20)->withQueryString();
+        $paginator = $query->paginate(15)->withQueryString();
         $paginator->getCollection()->transform(function (HomeCuratedItem $item) {
             $product = $item->product;
             $eligible = $product && $product->isPublishedNow() && $product->activeVariants->isNotEmpty()
                 && (! $product->hide_when_sold_out || $product->is_coming_soon || $product->activeVariants->contains(fn ($v) => $v->stock_quantity > 0));
             $item->setAttribute('is_eligible', $eligible);
+            $reason = null;
+            if (! $eligible) {
+                if (! $product || $product->trashed()) {
+                    $reason = 'archived';
+                } elseif ($product->publication_status !== 'published') {
+                    $reason = 'draft';
+                } elseif ($product->activeVariants->isEmpty() || ($product->hide_when_sold_out && ! $product->is_coming_soon)) {
+                    $reason = 'out_of_stock';
+                } else {
+                    $reason = 'ineligible';
+                }
+            }
+            $item->setAttribute('hidden_reason_key', $reason);
 
             return $item;
         });
 
         return $paginator;
+    }
+
+    /**
+     * @return array{total: int, visible: int, hidden: int}
+     */
+    public function summary(): array
+    {
+        $total = HomeCuratedItem::query()->where('section_key', self::SECTION_KEY)->count();
+        $visible = HomeCuratedItem::query()
+            ->where('section_key', self::SECTION_KEY)
+            ->whereHas('product', function ($p) {
+                $p->published()->whereHas('activeVariants')->where(function ($v) {
+                    $v->where('hide_when_sold_out', false)
+                        ->orWhere('is_coming_soon', true)
+                        ->orWhereHas('variants', fn ($pv) => $pv->where('is_active', true)->where('stock_quantity', '>', 0));
+                });
+            })
+            ->count();
+
+        return [
+            'total' => $total,
+            'visible' => $visible,
+            'hidden' => max(0, $total - $visible),
+        ];
     }
 
     public function addProduct(User $actor, int $productId): HomeCuratedItem
@@ -382,12 +441,17 @@ class HomePicksService
                     ->orWhereLike('name_en', "%{$q}%")
                     ->orWhereLike('name_he', "%{$q}%")
                     ->orWhereLike('internal_code', "%{$q}%")
+                    ->orWhereHas('variants', fn ($v) => $v->whereLike('sku', "%{$q}%"))
                     ->orWhereHas('brand', fn ($b) => $b->whereLike('name_ar', "%{$q}%")->orWhereLike('name_en', "%{$q}%")->orWhereLike('name_he', "%{$q}%"));
             });
         }
 
         if (! empty($filters['type']) && in_array($filters['type'], Product::TYPES, true)) {
             $query->where('product_type', $filters['type']);
+        }
+
+        if (! empty($filters['brand_id'])) {
+            $query->where('brand_id', (int) $filters['brand_id']);
         }
 
         if (! empty($filters['status']) && in_array($filters['status'], Product::PUBLICATION_STATUSES, true)) {

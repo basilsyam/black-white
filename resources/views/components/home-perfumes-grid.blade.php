@@ -4,7 +4,7 @@
 @else
     <div class="f08-grid">
         @foreach($items as $item)
-            <x-product-card :item="$item" />
+            @include('components.product-card', ['item' => $item, 'homeOffer' => false, 'maxPriceAgorot' => null])
         @endforeach
     </div>
     <x-home-pagination :paginator="$paginator" section="f09" :params="['f09_gender' => $gender]" />

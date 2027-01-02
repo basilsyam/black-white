@@ -68,4 +68,24 @@ class OrderStatusController extends Controller
             ? response()->noContent()
             : redirect()->route('admin.order-statuses.index')->with('notice', __('order.workflow.status_archived'));
     }
+
+    public function restore(Request $request, int $orderStatus)
+    {
+        Gate::authorize('orders.manage_tracking_labels');
+        $this->statuses->restoreCustom($orderStatus);
+
+        return $request->expectsJson()
+            ? response()->noContent()
+            : redirect()->route('admin.order-statuses.index')->with('notice', __('order.workflow.status_saved'));
+    }
+
+    public function destroy(Request $request, OrderStatus $orderStatus)
+    {
+        Gate::authorize('orders.manage_tracking_labels');
+        $this->statuses->deleteCustom($orderStatus);
+
+        return $request->expectsJson()
+            ? response()->noContent()
+            : redirect()->route('admin.order-statuses.index')->with('notice', __('catalog.deleted'));
+    }
 }

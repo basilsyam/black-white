@@ -302,13 +302,15 @@ class ReportingService
                 'order_items.product_name',
                 'order_items.variant_name',
                 'order_items.product_type',
-                DB::raw('SUM(order_items.quantity) as qty_ordered'),
-                DB::raw('SUM(order_items.confirmed_quantity) as qty_confirmed'),
-                DB::raw("SUM(CASE WHEN orders.status = 'delivered' THEN order_items.quantity ELSE 0 END) as qty_delivered"),
-                DB::raw("SUM(CASE WHEN orders.status = 'delivered' AND orders.payment_status = 'paid' THEN order_items.quantity ELSE 0 END) as qty_completed_sales"),
-                DB::raw("SUM(CASE WHEN orders.status = 'delivered' AND orders.payment_status = 'paid' THEN order_items.final_line_total_agorot ELSE 0 END) as completed_sales_agorot"),
-                DB::raw('SUM((order_items.original_unit_price_agorot - order_items.promotional_unit_price_agorot) * order_items.quantity) as product_discount_agorot'),
+                DB::raw("SUM(CASE WHEN order_items.line_type = 'standard' THEN order_items.quantity ELSE 0 END) as qty_ordered"),
+                DB::raw("SUM(CASE WHEN order_items.line_type = 'standard' THEN order_items.confirmed_quantity ELSE 0 END) as qty_confirmed"),
+                DB::raw("SUM(CASE WHEN orders.status = 'delivered' AND order_items.line_type = 'standard' THEN order_items.quantity ELSE 0 END) as qty_delivered"),
+                DB::raw("SUM(CASE WHEN orders.status = 'delivered' AND orders.payment_status = 'paid' AND order_items.line_type = 'standard' THEN order_items.quantity ELSE 0 END) as qty_completed_sales"),
+                DB::raw("SUM(CASE WHEN order_items.line_type = 'gift' THEN order_items.quantity ELSE 0 END) as qty_gifted"),
+                DB::raw("SUM(CASE WHEN orders.status = 'delivered' AND orders.payment_status = 'paid' AND order_items.line_type = 'standard' THEN order_items.final_line_total_agorot ELSE 0 END) as completed_sales_agorot"),
+                DB::raw("SUM(CASE WHEN order_items.line_type = 'standard' THEN (order_items.original_unit_price_agorot - order_items.promotional_unit_price_agorot) * order_items.quantity ELSE 0 END) as product_discount_agorot"),
                 DB::raw('SUM(order_items.coupon_discount_agorot) as coupon_discount_agorot'),
+                DB::raw("SUM(CASE WHEN order_items.line_type = 'gift' THEN order_items.promotional_offer_discount_agorot ELSE 0 END) as gift_reference_value_agorot"),
             ])
             ->groupBy('order_items.variant_id', 'order_items.sku', 'order_items.product_name', 'order_items.variant_name', 'order_items.product_type')
             ->orderByDesc('qty_completed_sales');

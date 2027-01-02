@@ -118,7 +118,13 @@ class FinancialService
             }
         }
 
-        return $order->refresh();
+        $refreshed = $order->refresh();
+
+        if (! $isCanceled) {
+            app(LoyaltyPointsService::class)->evaluateOrderForAward($refreshed, $actor);
+        }
+
+        return $refreshed;
     }
 
     /**

@@ -5,8 +5,8 @@ namespace App\Http\Requests;
 use App\Models\Offer;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\BusinessTime;
 use App\Support\Money;
-use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -76,6 +76,7 @@ class OfferRequest extends FormRequest
                     }
                 },
             ];
+            $rules["{$audience}_with_direct_discount"] = ['boolean'];
             $rules["{$audience}_active"] = ['boolean'];
             $rules["{$audience}_starts_at"] = ['nullable', 'date'];
             $rules["{$audience}_ends_at"] = ['nullable', 'date', "after:{$audience}_starts_at"];
@@ -120,7 +121,7 @@ class OfferRequest extends FormRequest
                 foreach (['starts_at', 'ends_at'] as $suffix) {
                     $key = "{$audience}_{$suffix}";
                     if (! empty($data[$key])) {
-                        $data[$key] = Carbon::parse($data[$key], 'Asia/Hebron')->utc()->toDateTimeString();
+                        $data[$key] = BusinessTime::parseLocalToUtc((string) $data[$key])?->toDateTimeString();
                     }
                 }
             }
@@ -146,10 +147,12 @@ class OfferRequest extends FormRequest
     {
         $this->merge([
             'retail_enabled' => $this->boolean('retail_enabled'),
+            'retail_with_direct_discount' => $this->boolean('retail_with_direct_discount', false),
             'retail_active' => $this->has('retail_active') ? $this->boolean('retail_active') : true,
             'retail_starts_at' => $this->input('retail_starts_at') ?: null,
             'retail_ends_at' => $this->input('retail_ends_at') ?: null,
             'wholesale_enabled' => $this->boolean('wholesale_enabled'),
+            'wholesale_with_direct_discount' => $this->boolean('wholesale_with_direct_discount', false),
             'wholesale_active' => $this->has('wholesale_active') ? $this->boolean('wholesale_active') : true,
             'wholesale_starts_at' => $this->input('wholesale_starts_at') ?: null,
             'wholesale_ends_at' => $this->input('wholesale_ends_at') ?: null,

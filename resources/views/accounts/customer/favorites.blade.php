@@ -5,7 +5,7 @@
     </header>
 
     @if ($items->isEmpty())
-        <div class="f16-empty">
+        <div class="f16-box f16-empty">
             <p>{{ __('f16.favorites.empty') }}</p>
             <a class="f15-btn-primary" href="{{ route('catalog.index') }}">{{ __('f16.favorites.browse_catalog') }}</a>
         </div>

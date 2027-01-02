@@ -510,9 +510,8 @@ class ReturnInquiryService
         }
 
         return match ($requestType) {
-            'defect' => 'defect',
             'error' => 'store_error',
-            default => 'change_of_mind',
+            default => 'defect',
         };
     }
 
@@ -606,6 +605,27 @@ class ReturnInquiryService
             }
 
             if ($keptGiftUnits === 0) {
+                continue;
+            }
+
+            if (($snap['offer_type'] ?? '') === 'spend_threshold_gift' && ! empty($snap['rule_config']['spend_threshold_agorot'])) {
+                $remainingNet = 0;
+                foreach ($standardItems as $stdLine) {
+                    $returned = (int) $selectedQuantities->get($stdLine->id, 0) + (int) $priorApproved->get($stdLine->id, 0);
+                    $remQty = max(0, $stdLine->quantity - $returned);
+                    $unitNet = $stdLine->quantity > 0 ? intdiv((int) $stdLine->final_line_total_agorot, $stdLine->quantity) : 0;
+                    $remainingNet += $remQty * $unitNet;
+                }
+                $remainingNet = max(0, $remainingNet - (int) $order->merchandise_coupon_discount_agorot);
+                $threshold = (int) $snap['rule_config']['spend_threshold_agorot'];
+                if ($remainingNet < $threshold) {
+                    return [
+                        'gift_return_required' => true,
+                        'gift_requires_manual_review' => false,
+                        'gift_handling_note' => __('promotional_offers.returns.gift_must_be_returned'),
+                    ];
+                }
+
                 continue;
             }
 

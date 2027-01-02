@@ -37,11 +37,13 @@ class SearchService
         $locale ??= app()->getLocale();
         $locale = in_array($locale, ['ar', 'en', 'he'], true) ? $locale : 'ar';
 
+        $limit = \App\Models\StoreSetting::current()->effectiveSearchSuggestionsLimit();
+
         $suggestions = SearchSuggestion::query()
             ->active()
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->limit(12)
+            ->limit($limit)
             ->get();
 
         if ($suggestions->isEmpty()) {

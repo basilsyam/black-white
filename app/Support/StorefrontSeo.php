@@ -191,10 +191,15 @@ class StorefrontSeo
             }
 
             $products = Product::published()
+                ->whereHas('activeVariants', fn ($query) => $query->where('retail_price_agorot', '>', 0))
                 ->where(fn ($query) => $query->hasAvailableStock()
                     ->orWhere('allow_sold_out_page', true)
                     ->orWhere('is_coming_soon', true))
                 ->orderBy('id');
+
+            if (RequestSchema::hasColumn('products', 'audience')) {
+                $products->where(fn ($query) => $query->whereNull('audience')->orWhereIn('audience', ['both', 'retail']));
+            }
 
             foreach ($products->lazyById(200) as $product) {
                 $emit('catalog.product', ['product' => $product], $product, $product->updated_at?->toAtomString());
@@ -293,9 +298,9 @@ class StorefrontSeo
             'url' => $url,
         ]);
 
-        $variant = $product->activeVariants->firstWhere('stock_quantity', '>', 0) ?? $product->activeVariants->first();
+        $retailVariants = $product->activeVariants->filter(fn ($variant) => $variant->hasRetailPrice());
+        $variant = $retailVariants->firstWhere('stock_quantity', '>', 0) ?? $retailVariants->first();
         if ($variant && $presentation['availability'] !== 'coming_soon') {
-            $data['sku'] = $variant->sku;
             $data['offers'] = [
                 '@type' => 'Offer',
                 'price' => app(PricingService::class)->priceVariant($variant, 'retail')['final_price'],
@@ -379,6 +384,6 @@ class StorefrontSeo
 
     private function defaultShareImage(): ?string
     {
-        return $this->absoluteUrl('pwa-512.png');
+        return $this->absoluteUrl('og-default.png');
     }
 }

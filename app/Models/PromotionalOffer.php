@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasLocalizedAttributes;
 use App\Support\PricingAudience;
+use App\Support\RequestSchema;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,13 +15,18 @@ class PromotionalOffer extends Model
 {
     use HasLocalizedAttributes;
 
-    public const AUDIENCES = ['retail', 'wholesale'];
+    public const AUDIENCES = ['retail', 'wholesale', 'both'];
+
+    public const TARGETING_MODES = ['audience', 'specific_merchants'];
 
     public const TYPES = [
         'quantity_fixed_price',
         'buy_x_get_y_gift',
         'fixed_price_bundle',
+        'spend_threshold_gift',
     ];
+
+    public const QUALIFYING_GROUPINGS = ['any_matching', 'per_variant'];
 
     public const STATUSES = ['draft', 'active', 'paused'];
 
@@ -44,15 +50,20 @@ class PromotionalOffer extends Model
         'description_en',
         'description_he',
         'audience',
+        'targeting_mode',
         'offer_type',
         'qualifying_scope',
         'status',
+        'placement',
         'starts_at',
         'ends_at',
         'rule_config',
         'max_total_uses',
         'max_uses_per_customer',
         'allow_with_coupons',
+        'allow_with_other_offers',
+        'allow_limit_exception',
+        'exception_max_quantity',
         'created_by',
         'updated_by',
         'version',
@@ -67,6 +78,9 @@ class PromotionalOffer extends Model
             'max_total_uses' => 'integer',
             'max_uses_per_customer' => 'integer',
             'allow_with_coupons' => 'boolean',
+            'allow_with_other_offers' => 'boolean',
+            'allow_limit_exception' => 'boolean',
+            'exception_max_quantity' => 'integer',
             'version' => 'integer',
         ];
     }
@@ -111,9 +125,28 @@ class PromotionalOffer extends Model
         return $this->hasMany(PromotionalOfferReservation::class);
     }
 
+    public function targetedMerchants(): HasMany
+    {
+        return $this->hasMany(PromotionalOfferMerchant::class);
+    }
+
+    public function isTargetedToMerchants(): bool
+    {
+        return ($this->targeting_mode ?? 'audience') === 'specific_merchants';
+    }
+
+    public function matchesAudience(string $audience): bool
+    {
+        if ($this->audience === $audience) {
+            return true;
+        }
+
+        return $this->audience === 'both' && $this->offer_type === 'spend_threshold_gift';
+    }
+
     public function isEligibleForAudience(string $audience, ?CarbonInterface $at = null): bool
     {
-        if ($this->status !== 'active' || $this->audience !== $audience) {
+        if ($this->status !== 'active' || ! $this->matchesAudience($audience)) {
             return false;
         }
 
@@ -134,7 +167,23 @@ class PromotionalOffer extends Model
     {
         $resolvedAudience = app(PricingAudience::class)->resolve($user);
 
-        return $this->isEligibleForAudience($resolvedAudience, $at);
+        if (! $this->isEligibleForAudience($resolvedAudience, $at)) {
+            return false;
+        }
+
+        if ($this->isTargetedToMerchants()) {
+            if ($resolvedAudience !== 'wholesale' || $user === null) {
+                return false;
+            }
+
+            if ($this->relationLoaded('targetedMerchants')) {
+                return $this->targetedMerchants->contains('user_id', $user->id);
+            }
+
+            return $this->targetedMerchants()->where('user_id', $user->id)->exists();
+        }
+
+        return true;
     }
 
     public function displayStatus(?CarbonInterface $at = null): string
@@ -158,7 +207,34 @@ class PromotionalOffer extends Model
 
     public function scopeForAudience(Builder $query, string $audience): Builder
     {
-        return $query->where('audience', $audience);
+        return $query->where(function (Builder $q) use ($audience): void {
+            $q->where('audience', $audience)
+                ->orWhere(function (Builder $both): void {
+                    $both->where('audience', 'both')->where('offer_type', 'spend_threshold_gift');
+                });
+        });
+    }
+
+    public function scopeVisibleToUser(Builder $query, string $audience, ?User $user = null): Builder
+    {
+        $audience = $audience === 'wholesale' ? 'wholesale' : 'retail';
+
+        $query->forAudience($audience);
+
+        if (! RequestSchema::hasColumn('promotional_offers', 'targeting_mode')) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $target) use ($audience, $user): void {
+            $target->where('targeting_mode', 'audience');
+
+            if ($audience === 'wholesale' && $user !== null) {
+                $target->orWhere(function (Builder $priv) use ($user): void {
+                    $priv->where('targeting_mode', 'specific_merchants')
+                        ->whereHas('targetedMerchants', fn (Builder $m) => $m->where('user_id', $user->id));
+                });
+            }
+        });
     }
 
     public function scopeEligibleNow(Builder $query, ?CarbonInterface $at = null): Builder

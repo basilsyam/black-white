@@ -36,8 +36,10 @@ return [
     ],
     'rejected_card' => [
         'title' => 'Application rejected',
+        'decision_date' => 'Decision date',
         'reason_label' => 'Rejection reason:',
         'generic_reason' => 'Your application could not be approved with the provided details. Please review your information or contact sales.',
+        'edit_and_reapply' => 'Edit details and reapply',
     ],
     'suspended_card' => [
         'title' => 'Merchant entitlement suspended',
@@ -70,6 +72,10 @@ return [
         'sales_only_note' => 'View and contact mode only (Sales).',
         'approve_btn' => 'Approve application',
         'reject_btn' => 'Reject application',
+        'reject_modal_title' => 'Confirm merchant rejection',
+        'reject_reason_label' => 'Rejection reason',
+        'reject_reason_note' => 'This reason will be displayed to the customer in their account.',
+        'confirm_reject_btn' => 'Confirm rejection',
         'suspend_btn' => 'Suspend merchant entitlement',
         'reactivate_btn' => 'Reactivate merchant entitlement',
         'reason_label' => 'Reason (required for reject/suspend/reactivate)',

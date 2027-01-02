@@ -119,7 +119,7 @@
                 <div class="admin-status-bars">
                     @foreach ($metrics['orders']['by_status'] as $status => $count)
                         <div class="admin-status-bar">
-                            <span>{{ __("order.statuses.$status") }}</span>
+                            <span>{{ \App\Models\OrderStatus::labelFor($status) }}</span>
                             <span class="admin-status-bar-track" aria-hidden="true">
                                 <span style="width: {{ $statusTotal > 0 ? round(($count / $statusTotal) * 100, 1) : 0 }}%"></span>
                             </span>
@@ -168,7 +168,7 @@
                                 <tr>
                                     <td>{{ __('ui.common.orders') }}</td>
                                     <td><a href="{{ $activity['url'] }}">{{ $activity['title'] }}</a></td>
-                                    <td>{{ __("order.statuses.{$activity['status']}") }}</td>
+                                    <td>{{ \App\Models\OrderStatus::labelFor($activity['status']) }}</td>
                                     <td><bdi dir="ltr">{{ $activity['at'] }}</bdi></td>
                                 </tr>
                             @endif

@@ -14,6 +14,7 @@ return [
     'track_help' => 'Enter your order reference and the phone number used at checkout.',
     'track_action' => 'View order status',
     'track_invalid' => 'No order could be found with those details.',
+    'tracking_invalid' => 'No order could be found with those details.',
     'reference' => 'Order reference',
     'order_summary' => 'Order summary',
     'subtotal' => 'Products',

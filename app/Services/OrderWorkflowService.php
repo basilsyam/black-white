@@ -101,6 +101,8 @@ class OrderWorkflowService
                 OrderNote::create(['order_id' => $locked->id, 'author_id' => $actor->id, 'note' => trim($note)]);
             }
 
+            app(LoyaltyPointsService::class)->evaluateOrderForAward($locked, $actor);
+
             DB::afterCommit(fn () => OrderWorkflowUpdated::dispatch($locked->id, 'order_confirmed', $actor->id));
 
             return $locked->fresh(['items', 'histories.actor', 'notes.author']);
@@ -191,6 +193,10 @@ class OrderWorkflowService
                 'from_status' => $previousStatus,
                 'to_status' => $targetStatus->code,
             ], $reason, $newVersion);
+
+            if (in_array($targetStatus->fulfillment_semantics, ['confirmed', 'delivered'], true)) {
+                app(LoyaltyPointsService::class)->evaluateOrderForAward($locked, $actor);
+            }
 
             DB::afterCommit(fn () => OrderWorkflowUpdated::dispatch($locked->id, 'status_changed', $actor->id, ['status' => $targetStatus->code]));
 
@@ -340,6 +346,7 @@ class OrderWorkflowService
             ], $reason, $newVersion, "cancel:{$locked->id}:v{$newVersion}");
 
             $this->financials->syncOrderFinancials($locked, $actor);
+            app(LoyaltyPointsService::class)->reverseForCancellation($locked, $actor, $reason);
 
             DB::afterCommit(fn () => OrderWorkflowUpdated::dispatch($locked->id, 'order_canceled', $actor->id, ['status' => $targetCode]));
 
@@ -568,6 +575,17 @@ class OrderWorkflowService
 
     public function semanticsFor(string $statusCode): string
     {
+        if (app()->bound('request')) {
+            $map = request()->attributes->get('__bw_order_status_semantics');
+            if (! is_array($map)) {
+                $map = OrderStatus::withTrashed()->pluck('fulfillment_semantics', 'code')->all();
+                request()->attributes->set('__bw_order_status_semantics', $map);
+            }
+            if (array_key_exists($statusCode, $map)) {
+                return $map[$statusCode] ?? 'pending';
+            }
+        }
+
         return OrderStatus::withTrashed()->where('code', $statusCode)->value('fulfillment_semantics') ?? 'pending';
     }
 

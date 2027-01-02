@@ -26,7 +26,7 @@
                 <input type="hidden" name="{{ $filter }}" value="{{ $value }}">
             @endif
         @endforeach
-        <table>
+        <x-data-table :label="__('ui.common.orders_report')">
             <thead>
                 <tr>
                     <th></th>
@@ -43,17 +43,17 @@
                 @foreach ($orders as $order)
                     <tr>
                         <td><input type="checkbox" name="selected_ids[]" value="{{ $order->id }}"></td>
-                        <td><a href="{{ route('admin.orders.show', $order) }}">{{ $order->order_number }}</a></td>
+                        <td class="bw-nowrap" dir="ltr"><a href="{{ route('admin.orders.show', $order) }}">{{ $order->order_number }}</a></td>
                         <td>{{ $order->customer_name }}</td>
-                        <td>{{ $order->status }}</td>
-                        @can('payments.view')<td>{{ $order->payment_status }}</td>@endcan
-                        <td>{{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} ILS</td>
-                        @can('payments.view')<td>{{ \App\Support\Money::fromAgorot($order->paid_amount_agorot) }} ILS</td>@endcan
-                        <td>{{ $order->submitted_at }}</td>
+                        <td><x-status-badge :status="$order->status" /></td>
+                        @can('payments.view')<td><x-status-badge :status="$order->payment_status" /></td>@endcan
+                        <td class="bw-nowrap" dir="ltr">{{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} ₪</td>
+                        @can('payments.view')<td class="bw-nowrap" dir="ltr">{{ \App\Support\Money::fromAgorot($order->paid_amount_agorot) }} ₪</td>@endcan
+                        <td class="bw-nowrap" dir="ltr">{{ $order->submitted_at?->timezone('Asia/Hebron')->format('Y-m-d H:i') }}</td>
                     </tr>
                 @endforeach
             </tbody>
-        </table>
+        </x-data-table>
         @if (auth()->user()->can('reports.export_excel') && auth()->user()->can('payments.view'))
             <button type="submit">{{ __('reports.export_selected') }}</button>
         @endif

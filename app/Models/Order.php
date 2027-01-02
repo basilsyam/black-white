@@ -54,7 +54,11 @@ class Order extends Model
         'offer_discount_agorot',
         'promotional_offer_discount_agorot',
         'merchandise_coupon_discount_agorot',
+        'manual_discount_agorot',
+        'manual_discount_reason',
         'delivery_fee_agorot',
+        'delivery_fee_overridden',
+        'delivery_fee_override_reason',
         'delivery_coupon_discount_agorot',
         'final_total_agorot',
         'paid_amount_agorot',
@@ -64,6 +68,8 @@ class Order extends Model
         'accepted_quote_fingerprint',
         'promotional_offers_snapshot',
         'submitted_at',
+        'last_edited_at',
+        'last_edited_by',
         'policy_accepted_at',
         'terms_version',
         'returns_version',
@@ -99,7 +105,9 @@ class Order extends Model
             'offer_discount_agorot' => 'integer',
             'promotional_offer_discount_agorot' => 'integer',
             'merchandise_coupon_discount_agorot' => 'integer',
+            'manual_discount_agorot' => 'integer',
             'delivery_fee_agorot' => 'integer',
+            'delivery_fee_overridden' => 'boolean',
             'delivery_coupon_discount_agorot' => 'integer',
             'final_total_agorot' => 'integer',
             'paid_amount_agorot' => 'integer',
@@ -107,6 +115,7 @@ class Order extends Model
             'overpayment_detected' => 'boolean',
             'promotional_offers_snapshot' => 'array',
             'submitted_at' => 'datetime',
+            'last_edited_at' => 'datetime',
             'policy_accepted_at' => 'datetime',
         ];
     }
@@ -201,6 +210,16 @@ class Order extends Model
         return $this->hasOne(OrderInvoice::class);
     }
 
+    public function invoiceVersions(): HasMany
+    {
+        return $this->hasMany(OrderInvoiceVersion::class)->orderByDesc('version_number');
+    }
+
+    public function lastEditor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_edited_by');
+    }
+
     public function financialAudits(): HasMany
     {
         return $this->hasMany(FinancialAudit::class)->latest('id');
@@ -209,5 +228,10 @@ class Order extends Model
     public function returnInquiries(): HasMany
     {
         return $this->hasMany(OrderReturnInquiry::class)->latest('id');
+    }
+
+    public function loyaltyMovements(): HasMany
+    {
+        return $this->hasMany(LoyaltyPointMovement::class)->latest('id');
     }
 }

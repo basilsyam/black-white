@@ -30,7 +30,7 @@ return [
     'enlarge' => 'Enlarge image',
     'close' => 'Close',
     'clear_search' => 'Clear search',
-    'search_placeholder' => 'Search perfumes, bakhoor, or gift boxes...',
+    'search_placeholder' => 'Search for a product or brand...',
     'search_loading' => 'Searching...',
     'search_empty' => 'No matching results found.',
     'search_error' => 'Unable to complete search. Please try again.',

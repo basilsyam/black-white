@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'brand_name' => 'بلاك آند وايت',
+    'back_to_top' => 'العودة للأعلى',
     'shop' => 'متجر العطور',
     'home' => 'الرئيسية',
     'navigation' => 'التنقل الرئيسي',
@@ -40,6 +42,8 @@ return [
         'created' => 'تاريخ الإنشاء',
         'verify' => 'تحقق',
         'download' => 'تنزيل',
+        'export' => 'تصدير المنتجات',
+        'filter' => 'تصفية',
         'restore' => 'استعادة',
         'pending_new_order_minutes' => 'دقائق انتظار الطلب الجديد',
         'pending_awaiting_minutes' => 'دقائق انتظار رد العميل',
@@ -214,8 +218,21 @@ return [
         'changes_requested' => 'تم طلب تغييرات',
         'no_agreement' => 'لا يوجد اتفاق',
         'void_reason' => 'سبب الإلغاء',
+        'confirm' => 'تأكيد',
+        'reset' => 'إعادة ضبط',
+        'storefront' => 'المتجر',
+        'manual_admin' => 'طلب يدوي (الإدارة)',
+        'sources' => [
+            'website' => 'الموقع الإلكتروني',
+            'whatsapp' => 'واتساب',
+            'phone' => 'الهاتف',
+            'manual_online' => 'طلب يدوي أونلاين',
+        ],
     ],
+    'currency' => '₪',
     'alerts' => [
+        'status' => 'إشعار',
+        'notice' => 'تنبيه',
         'success' => 'تم بنجاح',
         'error' => 'خطأ',
         'warning' => 'تنبيه',

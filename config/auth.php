@@ -114,4 +114,16 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Staff Authentication & Deferred Email Recovery
+    |--------------------------------------------------------------------------
+    */
+    'staff_recovery' => [
+        'email_recovery_enabled' => (bool) env('STAFF_EMAIL_RECOVERY_ENABLED', false),
+        'token_ttl_minutes' => 15,
+        'temp_password_ttl_hours' => 24,
+        'totp_required_for_owner' => (bool) env('OWNER_TOTP_REQUIRED', false),
+    ],
+
 ];

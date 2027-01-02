@@ -17,9 +17,19 @@
     @endcan
 
     @can('catalog.manage_products')
-        <a href="{{ route('admin.products.index') }}" @if(request()->routeIs('admin.products.*', 'admin.variants.*')) aria-current="page" @endif>
+        <a href="{{ route('admin.products.index') }}" @if(request()->routeIs('admin.products.index', 'admin.products.create', 'admin.products.edit', 'admin.products.show', 'admin.variants.*')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4-8-4zm0 0v10l8 4 8-4V7M12 11v10"/></svg>
             <span>{{ __('catalog.products') }}</span>
+        </a>
+        <a href="{{ route('admin.products.import-export.index') }}" @if(request()->routeIs('admin.products.import-export.*')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+            <span>{{ __('cu03.import.title') }}</span>
+        </a>
+    @endcan
+    @can('catalog.manage_media')
+        <a href="{{ route('admin.products.missing-images') }}" @if(request()->routeIs('admin.products.missing-images')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
+            <span>{{ __('cu03.missing_images.title') }}</span>
         </a>
     @endcan
 
@@ -50,6 +60,13 @@
             <span>{{ __('f16.staff.nav_title') }}</span>
         </a>
     @endcan
+
+    @if(auth()->user()?->can('loyalty.view_retail') || auth()->user()?->can('loyalty.view_wholesale') || auth()->user()?->can('loyalty.view_ledger') || auth()->user()?->can('loyalty.view_reports') || auth()->user()?->can('loyalty.manage_settings') || auth()->user()?->can('loyalty.manage_visibility'))
+        <a href="{{ route('admin.loyalty.index') }}" @if(request()->routeIs('admin.loyalty.*')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/></svg>
+            <span>{{ __('loyalty.nav_title') }}</span>
+        </a>
+    @endif
 
     @can('notifications.read_own')
         <a href="{{ route('admin.notifications.index') }}" @if(request()->routeIs('admin.notifications.*') && !request()->routeIs('admin.notifications.preferences')) aria-current="page" @endif>
@@ -115,6 +132,12 @@
             <span>{{ __('f08.picks.nav_title') }}</span>
         </a>
     @endcan
+    @can('settings.manage_banners')
+        <a href="{{ route('admin.homepage-sections.index') }}" @if(request()->routeIs('admin.homepage-sections.*')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M10 9v11"/></svg>
+            <span>{{ __('cu04.title') }}</span>
+        </a>
+    @endcan
     @can('settings.manage_price_filters')
         <a href="{{ route('admin.price-filters.index') }}" @if(request()->routeIs('admin.price-filters.*')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6M18 11v8M15 16l3 3 3-3"/></svg>
@@ -166,10 +189,6 @@
         <a href="{{ route('admin.notifications.preferences') }}" @if(request()->routeIs('admin.notifications.preferences')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
             <span>{{ __('notifications.preferences') }}</span>
-        </a>
-        <a href="{{ route('admin.outbound-messages.index') }}" @if(request()->routeIs('admin.outbound-messages.*')) aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 7l9 6 9-6"/></svg>
-            <span>{{ __('notifications.outbound_messages') }}</span>
         </a>
     @endcan
 

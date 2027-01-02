@@ -67,6 +67,27 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('public-coupon', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         RateLimiter::for('public-cart', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
         RateLimiter::for('checkout-submit', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('order-editor-read', fn (Request $request) => Limit::perMinute(60)->by('oe-read:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('order-editor-preview', fn (Request $request) => Limit::perMinute(30)->by('oe-preview:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('order-editor-apply', fn (Request $request) => Limit::perMinute(15)->by('oe-apply:'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('staff-login', function (Request $request) {
+            $id = is_string($request->input('username')) ? hash('sha256', strtolower(trim($request->input('username')))) : 'invalid';
+
+            return [
+                Limit::perMinute(20)->by('staff-login-ip:'.$request->ip()),
+                Limit::perMinute(5)->by('staff-login:'.$id.':'.$request->ip()),
+            ];
+        });
+        RateLimiter::for('staff-forgot', function (Request $request) {
+            $id = is_string($request->input('email')) ? hash('sha256', strtolower(trim($request->input('email')))) : 'invalid';
+
+            return [
+                Limit::perMinute(5)->by('staff-forgot-ip:'.$request->ip()),
+                Limit::perHour(3)->by('staff-forgot:'.$id),
+            ];
+        });
+        RateLimiter::for('staff-reset', fn (Request $request) => Limit::perMinute(10)->by('staff-reset:'.$request->ip()));
+        RateLimiter::for('staff-totp', fn (Request $request) => Limit::perMinute(6)->by('staff-totp:'.($request->session()->get('staff_pending_totp_user_id') ?? $request->user()?->id ?? $request->ip())));
 
         Event::listen(OrderSubmitted::class, function (OrderSubmitted $e): void {
             app(NotificationService::class)->handleOrderSubmitted($e);

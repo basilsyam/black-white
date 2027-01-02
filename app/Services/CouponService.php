@@ -8,10 +8,13 @@ use App\Models\CouponReservation;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
+use App\Models\PromotionalOffer;
+use App\Models\StoreSetting;
 use App\Models\User;
 use App\Support\Money;
 use App\Support\PhoneNumber;
 use App\Support\PricingAudience;
+use App\Support\RequestSchema;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -163,6 +166,32 @@ class CouponService
 
         $merchandiseDiscount = $allocation['discount_agorot'];
         $deliveryDiscount = $delivery['discount_agorot'];
+        $netMerchandiseAfterDiscounts = max(0, $merchandiseSubtotal - $merchandiseDiscount);
+
+        $promoResult = $this->promotionalOffers->evaluateSpendThresholdOffers(
+            $promoResult,
+            $netMerchandiseAfterDiscounts,
+            $audience,
+            $user,
+            $phoneNormalized,
+            $promoOptions,
+            $at
+        );
+        $giftLines = $promoResult['gift_lines'];
+
+        $limitViolations = $this->evaluateRetailPerfumeLimits(
+            $rawLines,
+            $promoResult,
+            $audience,
+            $at,
+            ! (bool) ($promoOptions['allow_buildup_exception'] ?? false)
+        );
+
+        if ($limitViolations !== [] && empty($promoOptions['allow_limit_warning'])) {
+            throw ValidationException::withMessages([
+                'lines' => $limitViolations[0]['message'] ?? __('catalog.perfume_limit'),
+            ]);
+        }
 
         $fingerprintData = [
             'audience' => $audience,
@@ -194,6 +223,24 @@ class CouponService
             'superseded' => $superseded->values()->all(),
         ];
 
+        $displayIneligible = $ineligible->map(function (array $item) use ($coupons, $merchandiseSubtotal): array {
+            if ($item['reason'] !== 'minimum_order_not_satisfied') {
+                return $item;
+            }
+
+            $minimum = (int) $coupons->get($item['code'])->minimum_merchandise_agorot;
+            $item['minimum_merchandise_agorot'] = $minimum;
+            $item['current_merchandise_agorot'] = $merchandiseSubtotal;
+            $item['remaining_merchandise_agorot'] = max(0, $minimum - $merchandiseSubtotal);
+            $item['message'] = __('coupon.minimum_order_details', [
+                'minimum' => Money::fromAgorot($minimum),
+                'current' => Money::fromAgorot($merchandiseSubtotal),
+                'remaining' => Money::fromAgorot($item['remaining_merchandise_agorot']),
+            ]);
+
+            return $item;
+        })->values()->all();
+
         return [
             'audience' => $audience,
             'currency' => 'ILS',
@@ -203,9 +250,12 @@ class CouponService
             'promotional_discount_agorot' => $promoResult['promotional_discount_agorot'],
             'gift_prompts' => $promoResult['gift_prompts'],
             'competing_offer_groups' => $promoResult['competing_offer_groups'],
+            'spend_threshold_progress' => $promoResult['spend_threshold_progress'] ?? [],
             'promotional_blocking_issues' => $promoResult['blocking_issues'],
             'promotional_notices' => $promoResult['notices'],
-            'has_blocking_promotional_issues' => $promoResult['blocking_issues'] !== [],
+            'limit_violations' => $limitViolations,
+            'has_limit_violations' => $limitViolations !== [],
+            'has_blocking_promotional_issues' => $promoResult['blocking_issues'] !== [] || $limitViolations !== [],
             'merchandise_subtotal_agorot' => $merchandiseSubtotal,
             'merchandise_discount_agorot' => $merchandiseDiscount,
             'delivery_fee_agorot' => max(0, $deliveryFeeAgorot),
@@ -213,7 +263,7 @@ class CouponService
             'final_delivery_fee_agorot' => max(0, $deliveryFeeAgorot - $deliveryDiscount),
             'final_order_total_agorot' => $merchandiseSubtotal - $merchandiseDiscount + max(0, $deliveryFeeAgorot - $deliveryDiscount),
             'applied' => $applied->values()->all(),
-            'ineligible' => $ineligible->values()->all(),
+            'ineligible' => $displayIneligible,
             'no_benefit' => $noBenefit->values()->all(),
             'superseded' => $superseded->values()->all(),
             'provisional' => $provisional->values()->all(),
@@ -453,21 +503,6 @@ class CouponService
             $id = (int) ($line['variant_id'] ?? 0);
             $quantities[$id] = ($quantities[$id] ?? 0) + max(1, (int) ($line['quantity'] ?? 1));
         }
-        if ($this->audience->resolve($user) !== 'wholesale') {
-            $sizes = [];
-            foreach ($quantities as $id => $quantity) {
-                $variant = $variants->get($id);
-                if ($variant?->product?->product_type !== 'perfume') {
-                    continue;
-                }
-                $label = mb_strtolower(preg_replace('/\s+/u', '', (string) ($variant->label_en ?: $variant->label_ar)));
-                $identity = $variant->product_id.'|'.($label !== '' ? $label : $variant->id);
-                $sizes[$identity] = ($sizes[$identity] ?? 0) + $quantity;
-                if ($sizes[$identity] > 2) {
-                    throw ValidationException::withMessages(['lines' => __('catalog.perfume_limit')]);
-                }
-            }
-        }
 
         $merged = [];
         foreach ($lines as $line) {
@@ -529,6 +564,10 @@ class CouponService
                 'available' => $available,
                 'availability_reason' => $availabilityReason,
                 'stock_quantity' => $variant->stock_quantity,
+                'size_identity' => $variant->product?->product_type === 'perfume'
+                    ? $variant->product_id.'|'.(mb_strtolower(preg_replace('/\s+/u', '', (string) ($variant->label_en ?: $variant->label_ar))) ?: $variant->id)
+                    : null,
+                'variant' => $variant,
                 'offer_id' => $quote['applied_offer_id'],
                 'offer_name' => $quote['offer_name'],
                 'offer_version' => $quote['offer_version'],
@@ -537,6 +576,103 @@ class CouponService
         }
 
         return $result;
+    }
+
+    /**
+     * Evaluate dynamic retail perfume purchase limits and smart offer exceptions.
+     *
+     * @param  array<int, array<string, mixed>>  $rawLines
+     * @param  array<string, mixed>  $promoResult
+     * @return list<array<string, mixed>>
+     */
+    public function evaluateRetailPerfumeLimits(
+        array $rawLines,
+        array $promoResult,
+        string $audience,
+        CarbonInterface $at,
+        bool $requireApplied = true
+    ): array {
+        if ($audience === 'wholesale') {
+            return [];
+        }
+
+        $baseLimit = StoreSetting::current()->effectiveRetailPerfumeLimit();
+        $sizeGroups = [];
+        foreach ($rawLines as $line) {
+            if (($line['product_type'] ?? null) !== 'perfume' || empty($line['size_identity'])) {
+                continue;
+            }
+            $sid = (string) $line['size_identity'];
+            if (! isset($sizeGroups[$sid])) {
+                $sizeGroups[$sid] = [
+                    'quantity' => 0,
+                    'variants' => [],
+                    'first_line' => $line,
+                ];
+            }
+            $sizeGroups[$sid]['quantity'] += (int) $line['quantity'];
+            if (! empty($line['variant'])) {
+                $sizeGroups[$sid]['variants'][] = $line['variant'];
+            }
+        }
+
+        $overLimitGroups = array_filter($sizeGroups, fn (array $g) => $g['quantity'] > $baseLimit);
+        if ($overLimitGroups === []) {
+            return [];
+        }
+
+        $appliedIds = collect($promoResult['applied_offers'] ?? [])->pluck('offer_id')->map('intval')->all();
+
+        $exceptionOffers = collect();
+        if (RequestSchema::hasTable('promotional_offers')
+            && RequestSchema::hasColumn('promotional_offers', 'allow_limit_exception')) {
+            $query = PromotionalOffer::query()
+                ->where('audience', 'retail')
+                ->where('targeting_mode', 'audience')
+                ->where('allow_limit_exception', true)
+                ->where('exception_max_quantity', '>', $baseLimit)
+                ->eligibleNow($at)
+                ->with(['targets.category', 'targets.brand', 'targets.product', 'targets.variant.product', 'bundleItems']);
+
+            if ($requireApplied) {
+                $query->whereIn('id', $appliedIds !== [] ? $appliedIds : [-1]);
+            }
+
+            $exceptionOffers = $query->get();
+        }
+
+        $violations = [];
+        foreach ($overLimitGroups as $sid => $group) {
+            $allowed = $baseLimit;
+
+            foreach ($exceptionOffers as $offer) {
+                $maxQty = (int) ($offer->exception_max_quantity ?? 0);
+                if ($maxQty <= $allowed) {
+                    continue;
+                }
+                foreach ($group['variants'] as $variant) {
+                    if ($offer->matchesVariant($variant, 'qualifying')) {
+                        $allowed = max($allowed, $maxQty);
+                    }
+                }
+            }
+
+            if ($group['quantity'] > $allowed) {
+                $first = $group['first_line'];
+                $violations[] = [
+                    'size_identity' => $sid,
+                    'variant_id' => $first['variant_id'],
+                    'product_name' => $first['product_name'],
+                    'variant_name' => $first['variant_name'],
+                    'current_quantity' => $group['quantity'],
+                    'allowed_quantity' => $allowed,
+                    'base_limit' => $baseLimit,
+                    'message' => __('catalog.perfume_limit_dynamic', ['limit' => $allowed]),
+                ];
+            }
+        }
+
+        return $violations;
     }
 
     private function normalizeCodes(array $codes): array

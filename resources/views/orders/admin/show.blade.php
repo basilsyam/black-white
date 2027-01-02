@@ -1,5 +1,5 @@
 <x-admin-layout>
-    <h2>{{ __('order.order') }} <bdi dir="ltr">{{ $order->order_number }}</bdi> (v{{ $order->version }})</h2>
+    <h2>{{ __('order.order') }} <bdi dir="ltr">{{ $order->order_number }}</bdi> <span data-admin-order-version>(v{{ $order->version }})</span></h2>
     <p>{{ __('phone.reference') }}: <bdi dir="ltr">{{ $order->public_reference }}</bdi></p>
 
     @if ($order->needs_attention)
@@ -39,14 +39,14 @@
             <div>
                 <dt>{{ __('order.status') }}</dt>
                 <dd>
-                    <span class="promo-badge">{{ __("order.statuses.{$order->status}") }}</span>
+                    <span class="promo-badge">{{ \App\Models\OrderStatus::labelFor($order->status) }}</span>
                     <span class="promo-badge">{{ __('ui.common.payment_status') }}: {{ \Illuminate\Support\Facades\Lang::has('tracking.payments.'.$order->payment_status) ? __('tracking.payments.'.$order->payment_status) : $order->payment_status }}</span>
                 </dd>
             </div>
             <div>
                 <dt>{{ __('order.total') }}</dt>
                 <dd>
-                    <strong><bdi dir="ltr">{{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} ILS</bdi></strong>
+                    <strong data-admin-order-total><bdi dir="ltr">{{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} ILS</bdi></strong>
                     @can('payments.view')
                         <small class="admin-optional">({{ __('ui.common.paid') }}: <bdi dir="ltr">{{ \App\Support\Money::fromAgorot($order->paid_amount_agorot) }} ILS</bdi>)</small>
                     @endcan
@@ -69,6 +69,315 @@
             @endif
         </dl>
     </section>
+
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
+
+    @php
+        $canOpenOrderEditor = ! in_array($order->status, ['canceled', 'no_agreement'], true)
+            && (auth()->user()->can('orders.edit_lines')
+                || auth()->user()->can('orders.override_price')
+                || auth()->user()->can('orders.edit_discounts')
+                || auth()->user()->can('orders.manage_gifts')
+                || auth()->user()->can('orders.edit_delivery_fee')
+                || ($order->status === 'delivered' && auth()->user()->can('orders.edit_after_fulfillment')));
+        $editorLines = $order->items->where('line_type', 'standard')->values()->map(fn ($i) => [
+            'variant_id' => (int) $i->variant_id,
+            'product_name' => $i->product_name,
+            'variant_name' => $i->variant_name,
+            'sku' => $i->sku,
+            'quantity' => (int) $i->quantity,
+            'price_mode' => $i->is_manual_price ? 'manual' : 'keep_historical',
+            'unit_price_agorot' => (int) $i->final_unit_price_agorot,
+            'manual_price' => $i->is_manual_price ? \App\Support\Money::fromAgorot((int) $i->final_unit_price_agorot) : null,
+            'manual_price_reason' => $i->manual_price_reason ?? '',
+        ])->all();
+        $editorGifts = $order->items->where('line_type', 'gift')->values()->map(fn ($i) => [
+            'id' => $i->id,
+            'variant_id' => (int) $i->variant_id,
+            'product_name' => $i->product_name,
+            'variant_name' => $i->variant_name,
+            'quantity' => (int) $i->quantity,
+        ])->all();
+        $editorLabels = [
+            'qty' => __('order.quantity'),
+            'priceMode' => __('order.editor.price_mode_keep'),
+            'priceKeep' => __('order.editor.price_mode_keep'),
+            'priceCurrent' => __('order.editor.price_mode_current'),
+            'priceManual' => __('order.editor.price_mode_manual'),
+            'manualPrice' => __('order.editor.manual_price'),
+            'manualPriceReason' => __('order.editor.manual_price_reason'),
+            'remove' => __('order.editor.remove_line'),
+            'removeGift' => __('order.editor.remove_gift'),
+            'retainGift' => __('order.editor.retain_gift_exception'),
+            'giftReason' => __('order.editor.gift_reason'),
+            'before' => __('order.editor.before_label'),
+            'after' => __('order.editor.after_label'),
+            'diff' => __('order.editor.diff_label'),
+            'paid' => __('order.editor.paid_label'),
+            'outstanding' => __('order.editor.outstanding_label'),
+            'excess' => __('order.editor.excess_label'),
+            'item' => __('order.product'),
+            'change' => __('order.editor.diff_label'),
+            'stockDelta' => __('order.editor.inventory_impact'),
+            'stock' => __('order.quantity'),
+            'addToOrder' => __('order.editor.add_to_order'),
+            'networkError' => __('ui.common.network_error'),
+            'status_added' => __('order.editor.statuses.added'),
+            'status_removed' => __('order.editor.statuses.removed'),
+            'status_price_increased' => __('order.editor.statuses.price_increased'),
+            'status_price_decreased' => __('order.editor.statuses.price_decreased'),
+            'status_qty_changed' => __('order.editor.statuses.qty_changed'),
+            'status_unchanged' => __('order.editor.statuses.unchanged'),
+            'status_gift_added' => __('order.editor.statuses.gift_added'),
+            'status_gift_removed' => __('order.editor.statuses.gift_removed'),
+            'status_gift_exception' => __('order.editor.statuses.gift_exception'),
+        ];
+    @endphp
+    @if ($canOpenOrderEditor && ($order->status !== 'delivered' || auth()->user()->can('orders.edit_after_fulfillment')))
+        <div class="oe-toolbar">
+            <button type="button" class="admin-button" data-order-editor-toggle aria-expanded="false" aria-controls="order-editor-panel">
+                {{ __('order.editor.open_button') }}
+            </button>
+        </div>
+
+        <section id="order-editor-panel"
+            class="oe-panel"
+            hidden
+            data-order-editor
+            data-version="{{ $order->version }}"
+            data-csrf="{{ csrf_token() }}"
+            data-search-url="{{ route('admin.orders.editor.products', $order) }}"
+            data-preview-url="{{ route('admin.orders.editor.preview', $order) }}"
+            data-apply-url="{{ route('admin.orders.editor.apply', $order) }}"
+            data-can-edit-lines="{{ auth()->user()->can('orders.edit_lines') ? '1' : '0' }}"
+            data-can-override-price="{{ auth()->user()->can('orders.override_price') ? '1' : '0' }}"
+            data-can-manage-gifts="{{ auth()->user()->can('orders.manage_gifts') ? '1' : '0' }}"
+            data-initial-lines='@json($editorLines)'
+            data-initial-gifts='@json($editorGifts)'
+            data-labels='@json($editorLabels)'>
+            <div class="oe-panel__head">
+                <h3>{{ __('order.editor.panel_title') }}</h3>
+                <button type="button" class="admin-button-secondary" data-oe-close>{{ __('order.editor.cancel_button') }}</button>
+            </div>
+
+            @if ($order->status === 'delivered')
+                <p class="admin-alert admin-alert-warning" role="status">{{ __('order.editor.post_fulfillment_banner') }}</p>
+            @endif
+
+            <div data-oe-unsaved class="admin-alert admin-alert-warning" hidden>
+                <span>{{ __('order.editor.unsaved_warning') }}</span>
+                <button type="button" class="admin-button-secondary" data-oe-discard-confirm>{{ __('order.editor.cancel_button') }}</button>
+                <button type="button" class="admin-button" data-oe-discard-cancel>{{ __('order.editor.preview_button') }}</button>
+            </div>
+
+            <div data-oe-status hidden role="status" aria-live="polite"></div>
+
+            @can('orders.edit_lines')
+                <div class="oe-search-box">
+                    <label>{{ __('order.editor.add_product') }}
+                        <input type="search" data-oe-search-q placeholder="{{ __('order.editor.search_placeholder') }}">
+                    </label>
+                    <button type="button" class="admin-button-secondary" data-oe-search-btn>{{ __('order.editor.search_button') }}</button>
+                    <div data-oe-search-results class="oe-search-results"></div>
+                    <button type="button" class="admin-button-secondary" data-oe-search-more hidden>{{ __('order.editor.load_more') }}</button>
+                </div>
+            @endcan
+
+            <div class="oe-lines-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{{ __('order.product') }}</th>
+                            <th>{{ __('order.quantity') }}</th>
+                            <th>{{ __('order.editor.price_mode_keep') }}</th>
+                            <th>{{ __('order.editor.manual_price') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody data-oe-lines></tbody>
+                </table>
+            </div>
+
+            @if ($order->items->where('line_type', 'gift')->isNotEmpty())
+                <div class="oe-subpanel">
+                    <h4>{{ __('order.editor.gifts_section') }}</h4>
+                    <div data-oe-gifts></div>
+                </div>
+            @endif
+
+            @can('orders.edit_discounts')
+                <div class="oe-subpanel">
+                    <h4>{{ __('order.editor.discounts_section') }}</h4>
+                    <label>{{ __('order.editor.manual_discount') }}
+                        <input type="number" step="0.01" min="0" data-oe-manual-discount value="{{ \App\Support\Money::fromAgorot((int) $order->manual_discount_agorot) }}">
+                    </label>
+                    <label>{{ __('order.editor.manual_discount_reason') }}
+                        <input type="text" maxlength="255" data-oe-manual-discount-reason value="{{ $order->manual_discount_reason }}">
+                    </label>
+                    @if ($order->merchandise_coupon_discount_agorot > 0 || $order->delivery_coupon_discount_agorot > 0)
+                        <label><input type="checkbox" data-oe-remove-coupon value="1"> {{ __('order.editor.remove_coupon') }}</label>
+                    @endif
+                </div>
+            @endcan
+
+            @can('orders.edit_delivery_fee')
+                <div class="oe-subpanel">
+                    <h4>{{ __('order.editor.delivery_section') }}</h4>
+                    <label>{{ __('order.editor.delivery_fee') }}
+                        <input type="number" step="0.01" min="0" data-oe-delivery-fee value="{{ \App\Support\Money::fromAgorot((int) $order->delivery_fee_agorot) }}">
+                    </label>
+                    <label>{{ __('order.editor.delivery_fee_reason') }}
+                        <input type="text" maxlength="255" data-oe-delivery-fee-reason value="{{ $order->delivery_fee_override_reason }}">
+                    </label>
+                    <label><input type="checkbox" data-oe-reset-delivery value="1"> {{ __('order.editor.reset_delivery_fee') }}</label>
+                </div>
+            @endcan
+
+            <div class="oe-subpanel">
+                <label>{{ __('order.editor.reason_label') }}
+                    <input type="text" maxlength="1000" data-oe-reason required>
+                </label>
+                <label>{{ __('order.editor.internal_note_label') }}
+                    <textarea maxlength="2000" data-oe-internal-note></textarea>
+                </label>
+            </div>
+
+            <div class="oe-actions">
+                <button type="button" class="admin-button-secondary" data-oe-preview-btn>{{ __('order.editor.preview_button') }}</button>
+                <button type="button" class="admin-button" data-oe-save-btn>{{ __('order.editor.save_button') }}</button>
+            </div>
+
+            <section data-oe-preview hidden aria-live="polite">
+                <h4>{{ __('order.editor.comparison_title') }}</h4>
+            </section>
+
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
+        </section>
+
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
+    @endif
+
+    @can('orders.view_edit_history')
+        <section class="oe-history-section" data-oe-history-root data-versions-url="{{ route('admin.orders.editor.versions', $order) }}" data-empty-text="{{ __('order.editor.no_history') }}">
+            <h3>{{ __('order.editor.history_title') }}</h3>
+            <button type="button" class="admin-button-secondary" data-oe-load-history>{{ __('order.editor.load_history') }}</button>
+            <div data-oe-history-list></div>
+        </section>
+
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
+    @endcan
 
     @can('orders.change_tracking')
         <section class="c01-admin-card">
@@ -180,6 +489,36 @@
                 </div>
             </details>
         </section>
+
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
     @endcan
 
     <section>
@@ -219,6 +558,36 @@
             </tbody>
         </table>
     </section>
+
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
 
     @can('orders.confirm')
         @if (in_array($order->status, ['new', 'contacted', 'awaiting_response'], true))
@@ -319,6 +688,36 @@
         </ul>
     </section>
 
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
+
     <section>
         <h3>{{ __('ui.common.inventory_movements') }}</h3>
         <ul>
@@ -328,6 +727,36 @@
         </ul>
     </section>
 
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
+
     <section>
         <h3>{{ __('ui.common.history') }}</h3>
         <ul>
@@ -336,6 +765,36 @@
             @endforeach
         </ul>
     </section>
+
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
 
     @can('payments.view')
         <section>
@@ -390,5 +849,35 @@
                 @endforeach
             </ul>
         </section>
+
+    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
+        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
+        @can('payments.view')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
+        @endcan
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
+        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
+        @can('orders.change_tracking')
+            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
+        @endcan
+    </nav>
+    <script>
+        (function () {
+            const bar = document.querySelector('[data-order-tabs]');
+            if (!bar) return;
+            const btns = bar.querySelectorAll('[data-tab-btn]');
+            const sections = document.querySelectorAll('[data-order-tab]');
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-btn');
+                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+                    sections.forEach((sec) => {
+                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
+                    });
+                });
+            });
+        })();
+    </script>
     @endcan
 </x-admin-layout>

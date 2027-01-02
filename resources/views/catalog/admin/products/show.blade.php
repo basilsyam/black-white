@@ -84,61 +84,192 @@
     </section>
 
     @can('catalog.manage_media')
-        <section>
+        <section data-product-media-section data-csrf="{{ csrf_token() }}"
+            data-primary-label="{{ __('media.primary') }}"
+            data-set-primary-label="{{ __('media.set_primary') }}"
+            data-delete-label="{{ __('media.delete') }}"
+            data-confirm-delete="{{ __('catalog.confirm_delete') }}">
             <h3>{{ __('media.product_images') }}</h3>
-            <form method="post" action="{{ route('admin.products.images.store', $product) }}" enctype="multipart/form-data">
-                @csrf
-                <input type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp" required>
-                <select name="variant_id">
-                    <option value="">—</option>
-                    @foreach ($product->variants as $variant)
-                        <option value="{{ $variant->id }}">{{ $variant->localized('label') }}</option>
-                    @endforeach
-                </select>
-                <input name="alt_ar" placeholder="{{ __('ui.common.alt') }} (AR)">
-                <input name="alt_en" placeholder="{{ __('ui.common.alt') }} (EN)">
-                <input name="alt_he" placeholder="{{ __('ui.common.alt') }} (HE)">
-                <button type="submit">{{ __('media.upload_images') }}</button>
-            </form>
+            <div role="status" aria-live="polite" class="bw-alert" data-media-status hidden style="margin-block-end:.75rem;"></div>
+            <x-admin-image-uploader :action="route('admin.products.images.store', $product)" :variants="$product->variants" :show-alts="true" />
 
             <ul class="admin-media-grid" data-admin-media-order>
                 @foreach ($product->images as $img)
-                    <li draggable="true" data-image-id="{{ $img->id }}">
+                    <li draggable="true" data-image-id="{{ $img->id }}" class="bw-media-card">
                         @if ($img->url('card'))
-                            <div class="admin-media-preview" data-preview-theme="light">
+                            <div class="admin-media-preview">
                                 <img src="{{ $img->url('card') }}" srcset="{{ $img->srcset() }}"
                                     sizes="(max-width: 640px) 50vw, 12rem"
-                                    alt="{{ $img->localized('alt') ?? $product->localized('name') }}" width="100" height="100">
-                            </div>
-                            <div class="admin-media-preview" data-preview-theme="dark">
-                                <img src="{{ $img->url('card') }}" srcset="{{ $img->srcset() }}"
-                                    sizes="(max-width: 640px) 50vw, 12rem"
-                                    alt="" width="100" height="100">
+                                    alt="{{ $img->localized('alt') ?? $product->localized('name') }}" width="120" height="120" loading="lazy" decoding="async">
                             </div>
                         @endif
-                        @if ($img->is_primary)
-                            <span>[{{ __('media.primary') }}]</span>
-                        @else
-                            <form method="post" action="{{ route('admin.products.images.primary', [$product, $img]) }}">
+                        <div class="bw-media-card__actions">
+                            <span class="cu04-badge cu04-badge--visible" data-primary-badge @if(! $img->is_primary) hidden @endif>{{ __('media.primary') }}</span>
+                            <form method="post" action="{{ route('admin.products.images.primary', [$product, $img]) }}" data-media-primary-form data-no-pending @if($img->is_primary) hidden @endif>
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit">{{ __('media.set_primary') }}</button>
+                                <button type="submit" class="promo-btn">{{ __('media.set_primary') }}</button>
                             </form>
-                        @endif
-                        <form method="post" action="{{ route('admin.images.destroy', $img) }}">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit">{{ __('media.delete') }}</button>
-                        </form>
+                            <form method="post" action="{{ route('admin.images.destroy', $img) }}" data-media-delete-form data-no-pending>
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="cu04-btn-danger">{{ __('media.delete') }}</button>
+                            </form>
+                        </div>
                     </li>
                 @endforeach
             </ul>
-            <form method="post" action="{{ route('admin.products.images.reorder', $product) }}" data-admin-media-order-form>
+            <form method="post" action="{{ route('admin.products.images.reorder', $product) }}" data-admin-media-order-form data-no-pending>
                 @csrf
                 @method('PATCH')
                 <div data-admin-media-order-inputs></div>
-                <button type="submit">{{ __('media.save_order') }}</button>
+                <button type="submit" class="promo-btn" data-save-order-btn disabled>{{ __('media.save_order') }}</button>
             </form>
         </section>
+        <script>
+        (() => {
+            const sec = document.querySelector('[data-product-media-section]');
+            if (!sec) return;
+            const csrf = sec.dataset.csrf;
+            const grid = sec.querySelector('[data-admin-media-order]');
+            const orderForm = sec.querySelector('[data-admin-media-order-form]');
+            const saveOrderBtn = sec.querySelector('[data-save-order-btn]');
+            const statusBox = sec.querySelector('[data-media-status]');
+            const uploader = sec.querySelector('[data-bw-uploader]');
+
+            const notify = (msg, type = 'success') => {
+                if (!statusBox) return;
+                statusBox.className = `bw-alert bw-alert--${type}`;
+                statusBox.textContent = msg;
+                statusBox.hidden = false;
+            };
+
+            let initialOrder = [...grid.querySelectorAll('[data-image-id]')].map(li => li.dataset.imageId).join(',');
+            const syncOrderState = () => {
+                const items = [...grid.querySelectorAll('[data-image-id]')];
+                const cur = items.map(li => li.dataset.imageId).join(',');
+                if (saveOrderBtn) saveOrderBtn.disabled = (items.length === 0 || items.length === 1 || cur === initialOrder);
+            };
+            syncOrderState();
+
+            // Uploader preview & AJAX upload
+            if (uploader) {
+                const input = uploader.querySelector('[data-uploader-input]');
+                const previews = uploader.querySelector('[data-uploader-previews]');
+                const submitBtn = uploader.querySelector('[data-uploader-submit]');
+                let filesList = [];
+                let busy = false;
+                const renderPreviews = () => {
+                    previews.replaceChildren();
+                    previews.hidden = filesList.length === 0;
+                    filesList.forEach((f, idx) => {
+                        const d = document.createElement('div');
+                        d.className = 'bw-uploader__thumb';
+                        const img = document.createElement('img');
+                        img.src = URL.createObjectURL(f); img.alt = ''; img.width = 64; img.height = 64;
+                        const rm = document.createElement('button');
+                        rm.type = 'button'; rm.textContent = '×';
+                        rm.onclick = () => {
+                            filesList.splice(idx, 1);
+                            const dt = new DataTransfer();
+                            filesList.forEach(x => dt.items.add(x));
+                            input.files = dt.files;
+                            renderPreviews();
+                        };
+                        d.append(img, rm); previews.append(d);
+                    });
+                };
+                input?.addEventListener('change', () => { filesList = Array.from(input.files || []); renderPreviews(); });
+                uploader.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (busy || filesList.length === 0) return;
+                    busy = true; submitBtn.disabled = true;
+                    try {
+                        const fd = new FormData(uploader);
+                        fd.delete('images[]');
+                        filesList.forEach(f => fd.append('images[]', f));
+                        const res = await fetch(uploader.action, { method: 'POST', headers: { 'Accept': 'application/json' }, body: fd });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) throw new Error(Object.values(data.errors || {}).flat().join(' ') || data.message || 'Error');
+                        (data.images || []).forEach(img => {
+                            const li = document.createElement('li');
+                            li.draggable = true; li.dataset.imageId = img.id; li.className = 'bw-media-card';
+                            li.innerHTML = `<div class="admin-media-preview"><img src="${img.url}" width="120" height="120" loading="lazy" alt=""></div>
+                                <div class="bw-media-card__actions">
+                                    <span class="cu04-badge cu04-badge--visible" data-primary-badge ${img.is_primary ? '' : 'hidden'}>${sec.dataset.primaryLabel}</span>
+                                    <form method="post" action="${img.primary_url}" data-media-primary-form data-no-pending ${img.is_primary ? 'hidden' : ''}>
+                                        <button type="submit" class="promo-btn">${sec.dataset.setPrimaryLabel}</button>
+                                    </form>
+                                    <form method="post" action="${img.destroy_url}" data-media-delete-form data-no-pending>
+                                        <button type="submit" class="cu04-btn-danger">${sec.dataset.deleteLabel}</button>
+                                    </form>
+                                </div>`;
+                            grid.append(li);
+                        });
+                        filesList = []; input.value = ''; renderPreviews();
+                        initialOrder = [...grid.querySelectorAll('[data-image-id]')].map(li => li.dataset.imageId).join(',');
+                        syncOrderState();
+                        notify(data.message || 'OK', 'success');
+                    } catch (err) { notify(err.message, 'error'); }
+                    finally { busy = false; submitBtn.disabled = false; }
+                });
+            }
+
+            // Set primary & Delete via AJAX without reload
+            sec.addEventListener('submit', async (e) => {
+                const pForm = e.target.closest('[data-media-primary-form]');
+                if (pForm) {
+                    e.preventDefault();
+                    const res = await fetch(pForm.action, { method: 'PATCH', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf } });
+                    if (res.ok) {
+                        grid.querySelectorAll('[data-image-id]').forEach(li => {
+                            const isThis = li.contains(pForm);
+                            li.querySelector('[data-primary-badge]').hidden = !isThis;
+                            li.querySelector('[data-media-primary-form]').hidden = isThis;
+                        });
+                    }
+                    return;
+                }
+                const dForm = e.target.closest('[data-media-delete-form]');
+                if (dForm) {
+                    e.preventDefault();
+                    if (!confirm(sec.dataset.confirmDelete || '')) return;
+                    const res = await fetch(dForm.action, { method: 'DELETE', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf } });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                        dForm.closest('[data-image-id]')?.remove();
+                        if (data.primary_id) {
+                            const pLi = grid.querySelector(`[data-image-id="${data.primary_id}"]`);
+                            if (pLi) {
+                                pLi.querySelector('[data-primary-badge]').hidden = false;
+                                pLi.querySelector('[data-media-primary-form]').hidden = true;
+                            }
+                        }
+                        initialOrder = [...grid.querySelectorAll('[data-image-id]')].map(li => li.dataset.imageId).join(',');
+                        syncOrderState();
+                        notify(data.message || 'OK', 'success');
+                    }
+                }
+            });
+
+            grid?.addEventListener('drop', () => setTimeout(syncOrderState, 0));
+            orderForm?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const order = [...grid.querySelectorAll('[data-image-id]')].map(li => Number(li.dataset.imageId));
+                saveOrderBtn.disabled = true;
+                const res = await fetch(orderForm.action, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify({ order }),
+                });
+                if (res.ok) {
+                    initialOrder = order.join(',');
+                    syncOrderState();
+                } else {
+                    saveOrderBtn.disabled = false;
+                }
+            });
+        })();
+        </script>
     @endcan
 </x-admin-layout>

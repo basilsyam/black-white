@@ -16,10 +16,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#FFFFFF" data-bw-theme-color>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('pwa-192.png') }}">
     <meta name="color-scheme" content="light dark">
-    <title>{{ $pageTitle }} | {{ config('app.name') }}</title>
+    <title>{{ $pageTitle }} | {{ __('ui.brand_name') }}</title>
     <script src="{{ Vite::asset('resources/js/theme-init.js') }}"></script>
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
@@ -29,9 +31,9 @@
     <div class="admin-shell" data-admin-shell>
         <aside class="admin-sidebar" data-admin-sidebar aria-label="{{ __('ui.navigation') }}">
             <div class="admin-brand">
-                <a href="{{ route('admin.dashboard') }}" aria-label="{{ config('app.name') }}">
+                <a href="{{ route('admin.dashboard') }}" aria-label="{{ __('ui.brand_name') }}">
                     <span class="admin-brand-mark" aria-hidden="true"><img src="{{ asset('favicon.svg') }}" width="36" height="36" alt=""></span>
-                    <span class="admin-brand-name">{{ config('app.name') }}</span>
+                    <span class="admin-brand-name">{{ __('ui.brand_name') }}</span>
                 </a>
                 <button type="button" class="admin-icon-button admin-sidebar-collapse" data-admin-sidebar-toggle
                     aria-label="{{ __('ui.admin_ui.collapse') }}" aria-expanded="true">
@@ -58,15 +60,6 @@
                     aria-label="{{ __('ui.admin_ui.open_menu') }}" aria-controls="admin-mobile-drawer" aria-expanded="false">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
-
-                @can('orders.view')
-                    <form class="admin-global-search" method="get" action="{{ route('admin.orders.index') }}" role="search">
-                        <label for="admin-global-search">{{ __('ui.admin_ui.search') }}</label>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
-                        <input id="admin-global-search" type="search" name="q" maxlength="160"
-                            value="{{ request('q') }}" placeholder="{{ __('ui.admin_ui.search') }}" autocomplete="off">
-                    </form>
-                @endcan
 
                 <div class="admin-topbar-actions">
                     <details class="admin-country-menu">

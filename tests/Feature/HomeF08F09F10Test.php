@@ -275,8 +275,8 @@ class HomeF08F09F10Test extends TestCase
                 'is_active' => '1',
                 'version' => $config->version,
             ])
-            ->assertStatus(422);
+            ->assertCreated();
 
-        $this->assertDatabaseCount('home_price_filters', 4);
+        $this->assertDatabaseCount('home_price_filters', 5);
     }
 }

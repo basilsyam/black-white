@@ -16,7 +16,7 @@
     </div>
 
     @if ($orders->isEmpty())
-        <div class="f16-empty">
+        <div class="f16-box f16-empty">
             <p>{{ __('f16.orders.empty') }}</p>
             <a class="f15-btn-primary" href="{{ route('catalog.index') }}">{{ __('f16.overview.shop_now') }}</a>
         </div>
@@ -31,7 +31,7 @@
                             <img class="f16-order-thumb" src="{{ $thumb }}" alt="" width="64" height="64" loading="lazy">
                         @endif
                         <div class="f16-order-info">
-                            <span class="f16-badge f16-badge-{{ $order->status }}">{{ __('order.statuses.'.$order->status) }}</span>
+                            <span class="f16-badge f16-badge-{{ $order->status }}">{{ \App\Models\OrderStatus::labelFor($order->status) }}</span>
                             <h2 class="f16-order-ref">{{ __('f16.orders.reference') }}: <bdi dir="ltr">{{ $order->public_reference }}</bdi></h2>
                             <p class="f16-meta">{{ __('f16.orders.date') }}: <bdi dir="ltr">{{ $order->submitted_at?->timezone('Asia/Hebron')->format('Y-m-d H:i') }}</bdi></p>
                             <p class="f16-amount">{{ __('f16.orders.total') }}: <strong><bdi dir="ltr">{{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} {{ __('ui.currency') }}</bdi></strong></p>

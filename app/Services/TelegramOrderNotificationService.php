@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\SendTelegramOrderNotification;
 use App\Models\NotificationAudit;
 use App\Models\Order;
+use App\Models\OrderInvoiceVersion;
 use App\Models\OutboundMessage;
 use App\Models\User;
 use App\Support\Money;
@@ -12,6 +13,7 @@ use App\Support\PhoneNumber;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -89,6 +91,125 @@ class TelegramOrderNotificationService
         }
 
         return $message;
+    }
+
+    /**
+     * Create or reuse a unique Telegram OutboundMessage record for a saved order edit version.
+     */
+    public function enqueueOrderEdit(int $orderId, int $invoiceVersionId): ?OutboundMessage
+    {
+        $order = Order::with(['items', 'deliveryRegion', 'invoice'])->find($orderId);
+        $invoiceVersion = OrderInvoiceVersion::with('actor')->find($invoiceVersionId);
+
+        if ($order === null || $invoiceVersion === null || $invoiceVersion->order_id !== $order->id) {
+            return null;
+        }
+
+        $purpose = 'telegram_order_edit_v'.$invoiceVersion->version_number;
+        $body = $this->formatOrderEditArabicMessage($order, $invoiceVersion);
+        $configured = $this->isConfigured();
+        $initialStatus = $configured ? 'pending' : 'awaiting_provider_configuration';
+
+        try {
+            $message = OutboundMessage::firstOrCreate(
+                ['order_id' => $order->id, 'purpose' => $purpose],
+                [
+                    'message_uuid' => (string) Str::uuid(),
+                    'channel' => self::CHANNEL,
+                    'recipient_phone' => 'telegram_sales_group',
+                    'language' => 'ar',
+                    'template_key' => 'telegram_order_edit',
+                    'template_revision' => 'v1',
+                    'rendered_body' => $body,
+                    'payload_snapshot' => [
+                        'order_number' => $order->order_number,
+                        'public_reference' => $order->public_reference,
+                        'invoice_version' => $invoiceVersion->version_number,
+                        'previous_total_agorot' => $invoiceVersion->previous_total_agorot,
+                        'new_total_agorot' => $invoiceVersion->new_total_agorot,
+                        'financial_diff_agorot' => $invoiceVersion->financial_diff_agorot,
+                    ],
+                    'status' => $initialStatus,
+                    'attempt_count' => 0,
+                    'last_error' => $configured ? null : 'Telegram integration is disabled or missing credentials.',
+                ]
+            );
+        } catch (QueryException) {
+            $message = OutboundMessage::where('order_id', $order->id)
+                ->where('purpose', $purpose)
+                ->first();
+            if ($message === null) {
+                return null;
+            }
+        }
+
+        if ($message->wasRecentlyCreated && $configured && $message->status === 'pending') {
+            SendTelegramOrderNotification::dispatch($order->id, $message->id);
+        }
+
+        return $message;
+    }
+
+    public function formatOrderEditArabicMessage(Order $order, OrderInvoiceVersion $version): string
+    {
+        $editedAt = ($version->created_at ?? now())->timezone('Asia/Hebron')->format('Y-m-d H:i');
+        $actorName = $this->sanitize($version->actor?->name ?? 'النظام');
+        $prevTotal = Money::fromAgorot($version->previous_total_agorot);
+        $newTotal = Money::fromAgorot($version->new_total_agorot);
+        $diffAbs = Money::fromAgorot(abs($version->financial_diff_agorot));
+        $diffSign = $version->financial_diff_agorot > 0 ? '+' : ($version->financial_diff_agorot < 0 ? '-' : '');
+        $paid = Money::fromAgorot((int) $order->paid_amount_agorot);
+        $netPaid = max(0, (int) $order->paid_amount_agorot - (int) $order->refunded_amount_agorot);
+        $outstanding = Money::fromAgorot(max(0, (int) $order->final_total_agorot - $netPaid));
+        $paymentStatus = __('tracking.payments.'.$order->payment_status, [], 'ar');
+
+        $lines = [
+            "تم تعديل الطلب #{$order->order_number} (الإصدار v{$version->version_number})",
+            "المرجع: {$order->public_reference}",
+            "الموظف: {$actorName}",
+            "وقت التعديل: {$editedAt}",
+            'السبب: '.$this->sanitize($version->reason),
+            '',
+            "الإجمالي السابق: {$prevTotal} ₪",
+            "الإجمالي الجديد: {$newTotal} ₪",
+            "الفرق المالي: {$diffSign}{$diffAbs} ₪",
+            "حالة الدفع: {$paymentStatus} | المدفوع: {$paid} ₪ | المتبقي: {$outstanding} ₪",
+        ];
+
+        $beforeItems = collect($version->before_snapshot['items'] ?? [])->keyBy(fn ($i) => ($i['line_type'] ?? 'standard').':'.($i['variant_id'] ?? 0));
+        $afterItems = collect($version->after_snapshot['items'] ?? [])->keyBy(fn ($i) => ($i['line_type'] ?? 'standard').':'.($i['variant_id'] ?? 0));
+        $changedLines = [];
+
+        foreach ($afterItems as $key => $new) {
+            $old = $beforeItems->get($key);
+            if ($old === null) {
+                $changedLines[] = "+ أُضيف: {$new['product_name']} ({$new['variant_name']}) × {$new['quantity']} — ".Money::fromAgorot((int) $new['final_unit_price_agorot']).' ₪';
+            } elseif ((int) $old['quantity'] !== (int) $new['quantity'] || (int) $old['final_unit_price_agorot'] !== (int) $new['final_unit_price_agorot']) {
+                $changedLines[] = "• عُدّل: {$new['product_name']} ({$new['variant_name']}) | الكمية: {$old['quantity']} → {$new['quantity']} | السعر: ".Money::fromAgorot((int) $old['final_unit_price_agorot']).' → '.Money::fromAgorot((int) $new['final_unit_price_agorot']).' ₪';
+            }
+        }
+        foreach ($beforeItems as $key => $old) {
+            if (! $afterItems->has($key)) {
+                $changedLines[] = "- حُذف: {$old['product_name']} ({$old['variant_name']}) × {$old['quantity']}";
+            }
+        }
+
+        if ($changedLines !== []) {
+            $lines[] = '';
+            $lines[] = 'التغييرات على المنتجات:';
+            array_push($lines, ...$changedLines);
+        }
+
+        if (! empty($version->offer_gift_changes)) {
+            $lines[] = '';
+            $lines[] = 'تأثيرات العروض والهدايا: '.count($version->offer_gift_changes).' تحديث';
+        }
+
+        $invoiceUrl = URL::signedRoute('orders.invoice', ['order' => $order->id]);
+        $lines[] = '';
+        $lines[] = "الفاتورة المحدّثة: {$invoiceUrl}";
+
+        return implode("\n", $lines);
     }
 
     /**

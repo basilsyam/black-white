@@ -60,12 +60,17 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
     const idempotency = form.querySelector('[data-checkout-idempotency]');
     const reconfirmBox = section.querySelector('[data-quote-reconfirm]');
     const reconfirmInput = reconfirmBox?.querySelector('input[name="reconfirm"]');
+    const couponForm = section.querySelector('[data-coupon-validator]');
+    const couponInput = couponForm?.querySelector('[name="code"]');
+    const couponResult = couponForm?.querySelector('[data-coupon-results]');
+    const couponButton = couponForm?.querySelector('[type="submit"]');
+    const couponRemove = couponForm?.querySelector('[data-coupon-remove]');
     let currentQuote = null;
     let requestSequence = 0;
     let isSubmitting = false;
 
     function formatSummary(quote) {
-        return `${(quote.final_order_total_agorot / 100).toFixed(2)} ILS`;
+        return `${(quote.final_order_total_agorot / 100).toFixed(2)} ₪`;
     }
 
     function renderSummary(quote) {
@@ -93,14 +98,22 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
             const p = document.createElement('p');
             const caption = document.createElement('span');
             const amount = document.createElement('bdi');
+            amount.dir = 'ltr';
             caption.textContent = label;
-            amount.textContent = `${(value / 100).toFixed(2)} ILS`;
+            amount.textContent = `${(value / 100).toFixed(2)} ₪`;
             p.append(caption, amount);
             return p;
         };
+        const originalMerchandise = quote.lines.reduce((sum, l) => {
+            const origUnit = Number(l.original_unit_price_agorot ?? l.unit_price_agorot ?? 0);
+            return sum + (origUnit * Number(l.quantity || 1));
+        }, 0);
+        const displaySubtotal = originalMerchandise > 0 ? originalMerchandise : quote.merchandise_subtotal_agorot;
+        const offerDiscount = Math.max(0, displaySubtotal - (quote.merchandise_subtotal_agorot || 0));
+        const totalDiscount = offerDiscount + (quote.merchandise_discount_agorot || 0) + (quote.delivery_discount_agorot || 0);
         summary.replaceChildren(list,
-            row(section.dataset.subtotalLabel, quote.merchandise_subtotal_agorot),
-            row(section.dataset.discountLabel, quote.merchandise_discount_agorot + quote.delivery_discount_agorot),
+            row(section.dataset.subtotalLabel, displaySubtotal),
+            row(section.dataset.discountLabel, totalDiscount),
             row(section.dataset.deliveryLabel, quote.final_delivery_fee_agorot),
             row(section.dataset.totalLabel, quote.final_order_total_agorot));
     }
@@ -120,10 +133,51 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
         }
     }
 
+    function couponIssueText(issue) {
+        if (!issue) return couponForm?.dataset.invalidText || '';
+        const key = issue.reason
+            ? `reason${issue.reason.split(/[-_]/).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('')}`
+            : '';
+        return issue.message || couponForm?.dataset[key] || couponForm?.dataset.invalidText || '';
+    }
+
+    function showCouponResult(quote, current) {
+        if (!couponForm) return;
+        const applied = quote.applied?.[0];
+        const issue = quote.ineligible?.[0] || quote.no_benefit?.[0] || quote.superseded?.[0] || quote.provisional?.[0];
+        const savedCode = current.codes?.[0] || '';
+        if (applied) {
+            couponInput.value = applied.code;
+            couponResult.textContent = (couponForm.dataset.acceptedText || '')
+                .replace('__CODE__', applied.code)
+                .replace('__AMOUNT__', (Number(applied.discount_agorot || 0) / 100).toFixed(2));
+        } else {
+            if (savedCode) couponInput.value = savedCode;
+            couponResult.textContent = savedCode ? couponIssueText(issue) : '';
+        }
+        couponRemove.hidden = !savedCode;
+    }
+
+    function acceptQuote(payload, current) {
+        if (currentQuote && currentQuote.fingerprint !== payload.fingerprint) {
+            requireReconfirmation();
+        }
+        currentQuote = payload;
+        fingerprint.value = payload.fingerprint;
+        cartInput.value = JSON.stringify(promoPayload(current, current.region));
+        renderSummary(payload);
+        showCouponResult(payload, current);
+        error.textContent = payload.has_blocking_promotional_issues
+            ? (payload.promotional_blocking_issues?.[0]?.message || '')
+            : '';
+        submit.disabled = isSubmitting || isBrowserOffline() || Boolean(payload.has_blocking_promotional_issues);
+    }
+
     const state = cartState();
     if (state.region) {
         region.value = state.region;
     }
+    if (couponInput && state.codes[0]) couponInput.value = state.codes[0];
 
     idempotency.value = read(ATTEMPT_KEY, null) || randomKey();
     write(ATTEMPT_KEY, idempotency.value);
@@ -158,17 +212,7 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
                 error.textContent = payload.errors?.lines?.[0] || payload.message || section.dataset.errorText;
                 return;
             }
-            if (currentQuote && currentQuote.fingerprint !== payload.fingerprint) {
-                requireReconfirmation();
-            }
-            currentQuote = payload;
-            fingerprint.value = payload.fingerprint;
-            cartInput.value = JSON.stringify(promoPayload(current, current.region));
-            renderSummary(payload);
-            error.textContent = payload.has_blocking_promotional_issues
-                ? (payload.promotional_blocking_issues?.[0]?.message || '')
-                : '';
-            submit.disabled = isSubmitting || isBrowserOffline() || Boolean(payload.has_blocking_promotional_issues);
+            acceptQuote(payload, current);
         } catch {
             if (sequence === requestSequence) {
                 currentQuote = null;
@@ -182,6 +226,67 @@ document.querySelectorAll('[data-checkout]').forEach((section) => {
             }
         }
     }
+
+    couponForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const code = couponInput.value.trim().toUpperCase().replace(/[\s-]+/g, '');
+        if (!code || isSubmitting) return;
+
+        const sequence = ++requestSequence;
+        const current = cartState();
+        current.region = region.value;
+        const candidate = { ...current, codes: [code] };
+        couponButton.disabled = true;
+        submit.disabled = true;
+        couponResult.textContent = '...';
+        try {
+            const response = await fetch(section.dataset.quoteUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': section.dataset.csrf,
+                },
+                body: JSON.stringify(promoPayload(candidate, candidate.region)),
+            });
+            const payload = await response.json();
+            if (sequence !== requestSequence) return;
+            if (!response.ok) {
+                couponResult.textContent = payload.errors?.codes?.[0] || payload.errors?.lines?.[0]
+                    || payload.message || section.dataset.errorText;
+                if (!currentQuote) refreshQuote();
+                return;
+            }
+            if (!payload.applied?.some((item) => item.code === code)) {
+                couponResult.textContent = couponIssueText(payload.ineligible?.[0]
+                    || payload.no_benefit?.[0] || payload.superseded?.[0] || payload.provisional?.[0]);
+                if (!currentQuote) refreshQuote();
+                return;
+            }
+            write(CART_KEY, candidate);
+            acceptQuote(payload, candidate);
+        } catch {
+            if (sequence === requestSequence) {
+                couponResult.textContent = section.dataset.networkErrorText;
+                if (!currentQuote) refreshQuote();
+            }
+        } finally {
+            couponButton.disabled = false;
+            if (currentQuote && sequence === requestSequence) {
+                submit.disabled = isSubmitting || isBrowserOffline() || Boolean(currentQuote.has_blocking_promotional_issues);
+            }
+        }
+    });
+
+    couponRemove?.addEventListener('click', () => {
+        const current = cartState();
+        current.codes = [];
+        write(CART_KEY, current);
+        couponInput.value = '';
+        couponResult.textContent = '';
+        couponRemove.hidden = true;
+        refreshQuote();
+    });
 
     region.addEventListener('change', refreshQuote);
     window.addEventListener('storage', (event) => { if (event.key === CART_KEY) refreshQuote(); });

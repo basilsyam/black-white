@@ -17,6 +17,9 @@
         <details class="checkout-summary" open>
             <summary>{{ __('phone.order_summary') }} <strong data-summary-total></strong></summary>
             <div data-checkout-summary aria-live="polite"></div>
+            <div style="margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border, #e2ddd5);">
+                <x-coupon-validator />
+            </div>
         </details>
         <form method="post" action="{{ route('checkout.store') }}" data-checkout-form>
             @csrf
@@ -45,7 +48,7 @@
                 </label>
             @endif
 
-            <label>{{ __('order.full_name') }} <input name="full_name" value="{{ old('full_name', $defaultAddress?->recipient_name ?? $customer?->name ?? $merchant?->name) }}" required></label>
+            <label>{{ __('order.full_name') }} <input name="full_name" value="{{ old('full_name', $defaultAddress?->recipient_name ?? $customer?->name ?? $merchant?->name) }}" placeholder="{{ __('f07.placeholders.full_name') }}" required></label>
             <x-phone-field :value="$defaultAddress?->phone ?? $customer?->phone_canonical ?? $customer?->phone ?? $merchant?->phone" />
             <label>{{ __('order.delivery_region') }}
                 <select name="delivery_region_id" data-checkout-region required>
@@ -54,12 +57,12 @@
                     @endforeach
                 </select>
             </label>
-            <label>{{ __('order.governorate') }} <input name="governorate" value="{{ old('governorate', $defaultAddress?->governorate) }}" required></label>
-            <label>{{ __('order.street') }} <input name="street" value="{{ old('street', $defaultAddress?->street) }}" required></label>
-            <label>{{ __('order.building_identifier') }} <input name="building_identifier" value="{{ old('building_identifier', $defaultAddress?->building_identifier) }}" required></label>
-            <label>{{ __('order.additional_address') }} <textarea name="additional_address">{{ old('additional_address', $defaultAddress?->additional_address) }}</textarea></label>
-            <label>{{ __('order.delivery_instructions') }} <textarea name="delivery_instructions">{{ old('delivery_instructions', $defaultAddress?->delivery_instructions) }}</textarea></label>
-            <label>{{ __('order.customer_notes') }} <textarea name="customer_notes">{{ old('customer_notes') }}</textarea></label>
+            <label>{{ __('order.governorate') }} <input name="governorate" value="{{ old('governorate', $defaultAddress?->governorate) }}" placeholder="{{ __('f07.placeholders.governorate') }}" required></label>
+            <label>{{ __('order.street') }} <input name="street" value="{{ old('street', $defaultAddress?->street) }}" placeholder="{{ __('f07.placeholders.street') }}" required></label>
+            <label>{{ __('order.building_identifier') }} <input name="building_identifier" value="{{ old('building_identifier', $defaultAddress?->building_identifier) }}" placeholder="{{ __('f07.placeholders.building') }}" required></label>
+            <label>{{ __('order.additional_address') }} <textarea name="additional_address" placeholder="{{ __('f07.placeholders.additional_address') }}">{{ old('additional_address', $defaultAddress?->additional_address) }}</textarea></label>
+            <label>{{ __('order.delivery_instructions') }} <textarea name="delivery_instructions" placeholder="{{ __('f07.placeholders.delivery_instructions') }}">{{ old('delivery_instructions', $defaultAddress?->delivery_instructions) }}</textarea></label>
+            <label>{{ __('order.customer_notes') }} <textarea name="customer_notes" placeholder="{{ __('f07.placeholders.customer_notes') }}">{{ old('customer_notes') }}</textarea></label>
 
             <fieldset>
                 <legend>{{ __('phone.payment_method') }}</legend>

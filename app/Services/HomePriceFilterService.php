@@ -6,6 +6,7 @@ use App\Models\HomeCurationAudit;
 use App\Models\HomePriceFilter;
 use App\Models\HomeSectionConfig;
 use App\Models\User;
+use App\Support\PublicCatalogCache;
 use App\Support\RequestSchema;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class HomePriceFilterService
 
     public const HIDE_EMPTY_KEY = 'shop_by_price_hide_empty';
 
-    public const MAX_FILTERS = 4;
+    public const MAX_FILTERS = PHP_INT_MAX;
 
     public const DEFAULT_THRESHOLDS = [15000, 25000, 35000];
 
@@ -27,7 +28,7 @@ class HomePriceFilterService
 
     public function ensureDefaults(): HomeSectionConfig
     {
-        $existing = HomeSectionConfig::query()->find(self::SECTION_KEY);
+        $existing = PublicCatalogCache::homeSectionConfigs()->get(self::SECTION_KEY);
         if ($existing !== null) {
             return $existing;
         }
@@ -70,12 +71,7 @@ class HomePriceFilterService
             return collect();
         }
 
-        return HomePriceFilter::query()
-            ->where('market', $market)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+        return PublicCatalogCache::activeHomePriceFilters($market);
     }
 
     public function allFilters(string $market = 'PS'): Collection
@@ -104,15 +100,13 @@ class HomePriceFilterService
             return false;
         }
 
-        $maxThreshold = (int) $activeFilters->max('threshold_agorot');
-        if ($maxThreshold <= 0) {
-            return false;
+        foreach ($activeFilters as $filter) {
+            if ($this->catalog->priceBracketQuery($filter->threshold_agorot, $audience, $filter->minimum_agorot ?? 0)->setEagerLoads([])->reorder()->exists()) {
+                return true;
+            }
         }
 
-        return $this->catalog->priceBracketQuery($maxThreshold, $audience)
-            ->setEagerLoads([])
-            ->reorder()
-            ->exists();
+        return false;
     }
 
     public function hideWhenEmpty(): bool
@@ -121,7 +115,7 @@ class HomePriceFilterService
             return false;
         }
 
-        return (bool) (HomeSectionConfig::query()->find(self::HIDE_EMPTY_KEY)?->is_enabled ?? false);
+        return (bool) (PublicCatalogCache::homeSectionConfigs()->get(self::HIDE_EMPTY_KEY)?->is_enabled ?? false);
     }
 
     public function setSectionEnabled(User $actor, bool $enabled, int $expectedVersion, ?bool $hideWhenEmpty = null): HomeSectionConfig
@@ -175,11 +169,12 @@ class HomePriceFilterService
             }
 
             $thresholdAgorot = (int) $data['threshold_agorot'];
-            if ($thresholdAgorot <= 0) {
+            $minimum = (int) ($data['minimum_agorot'] ?? 0);
+            if ($thresholdAgorot <= $minimum || $minimum < 0) {
                 throw ValidationException::withMessages(['threshold' => __('f08.price.positive_threshold')]);
             }
 
-            if (HomePriceFilter::query()->where('market', $market)->where('threshold_agorot', $thresholdAgorot)->exists()) {
+            if (HomePriceFilter::query()->where('market', $market)->where('threshold_agorot', $thresholdAgorot)->where('minimum_agorot', $minimum)->exists()) {
                 throw ValidationException::withMessages(['threshold' => __('f08.price.duplicate_threshold')]);
             }
 
@@ -187,6 +182,7 @@ class HomePriceFilterService
             $filter = HomePriceFilter::create([
                 'market' => $market,
                 'threshold_agorot' => $thresholdAgorot,
+                'minimum_agorot' => $minimum,
                 'label_ar' => $this->cleanLabel($data['label_ar'] ?? null),
                 'label_en' => $this->cleanLabel($data['label_en'] ?? null),
                 'label_he' => $this->cleanLabel($data['label_he'] ?? null),
@@ -214,13 +210,15 @@ class HomePriceFilterService
 
             $locked = HomePriceFilter::query()->whereKey($filter->id)->lockForUpdate()->firstOrFail();
             $thresholdAgorot = (int) $data['threshold_agorot'];
-            if ($thresholdAgorot <= 0) {
+            $minimum = (int) ($data['minimum_agorot'] ?? $locked->minimum_agorot ?? 0);
+            if ($thresholdAgorot <= $minimum || $minimum < 0) {
                 throw ValidationException::withMessages(['threshold' => __('f08.price.positive_threshold')]);
             }
 
             $duplicate = HomePriceFilter::query()
                 ->where('market', $locked->market)
                 ->where('threshold_agorot', $thresholdAgorot)
+                ->where('minimum_agorot', $minimum)
                 ->whereKeyNot($locked->id)
                 ->exists();
             if ($duplicate) {
@@ -234,6 +232,7 @@ class HomePriceFilterService
 
             $locked->update([
                 'threshold_agorot' => $thresholdAgorot,
+                'minimum_agorot' => $minimum,
                 'label_ar' => $this->cleanLabel($data['label_ar'] ?? null),
                 'label_en' => $this->cleanLabel($data['label_en'] ?? null),
                 'label_he' => $this->cleanLabel($data['label_he'] ?? null),

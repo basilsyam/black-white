@@ -2,9 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\StorefrontLink;
-use Illuminate\Support\Facades\Schema;
-
 class StorefrontLinks
 {
     private ?array $values = null;
@@ -14,9 +11,7 @@ class StorefrontLinks
         if (! in_array($key, ['whatsapp', 'instagram', 'facebook'], true)) {
             return null;
         }
-        $this->values ??= Schema::hasTable('storefront_links')
-            ? StorefrontLink::query()->pluck('value', 'key')->all()
-            : [];
+        $this->values ??= PublicCatalogCache::storefrontLinks();
 
         return array_key_exists($key, $this->values) ? $this->values[$key] : config('social.'.$key);
     }

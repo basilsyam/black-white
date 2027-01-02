@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Order;
 use App\Models\OrderStatus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -71,6 +73,26 @@ class OrderStatusService
         $status->restore();
 
         return $status;
+    }
+
+    public function deleteCustom(OrderStatus $status): void
+    {
+        if ($status->is_core) {
+            throw ValidationException::withMessages([
+                'status' => __('cu04.core_protected'),
+            ]);
+        }
+
+        $inUse = Order::where('status', $status->code)->exists()
+            || DB::table('order_histories')->where('status', $status->code)->exists();
+
+        if ($inUse) {
+            throw ValidationException::withMessages([
+                'status' => __('catalog.brand_in_use'),
+            ]);
+        }
+
+        $status->forceDelete();
     }
 
     public function labelForCode(string $code, ?string $locale = null): string

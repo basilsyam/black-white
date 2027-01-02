@@ -5,10 +5,22 @@
 
     $selectedOfferType = old('offer_type', $offer?->offer_type ?? 'quantity_fixed_price');
     $selectedAudience = old('audience', $offer?->audience ?? 'retail');
+    $selectedTargetingMode = old('targeting_mode', $offer?->targeting_mode ?? 'audience');
+    $selectedStackingPolicy = old('stacking_policy', $rule['stacking_policy'] ?? (($offer?->allow_with_other_offers ?? true) ? 'stack_different_items' : 'exclusive_order'));
+    $selectedQualifyingGrouping = old('qualifying_grouping', $rule['qualifying_grouping'] ?? ($selectedAudience === 'wholesale' ? 'per_variant' : 'any_matching'));
     $selectedStatus = old('status', $offer?->status ?? 'draft');
     $selectedQualifyingScope = old('qualifying_scope', $offer?->qualifying_scope ?? 'products');
     $selectedGiftSource = old('gift_source', $rule['gift_source'] ?? 'same_as_qualifying');
     $selectedGiftScope = old('gift_scope', $rule['gift_scope'] ?? 'products');
+    $selectedMerchantIds = array_map('intval', (array) old('targeted_merchant_ids', $offer ? $offer->targetedMerchants->pluck('user_id')->all() : []));
+    $selectedMerchants = $offer ? $offer->targetedMerchants->map(fn ($m) => $m->user)->filter()->values() : collect();
+    $spendThresholdValue = old('spend_threshold', isset($rule['spend_threshold_agorot']) ? \App\Support\Money::fromAgorot((int) $rule['spend_threshold_agorot']) : '');
+    $retailGiftMinValue = old('retail_gift_min_price', isset($rule['retail_gift_min_price_agorot']) && $rule['retail_gift_min_price_agorot'] !== null ? \App\Support\Money::fromAgorot((int) $rule['retail_gift_min_price_agorot']) : '');
+    $retailGiftMaxValue = old('retail_gift_max_price', isset($rule['retail_gift_max_price_agorot']) && $rule['retail_gift_max_price_agorot'] !== null ? \App\Support\Money::fromAgorot((int) $rule['retail_gift_max_price_agorot']) : '');
+    $wholesaleGiftMinValue = old('wholesale_gift_min_price', isset($rule['wholesale_gift_min_price_agorot']) && $rule['wholesale_gift_min_price_agorot'] !== null ? \App\Support\Money::fromAgorot((int) $rule['wholesale_gift_min_price_agorot']) : '');
+    $wholesaleGiftMaxValue = old('wholesale_gift_max_price', isset($rule['wholesale_gift_max_price_agorot']) && $rule['wholesale_gift_max_price_agorot'] !== null ? \App\Support\Money::fromAgorot((int) $rule['wholesale_gift_max_price_agorot']) : '');
+    $allowLimitExceptionChecked = old('allow_limit_exception') !== null ? (bool) old('allow_limit_exception') : (bool) ($offer?->allow_limit_exception ?? false);
+    $exceptionMaxQuantityValue = old('exception_max_quantity', $offer?->exception_max_quantity);
 
     $existingTargetIds = function (string $role, string $type) use ($offer): array {
         if (! $offer) {
@@ -138,13 +150,29 @@
             <h3>{{ __('promotional_offers.sections.audience_type') }}</h3>
             <div class="promo-grid-3">
                 <div class="promo-field">
-                    <label for="promo-audience">{{ __('promotional_offers.fields.audience') }}</label>
-                    <select id="promo-audience" name="audience" data-promo-audience required>
-                        @foreach (\App\Models\PromotionalOffer::AUDIENCES as $audience)
-                            <option value="{{ $audience }}" @selected($selectedAudience === $audience)>{{ __('promotional_offers.audiences.'.$audience) }}</option>
+                    <label for="promo-placement">{{ __('f07.placement') }}</label>
+                    <select id="promo-placement" name="placement">
+                        @foreach(['offers_only', 'home_and_offers'] as $place)
+                            <option value="{{ $place }}" @selected(old('placement', $offer?->placement ?? 'home_and_offers') === $place)>{{ __('f07.'.$place) }}</option>
                         @endforeach
                     </select>
+                </div>
+                <div class="promo-field">
+                    <label for="promo-audience">{{ __('promotional_offers.fields.audience') }}</label>
+                    <select id="promo-audience" name="audience" data-promo-audience required>
+                        <option value="retail" @selected($selectedAudience === 'retail')>{{ __('promotional_offers.audiences.retail') }}</option>
+                        <option value="wholesale" @selected($selectedAudience === 'wholesale')>{{ __('promotional_offers.audiences.wholesale') }}</option>
+                        <option value="both" data-promo-both-option @selected($selectedAudience === 'both')>{{ __('promotional_offers.audiences.both') }}</option>
+                    </select>
                     <small class="promo-help">{{ __('promotional_offers.help.audience') }}</small>
+                </div>
+
+                <div class="promo-field" data-promo-targeting-wrap>
+                    <label for="promo-targeting-mode">{{ __('promotional_offers.fields.targeting_mode') }}</label>
+                    <select id="promo-targeting-mode" name="targeting_mode" data-promo-targeting-mode>
+                        <option value="audience" @selected($selectedTargetingMode === 'audience')>{{ __('promotional_offers.targeting_modes.audience') }}</option>
+                        <option value="specific_merchants" @selected($selectedTargetingMode === 'specific_merchants')>{{ __('promotional_offers.targeting_modes.specific_merchants') }}</option>
+                    </select>
                 </div>
 
                 <div class="promo-field">
@@ -164,6 +192,20 @@
                         @endforeach
                     </select>
                 </div>
+            </div>
+
+            <div class="promo-field" data-promo-merchants-picker data-merchants-url="{{ route('admin.promotional-offers.targets', ['kind' => 'merchants']) }}" @if($selectedTargetingMode !== 'specific_merchants' || $selectedAudience !== 'wholesale') hidden @endif>
+                <label for="promo-merchant-search">{{ __('promotional_offers.fields.targeted_merchants') }}</label>
+                <input id="promo-merchant-search" type="search" class="promo-filter-input" data-promo-merchant-search placeholder="{{ __('promotional_offers.search_merchants') }}">
+                <div class="promo-checkbox-list" data-promo-merchant-selected>
+                    @foreach ($selectedMerchants as $merchant)
+                        <label>
+                            <input type="checkbox" name="targeted_merchant_ids[]" value="{{ $merchant->id }}" checked>
+                            <span>{{ $merchant->name }} ({{ $merchant->email }})</span>
+                        </label>
+                    @endforeach
+                </div>
+                <div class="promo-checkbox-list" data-promo-merchant-results></div>
             </div>
         </section>
 
@@ -253,19 +295,56 @@
 
         <section class="promo-card" data-promo-section="buy_x_get_y_gift">
             <h3>{{ __('promotional_offers.sections.gift_rules') }}</h3>
-            <div class="promo-grid-2">
+            <div class="promo-grid-2" data-promo-spend-only hidden>
+                <div class="promo-field">
+                    <label for="promo-spend-threshold">{{ __('promotional_offers.fields.spend_threshold') }}</label>
+                    <input id="promo-spend-threshold" type="text" inputmode="decimal" name="spend_threshold" value="{{ $spendThresholdValue }}" placeholder="500.00">
+                </div>
+                <div class="promo-field">
+                    <label for="promo-spend-gift-qty">{{ __('promotional_offers.fields.gift_quantity') }}</label>
+                    <input id="promo-spend-gift-qty" type="number" min="1" max="100" name="gift_quantity" value="{{ old('gift_quantity', $rule['gift_quantity'] ?? 1) }}">
+                </div>
+            </div>
+
+            <div class="promo-grid-2" data-promo-spend-both-ceilings hidden>
+                <div class="promo-field">
+                    <label for="promo-retail-gift-min">{{ __('promotional_offers.fields.retail_gift_min_price') }}</label>
+                    <input id="promo-retail-gift-min" type="text" inputmode="decimal" name="retail_gift_min_price" value="{{ $retailGiftMinValue }}">
+                </div>
+                <div class="promo-field">
+                    <label for="promo-retail-gift-max">{{ __('promotional_offers.fields.retail_gift_max_price') }}</label>
+                    <input id="promo-retail-gift-max" type="text" inputmode="decimal" name="retail_gift_max_price" value="{{ $retailGiftMaxValue }}">
+                </div>
+                <div class="promo-field">
+                    <label for="promo-wholesale-gift-min">{{ __('promotional_offers.fields.wholesale_gift_min_price') }}</label>
+                    <input id="promo-wholesale-gift-min" type="text" inputmode="decimal" name="wholesale_gift_min_price" value="{{ $wholesaleGiftMinValue }}">
+                </div>
+                <div class="promo-field">
+                    <label for="promo-wholesale-gift-max">{{ __('promotional_offers.fields.wholesale_gift_max_price') }}</label>
+                    <input id="promo-wholesale-gift-max" type="text" inputmode="decimal" name="wholesale_gift_max_price" value="{{ $wholesaleGiftMaxValue }}">
+                </div>
+            </div>
+
+            <div class="promo-grid-3" data-promo-buy-x-only>
                 <div class="promo-field">
                     <label for="promo-buy-qty">{{ __('promotional_offers.fields.buy_quantity') }}</label>
-                    <input id="promo-buy-qty" type="number" min="1" max="10000" name="buy_quantity" value="{{ old('buy_quantity', $rule['buy_quantity'] ?? 2) }}">
+                    <input id="promo-buy-qty" type="number" min="1" max="10000" name="buy_quantity" value="{{ old('buy_quantity', $rule['buy_quantity'] ?? ($selectedAudience === 'wholesale' ? 6 : 2)) }}">
                 </div>
                 <div class="promo-field">
                     <label for="promo-gift-qty">{{ __('promotional_offers.fields.gift_quantity') }}</label>
                     <input id="promo-gift-qty" type="number" min="1" max="10000" name="gift_quantity" value="{{ old('gift_quantity', $rule['gift_quantity'] ?? 1) }}">
                 </div>
+                <div class="promo-field">
+                    <label for="promo-qualifying-grouping">{{ __('promotional_offers.fields.qualifying_grouping') }}</label>
+                    <select id="promo-qualifying-grouping" name="qualifying_grouping" data-promo-grouping>
+                        <option value="per_variant" @selected($selectedQualifyingGrouping === 'per_variant')>{{ __('promotional_offers.groupings.per_variant') }}</option>
+                        <option value="any_matching" @selected($selectedQualifyingGrouping === 'any_matching')>{{ __('promotional_offers.groupings.any_matching') }}</option>
+                    </select>
+                </div>
             </div>
 
             <div class="promo-grid-2">
-                <div class="promo-field">
+                <div class="promo-field" data-promo-buy-x-only>
                     <label for="promo-gift-source">{{ __('promotional_offers.fields.gift_source') }}</label>
                     <select id="promo-gift-source" name="gift_source" data-promo-gift-source>
                         @foreach (\App\Models\PromotionalOffer::GIFT_SOURCES as $source)
@@ -494,6 +573,27 @@
                 <span>{{ __('promotional_offers.fields.allow_with_coupons') }}</span>
             </label>
             <small class="promo-help">{{ __('promotional_offers.help.coupons') }}</small>
+
+            <div class="promo-field">
+                <label for="promo-stacking-policy">{{ __('promotional_offers.fields.stacking_policy') }}</label>
+                <select id="promo-stacking-policy" name="stacking_policy">
+                    <option value="stack_different_items" @selected($selectedStackingPolicy === 'stack_different_items')>{{ __('promotional_offers.stacking_policies.stack_different_items') }}</option>
+                    <option value="exclusive_order" @selected($selectedStackingPolicy === 'exclusive_order')>{{ __('promotional_offers.stacking_policies.exclusive_order') }}</option>
+                    <option value="no_spend_threshold" @selected($selectedStackingPolicy === 'no_spend_threshold')>{{ __('promotional_offers.stacking_policies.no_spend_threshold') }}</option>
+                </select>
+            </div>
+
+            <div data-promo-limit-exception-wrap @if($selectedAudience !== 'retail' || $selectedTargetingMode !== 'audience') hidden @endif>
+                <label class="promo-check-row">
+                    <input type="hidden" name="allow_limit_exception" value="0">
+                    <input type="checkbox" name="allow_limit_exception" value="1" data-promo-limit-exception @checked($allowLimitExceptionChecked)>
+                    <span>{{ __('promotional_offers.fields.allow_limit_exception') }}</span>
+                </label>
+                <div class="promo-field" data-promo-exception-max-wrap>
+                    <label for="promo-exception-max">{{ __('promotional_offers.fields.exception_max_quantity') }}</label>
+                    <input id="promo-exception-max" type="number" min="1" max="10000" name="exception_max_quantity" value="{{ $exceptionMaxQuantityValue }}" placeholder="{{ $baseRetailLimit ?? 2 }}">
+                </div>
+            </div>
         </section>
 
         <section class="promo-card promo-preview-card">

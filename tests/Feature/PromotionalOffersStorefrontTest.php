@@ -119,6 +119,20 @@ class PromotionalOffersStorefrontTest extends TestCase
         ], $overrides));
     }
 
+    public function test_placement_keeps_conditional_offers_on_the_unified_page_and_respects_home_choice(): void
+    {
+        $owner = $this->makeOwner();
+        $home = $this->createOffer($owner, ['name_en' => 'Home rule', 'placement' => 'home_and_offers']);
+        $only = $this->createOffer($owner, ['name_en' => 'Offers only rule', 'placement' => 'offers_only']);
+
+        $this->get('/?lang=en')->assertOk()->assertSee('Home rule')->assertDontSee('Offers only rule')
+            ->assertDontSee('href="'.route('promotional-offers.index').'"', false);
+        $this->get('/catalog/offers?lang=en')->assertOk()->assertSee('Home rule')->assertSee('Offers only rule');
+        $this->get('/promotional-offers?lang=en')->assertRedirect(route('catalog.offers', ['lang' => 'en']));
+        $this->assertSame('offers_only', $only->fresh()->placement);
+        $this->assertSame('home_and_offers', $home->fresh()->placement);
+    }
+
     public function test_audience_isolation_across_guest_customer_approved_unapproved_and_inactive_merchants(): void
     {
         $owner = $this->makeOwner();
@@ -157,7 +171,7 @@ class PromotionalOffersStorefrontTest extends TestCase
             ->assertDontSee('Confidential Wholesale 10x990')
             ->assertDontSee('990.00');
 
-        $this->get('/promotional-offers?lang=en')
+        $this->get('/catalog/offers?lang=en')
             ->assertOk()
             ->assertSee('Retail Exclusive Deal 3x450')
             ->assertDontSee('Confidential Wholesale 10x990')
@@ -174,7 +188,7 @@ class PromotionalOffersStorefrontTest extends TestCase
 
         // 2. Regular logged-in customer sees retail only
         $customer = $this->makeCustomer();
-        $this->actingAs($customer)->get('/promotional-offers?lang=en')
+        $this->actingAs($customer)->get('/catalog/offers?lang=en')
             ->assertOk()
             ->assertSee('Retail Exclusive Deal 3x450')
             ->assertDontSee('Confidential Wholesale 10x990');
@@ -186,7 +200,7 @@ class PromotionalOffersStorefrontTest extends TestCase
         $inactiveMerchant = $this->makeMerchant('approved', false);
 
         foreach ([$pendingMerchant, $rejectedMerchant] as $nonApproved) {
-            $this->actingAs($nonApproved)->get('/promotional-offers?lang=en')
+            $this->actingAs($nonApproved)->get('/catalog/offers?lang=en')
                 ->assertOk()
                 ->assertSee('Retail Exclusive Deal 3x450')
                 ->assertDontSee('Confidential Wholesale 10x990');
@@ -195,7 +209,7 @@ class PromotionalOffersStorefrontTest extends TestCase
 
         // Inactive approved merchant has no wholesale access (treated as guest/retail and gets 404 on wholesale URL)
         $this->assertFalse($wholesaleOffer->isEligibleForUser($inactiveMerchant));
-        $this->actingAs($inactiveMerchant)->get('/promotional-offers?lang=en')
+        $this->actingAs($inactiveMerchant)->get('/catalog/offers?lang=en')
             ->assertOk()
             ->assertSee('Retail Exclusive Deal 3x450')
             ->assertDontSee('Confidential Wholesale 10x990');
@@ -208,7 +222,7 @@ class PromotionalOffersStorefrontTest extends TestCase
             ->assertSee('Confidential Wholesale 10x990')
             ->assertDontSee('Retail Exclusive Deal 3x450');
 
-        $this->actingAs($approvedMerchant)->get('/promotional-offers?lang=en')
+        $this->actingAs($approvedMerchant)->get('/catalog/offers?lang=en')
             ->assertOk()
             ->assertSee('Confidential Wholesale 10x990')
             ->assertDontSee('Retail Exclusive Deal 3x450');
@@ -224,7 +238,7 @@ class PromotionalOffersStorefrontTest extends TestCase
 
         // 5. After logout, visible offers immediately switch back to retail
         $this->actingAs($approvedMerchant)->post(route('logout'))->assertRedirect();
-        $this->get('/promotional-offers?lang=en')
+        $this->get('/catalog/offers?lang=en')
             ->assertOk()
             ->assertSee('Retail Exclusive Deal 3x450')
             ->assertDontSee('Confidential Wholesale 10x990');
@@ -268,7 +282,7 @@ class PromotionalOffersStorefrontTest extends TestCase
             'ends_at' => now()->addHour(),
         ]);
 
-        $list = $this->get('/promotional-offers?lang=en')->assertOk();
+        $list = $this->get('/catalog/offers?lang=en')->assertOk();
         $list->assertSee('Currently Active Promo');
         foreach (['Draft Promo', 'Paused Promo', 'Future Scheduled Promo', 'Expired Past Promo', 'Broken Draft Product Bundle'] as $hiddenName) {
             $list->assertDontSee($hiddenName);
@@ -280,7 +294,7 @@ class PromotionalOffersStorefrontTest extends TestCase
 
         // Travel past validOffer's end instant: it immediately expires and returns 404
         $this->travelTo($validOffer->ends_at);
-        $this->get('/promotional-offers?lang=en')->assertOk()->assertDontSee('Currently Active Promo');
+        $this->get('/catalog/offers?lang=en')->assertOk()->assertDontSee('Currently Active Promo');
         $this->get(route('promotional-offers.show', $validOffer))->assertNotFound();
     }
 
@@ -288,21 +302,21 @@ class PromotionalOffersStorefrontTest extends TestCase
     {
         $owner = $this->makeOwner();
 
-        // 1. Empty state across Arabic (RTL), English (LTR), and Hebrew (RTL) on homepage & index
+        // Empty homepage sections are hidden; the offers index retains its empty state.
         $this->get('/?lang=ar')
             ->assertOk()
             ->assertSee('lang="ar" dir="rtl"', false)
-            ->assertSee(__('promotional_offers.storefront.empty_retail', [], 'ar'));
+            ->assertDontSee('data-home-promotional-offers', false);
 
-        $this->get('/promotional-offers?lang=en')
+        $this->get('/catalog/offers?lang=en')
             ->assertOk()
             ->assertSee('lang="en" dir="ltr"', false)
-            ->assertSee(__('promotional_offers.storefront.empty_retail', [], 'en'));
+            ->assertSee(__('f07.empty', [], 'en'));
 
-        $this->get('/promotional-offers?lang=he')
+        $this->get('/catalog/offers?lang=he')
             ->assertOk()
             ->assertSee('lang="he" dir="rtl"', false)
-            ->assertSee(__('promotional_offers.storefront.empty_retail', [], 'he'));
+            ->assertSee(__('f07.empty', [], 'he'));
 
         // 2. Create brand, category, product with real image, and sold-out product
         $brand = Brand::create([
@@ -449,7 +463,7 @@ class PromotionalOffersStorefrontTest extends TestCase
         ]);
 
         // 1. Private no-store cache headers & Vary: Cookie on homepage, list, and detail; noindex on promotional pages
-        foreach (['/', '/promotional-offers', route('promotional-offers.show', $retailOffer, false)] as $path) {
+        foreach (['/', '/catalog/offers', route('promotional-offers.show', $retailOffer, false)] as $path) {
             $res = $this->get($path);
             $res->assertOk();
             $cacheControl = strtolower((string) $res->headers->get('Cache-Control'));
@@ -458,9 +472,8 @@ class PromotionalOffersStorefrontTest extends TestCase
             $this->assertStringContainsString('Cookie', (string) $res->headers->get('Vary'));
         }
 
-        $this->get('/promotional-offers')
-            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
-            ->assertDontSee('Secret Wholesale Campaign');
+        $this->get('/promotional-offers')->assertRedirect(route('catalog.offers'));
+        $this->get('/catalog/offers')->assertDontSee('Secret Wholesale Campaign');
 
         // Sitemap does not leak wholesale offers or promotional offer URLs
         $sitemap = $this->get('/sitemap.xml')->assertOk()->getContent();
@@ -499,7 +512,7 @@ class PromotionalOffersStorefrontTest extends TestCase
             ->assertDontSee('data-home-promotional-offers', false)
             ->assertDontSee(route('promotional-offers.index'), false);
 
-        $this->get('/promotional-offers')->assertNotFound();
+        $this->get('/promotional-offers')->assertRedirect(route('catalog.offers'));
         $this->get(route('promotional-offers.show', $retailOffer))->assertNotFound();
     }
 }

@@ -305,7 +305,7 @@ class StorefrontSeoTest extends TestCase
         $decodedProduct = json_decode($guestLd[1], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame('https://store.example.test/storage/products/sauvage-gallery.webp', $decodedProduct['image']);
         $this->assertSame('https://schema.org/InStock', $decodedProduct['offers']['availability']);
-        $this->assertSame("SEO-SKU-{$suffix}", $decodedProduct['sku']);
+        $this->assertArrayNotHasKey('sku', $decodedProduct);
         $this->assertArrayNotHasKey('aggregateRating', $decodedProduct);
 
         // Even when an approved wholesale merchant visits the product page, JSON-LD keeps retail pricing only!

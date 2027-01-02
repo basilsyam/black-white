@@ -22,4 +22,16 @@ class AccountAudit extends Model
     {
         return $this->belongsTo(User::class, 'target_id');
     }
+
+    /**
+     * Return a localized human-readable label for the audit action.
+     */
+    public function actionLabel(): string
+    {
+        $actions = __('accounts.actions');
+
+        return is_array($actions) && isset($actions[$this->action])
+            ? $actions[$this->action]
+            : $this->action;
+    }
 }

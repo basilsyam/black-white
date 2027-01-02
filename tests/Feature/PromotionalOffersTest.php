@@ -109,6 +109,8 @@ class PromotionalOffersTest extends TestCase
             'can_repeat' => '1',
             'status' => 'draft',
             'allow_with_coupons' => '0',
+            'allow_limit_exception' => ($overrides['audience'] ?? 'retail') === 'retail' && ($overrides['offer_type'] ?? 'quantity_fixed_price') === 'quantity_fixed_price' ? '1' : '0',
+            'exception_max_quantity' => ($overrides['audience'] ?? 'retail') === 'retail' && ($overrides['offer_type'] ?? 'quantity_fixed_price') === 'quantity_fixed_price' ? (int) ($overrides['required_quantity'] ?? 10) : null,
         ], $overrides);
     }
 
@@ -253,6 +255,8 @@ class PromotionalOffersTest extends TestCase
                 'gift_selection_mode' => 'automatic',
                 'gift_price_comparison_basis' => 'original_price',
                 'gift_selection_priority' => 'highest_price',
+                'allow_limit_exception' => '1',
+                'exception_max_quantity' => 3,
                 'status' => 'active',
             ]))
             ->assertRedirect(route('admin.promotional-offers.show', $giftOffer));

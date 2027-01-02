@@ -196,11 +196,26 @@ if (picksRoot) {
     const dialog = picksRoot.querySelector('[data-picks-picker-dialog]');
     const pickerResults = picksRoot.querySelector('[data-picker-results]');
     let draggedRow = null;
+    const selectedPickerIds = new Set();
+    let pickerAbort = null;
+    let pickerTimer = null;
+    let filterTimer = null;
 
-    const showStatus = (msg) => {
+    const showStatus = (msg, type = 'success') => {
         if (!statusBox) return;
+        statusBox.className = `bw-alert bw-alert--${type}`;
         statusBox.textContent = msg;
         statusBox.hidden = !msg;
+    };
+
+    const syncPickerState = () => {
+        pickerResults?.querySelectorAll('[data-picker-checkbox]').forEach((cb) => {
+            cb.checked = selectedPickerIds.has(cb.value);
+        });
+        const countEl = pickerResults?.querySelector('[data-picker-selected-count]');
+        if (countEl) countEl.textContent = String(selectedPickerIds.size);
+        const submitBtn = pickerResults?.querySelector('[data-picker-submit]');
+        if (submitBtn) submitBtn.disabled = selectedPickerIds.size === 0;
     };
 
     const reloadList = async (url = picksRoot.dataset.indexUrl) => {
@@ -210,46 +225,89 @@ if (picksRoot) {
         const data = await res.json();
         listContainer.innerHTML = data.html;
         picksRoot.dataset.version = String(data.version);
+        if (data.summary) {
+            Object.entries(data.summary).forEach(([k, v]) => {
+                const el = picksRoot.querySelector(`[data-picks-stat="${k}"]`);
+                if (el) el.textContent = String(v);
+            });
+        }
     };
 
     const loadPicker = async (url = picksRoot.dataset.pickerUrl) => {
-        const res = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        pickerAbort?.abort();
+        pickerAbort = new AbortController();
+        const res = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: pickerAbort.signal });
         if (!res.ok) throw new Error(String(res.status));
         const data = await res.json();
         pickerResults.innerHTML = data.html;
+        syncPickerState();
     };
 
     picksRoot.querySelector('[data-open-picker]')?.addEventListener('click', async () => {
+        selectedPickerIds.clear();
         dialog?.showModal();
         await loadPicker();
     });
     picksRoot.querySelector('[data-close-picker]')?.addEventListener('click', () => dialog?.close());
 
-    picksRoot.querySelector('[data-picks-filter-form]')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const params = new URLSearchParams(new FormData(e.target));
-        await reloadList(`${picksRoot.dataset.indexUrl}?${params.toString()}`);
-    });
+    const filterForm = picksRoot.querySelector('[data-picks-filter-form]');
+    const runMainFilters = () => {
+        if (!filterForm) return;
+        const params = new URLSearchParams(new FormData(filterForm));
+        reloadList(`${picksRoot.dataset.indexUrl}?${params.toString()}`);
+    };
+    filterForm?.addEventListener('submit', (e) => { e.preventDefault(); runMainFilters(); });
+    filterForm?.querySelector('input[name="q"]')?.addEventListener('input', () => { clearTimeout(filterTimer); filterTimer = setTimeout(runMainFilters, 300); });
+    filterForm?.querySelectorAll('select').forEach((s) => s.addEventListener('change', runMainFilters));
+
     picksRoot.querySelector('[data-picks-clear]')?.addEventListener('click', async (e) => {
         e.preventDefault();
-        picksRoot.querySelector('[data-picks-filter-form]')?.reset();
+        filterForm?.reset();
         await reloadList(picksRoot.dataset.indexUrl);
     });
 
-    picksRoot.querySelector('[data-picker-search-form]')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const params = new URLSearchParams(new FormData(e.target));
-        await loadPicker(`${picksRoot.dataset.pickerUrl}?${params.toString()}`);
+    const pickerSearchForm = picksRoot.querySelector('[data-picker-search-form]');
+    const runPickerSearch = () => {
+        if (!pickerSearchForm) return;
+        const params = new URLSearchParams(new FormData(pickerSearchForm));
+        loadPicker(`${picksRoot.dataset.pickerUrl}?${params.toString()}`).catch((err) => {
+            if (err.name !== 'AbortError') showStatus(picksRoot.dataset.error, 'error');
+        });
+    };
+    pickerSearchForm?.addEventListener('submit', (e) => { e.preventDefault(); runPickerSearch(); });
+    pickerSearchForm?.querySelector('input[name="q"]')?.addEventListener('input', () => { clearTimeout(pickerTimer); pickerTimer = setTimeout(runPickerSearch, 300); });
+    pickerSearchForm?.querySelectorAll('select').forEach((s) => s.addEventListener('change', runPickerSearch));
+
+    pickerResults?.addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-picker-checkbox]');
+        if (cb) {
+            if (cb.checked) selectedPickerIds.add(cb.value);
+            else selectedPickerIds.delete(cb.value);
+            syncPickerState();
+            return;
+        }
+        const pageAll = e.target.closest('[data-picker-select-page]');
+        if (pageAll) {
+            pickerResults.querySelectorAll('[data-picker-checkbox]').forEach((box) => {
+                box.checked = pageAll.checked;
+                if (pageAll.checked) selectedPickerIds.add(box.value);
+                else selectedPickerIds.delete(box.value);
+            });
+            syncPickerState();
+        }
     });
 
     picksRoot.addEventListener('submit', async (e) => {
         const addForm = e.target.closest('[data-picker-add-form]');
         if (addForm) {
             e.preventDefault();
-            const res = await fetch(addForm.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: new FormData(addForm) });
+            if (selectedPickerIds.size === 0) return;
+            const fd = new FormData();
+            selectedPickerIds.forEach((id) => fd.append('product_ids[]', id));
+            const res = await fetch(addForm.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: fd });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) { showStatus(data.message || picksRoot.dataset.error); return; }
-            showStatus(data.message || '');
+            if (!res.ok) { showStatus(data.message || picksRoot.dataset.error, 'error'); return; }
+            showStatus(data.message || '', 'success');
             dialog?.close();
             await reloadList();
             return;

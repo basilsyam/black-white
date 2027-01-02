@@ -25,12 +25,36 @@
             </dl>
         </section>
     @elseif ($user->account_type === 'customer')
-        <section class="f16-box f16-box-header">
-            <div>
-                <strong>{{ $user->merchant_status ? __('f17.statuses.'.$user->merchant_status) : __('f17.entry_cta') }}</strong>
-                <p class="f15-hint">{{ __('f17.subtitle') }}</p>
+        @php
+            $mStatus = $user->merchant_status;
+            $mPillClass = match ($mStatus) {
+                'pending' => 'is-pending',
+                'rejected' => 'is-rejected',
+                'suspended' => 'is-suspended',
+                default => '',
+            };
+            $mHint = match ($mStatus) {
+                'pending' => __('f17.pending_card.body'),
+                'rejected' => __('f17.rejected_card.generic_reason'),
+                'suspended' => __('f17.suspended_card.body'),
+                default => __('f17.subtitle'),
+            };
+            $mCta = match ($mStatus) {
+                'rejected' => __('f17.reapply'),
+                'pending', 'suspended' => __('f17.nav_label'),
+                default => __('f17.entry_cta'),
+            };
+        @endphp
+        <section class="f16-box f16-merchant-banner">
+            <div class="f16-merchant-banner-body">
+                @if ($mStatus)
+                    <span class="f16-status-pill {{ $mPillClass }}">{{ __('f17.statuses.'.$mStatus) }}</span>
+                @else
+                    <strong>{{ __('f17.entry_cta') }}</strong>
+                @endif
+                <p class="f15-hint">{{ $mHint }}</p>
             </div>
-            <a href="{{ route('merchant.apply') }}" class="f15-btn-secondary">{{ $user->merchant_status ? __('f17.nav_label') : __('f17.entry_cta') }}</a>
+            <a href="{{ route('merchant.apply') }}" class="f15-btn-secondary">{{ $mCta }}</a>
         </section>
     @endif
 
@@ -48,6 +72,12 @@
             <span class="f16-stat-label">{{ __('f16.overview.favorites_label') }}</span>
             <strong class="f16-stat-value">{{ $stats['favorites'] }}</strong>
         </a>
+        @if (($loyaltyVisible ?? false) && $loyaltyAccount)
+            <a href="{{ route('account.points') }}" data-f16-tab="points" class="f16-stat-card is-highlight">
+                <span class="f16-stat-label">{{ __('loyalty.my_points') }}</span>
+                <strong class="f16-stat-value">{{ number_format($loyaltyAccount->balance_points) }}</strong>
+            </a>
+        @endif
     </div>
 
     <div class="f16-overview-grid">
@@ -71,7 +101,7 @@
                                 <span class="f16-meta">{{ $order->submitted_at?->timezone('Asia/Hebron')->format('Y-m-d') }}</span>
                             </div>
                             <div class="f16-recent-end">
-                                <span class="f16-badge f16-badge-{{ $order->status }}">{{ __('order.statuses.'.$order->status) }}</span>
+                                <span class="f16-badge f16-badge-{{ $order->status }}">{{ \App\Models\OrderStatus::labelFor($order->status) }}</span>
                                 <strong class="f16-amount"><bdi dir="ltr">{{ \App\Support\Money::fromAgorot($order->final_total_agorot) }} {{ __('ui.currency') }}</bdi></strong>
                             </div>
                         </li>

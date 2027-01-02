@@ -189,6 +189,45 @@ class CouponsTest extends TestCase
             ['variant_id' => $perfume->variants->first()->id, 'quantity' => 1],
         ], ['PERFUME'], null);
         $this->assertSame('minimum_order_not_satisfied', $belowMinimum['ineligible'][0]['reason']);
+        $this->assertSame(30000, $belowMinimum['ineligible'][0]['minimum_merchandise_agorot']);
+        $this->assertSame(20000, $belowMinimum['ineligible'][0]['current_merchandise_agorot']);
+        $this->assertSame(10000, $belowMinimum['ineligible'][0]['remaining_merchandise_agorot']);
+    }
+
+    public function test_coupon_minimum_message_explains_product_shortfall_without_counting_delivery_in_three_languages(): void
+    {
+        $product = $this->product('41.00');
+        $this->coupon(['code' => 'MIN50', 'minimum_merchandise_agorot' => 5000]);
+        $payload = [
+            'codes' => ['MIN50'],
+            'lines' => [['variant_id' => $product->variants->first()->id, 'quantity' => 1]],
+            'delivery_fee_agorot' => 2000,
+        ];
+
+        foreach (['ar' => 'رسوم التوصيل', 'en' => 'Delivery fees', 'he' => 'דמי המשלוח'] as $locale => $deliveryText) {
+            $response = $this->withSession(['locale' => $locale])->postJson('/coupons/validate', $payload);
+            $response
+                ->assertOk()
+                ->assertJsonPath('ineligible.0.reason', 'minimum_order_not_satisfied')
+                ->assertJsonPath('ineligible.0.minimum_merchandise_agorot', 5000)
+                ->assertJsonPath('ineligible.0.current_merchandise_agorot', 4100)
+                ->assertJsonPath('ineligible.0.remaining_merchandise_agorot', 900)
+                ->assertJsonPath('final_order_total_agorot', 6100)
+                ->assertJsonPath('ineligible.0.message', __('coupon.minimum_order_details', [
+                    'minimum' => '50.00', 'current' => '41.00', 'remaining' => '9.00',
+                ]));
+            $this->assertStringContainsString($deliveryText, $response->json('ineligible.0.message'));
+        }
+    }
+
+    public function test_checkout_explains_unknown_coupon_codes_in_each_language(): void
+    {
+        foreach (['ar', 'en', 'he'] as $locale) {
+            $this->withSession(['locale' => $locale])
+                ->get('/checkout')
+                ->assertOk()
+                ->assertSee(__('coupon.invalid_coupon'));
+        }
     }
 
     public function test_usage_limit_and_phone_limit_are_enforced_at_reservation(): void

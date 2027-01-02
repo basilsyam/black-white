@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasLocalizedAttributes;
+use App\Support\PublicCatalogCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,13 @@ class Category extends Model
 {
     use HasLocalizedAttributes;
     use SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::saved(static fn () => PublicCatalogCache::forgetCategories());
+        static::deleted(static fn () => PublicCatalogCache::forgetCategories());
+        static::restored(static fn () => PublicCatalogCache::forgetCategories());
+    }
 
     protected $fillable = [
         'parent_id',

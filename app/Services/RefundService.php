@@ -278,6 +278,7 @@ class RefundService
                 $lockedReview->update(['status' => 'completed']);
                 $lockedOrder->update(['requires_financial_review' => false]);
                 $updatedOrder = $this->financials->syncOrderFinancials($lockedOrder, $actor);
+                app(LoyaltyPointsService::class)->reverseForRefund($updatedOrder, $refund, $actor);
 
                 FinancialAudit::create([
                     'order_id' => $lockedOrder->id,

@@ -1,5 +1,7 @@
 # Business rules
 
+CU04 homepage product sections are presentation only. Manual membership never overrides publication, audience, available variant, or stock eligibility. Retail and wholesale price ranges use the respective effective discounted prices. Price range minima include the bound and maxima exclude it. A product may belong to multiple extra sections without duplication of the product record. Excel blank cells retain existing extra memberships on update, explicit N clears them, and named sections replace them.
+
 For order edits, the original and promotional unit prices and any manual merchandise price are distinct from coupon allocations. Exact line subtotals less their allocated discounts, plus net delivery, determine the order total. Manual prices are excluded from merchandise coupons. Released coupons are not silently reapplied on reconfirmation.
 
 Connectivity loss never authorizes offline commercial writes. Checkout refreshes the server quote on reconnect. Public SEO always exposes the retail audience.
@@ -15,6 +17,7 @@ Connectivity loss never authorizes offline commercial writes. Checkout refreshes
 - Phone and WhatsApp orders may be entered by authorized sales staff. The physical shop uses a separate system.
 - Catalog prices are stored as integer agorot (`retail_price_agorot`, `wholesale_price_agorot`) and converted with half-up rounding via `App\Support\Money`. Storefront responses and views strip wholesale prices for retail guests and non-approved or inactive merchants.
 - Stock is tracked exclusively at the `product_variants` level through `InventoryService` using `lockForUpdate()`, `idempotency_key` deduplication, and immutable `inventory_movements` records. Negative inventory is rejected. Display stock settings never exceed actual available stock.
+- A newly submitted order does not reserve stock. Manual adjustments may reflect actual inventory before confirmation. Confirmation locks variants, checks the current stock and deducts confirmed units atomically; already deducted quantities are not counted as reservations again. Coupon and promotion usage reservations are separate from stock.
 - Uploaded media is validated by actual binary content and MIME type (`JPEG`, `PNG`, `WebP` only; SVG and executables rejected), re-encoded via GD with EXIF stripping and responsive sizing, and stored on Laravel's configured `MEDIA_DISK` (`public` by default, S3/CDN compatible). Shared `media_assets` are deleted only when no `product_images` or `banners` reference them.
 - Live search and autocomplete respect publication, visibility, and audience pricing isolation (`retail` vs `wholesale`), and are rate-limited (`public-search`).
 - `PricingService` is the single source of truth for commercial prices. Percentages are stored in basis points (`0..10000`) and applied using exact integer half-up rounding (`Money::applyPercentageDiscount`). Fixed promotional prices cannot exceed the target variant's base price.

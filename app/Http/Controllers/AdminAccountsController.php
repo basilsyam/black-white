@@ -131,11 +131,82 @@ class AdminAccountsController extends Controller
         return $this->saved($request, 'admin.employees.show', $employee);
     }
 
-    public function audit()
+    public function audit(Request $request)
     {
         Gate::authorize('reports.view_audit');
+        $q = trim((string) $request->query('q', ''));
+        $action = trim((string) $request->query('action', ''));
 
-        return view('accounts.admin.audit', ['entries' => AccountAudit::with(['actor', 'target'])->latest('id')->paginate(25)]);
+        $query = AccountAudit::with(['actor:id,name,username', 'target:id,name,username'])->latest('id');
+        if ($action !== '') {
+            $query->where('action', $action);
+        }
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('action', 'like', "%{$q}%")
+                    ->orWhereHas('actor', fn ($a) => $a->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+                    ->orWhereHas('target', fn ($t) => $t->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"));
+            });
+        }
+
+        return view('accounts.admin.audit', [
+            'entries' => $query->paginate(25)->withQueryString(),
+            'q' => $q,
+            'action' => $action,
+        ]);
+    }
+
+    public function issueEmployeeResetLink(Request $request, User $employee, \App\Services\StaffRecoveryService $recovery)
+    {
+        abort_unless($request->user()?->account_type === 'owner', 403);
+        $data = $request->validate([
+            'staff_password' => ['required', 'string'],
+            'send_email' => ['nullable', 'boolean'],
+        ]);
+
+        $issued = $recovery->issueLinkForEmployee(
+            $request->user(),
+            $employee,
+            $data['staff_password'],
+            (bool) ($data['send_email'] ?? false),
+            app()->getLocale(),
+        );
+
+        return redirect()->route('admin.employees.show', $employee)
+            ->with('staff_one_time_link', $issued['url'])
+            ->with('staff_one_time_expires', $issued['expires_at']->timezone('Asia/Hebron')->format('H:i'))
+            ->with('notice', __('staff_auth.admin.reset_link_issued', [
+                'time' => $issued['expires_at']->timezone('Asia/Hebron')->format('H:i'),
+            ]));
+    }
+
+    public function setEmployeeTempPassword(Request $request, User $employee, \App\Services\StaffRecoveryService $recovery)
+    {
+        abort_unless($request->user()?->account_type === 'owner', 403);
+        $data = $request->validate([
+            'staff_password' => ['required', 'string'],
+            'temporary_password' => ['nullable', 'string', 'min:12', 'max:128'],
+        ]);
+
+        $issued = $recovery->setTemporaryPassword(
+            $request->user(),
+            $employee,
+            $data['staff_password'],
+            $data['temporary_password'] ?? null,
+        );
+
+        return redirect()->route('admin.employees.show', $employee)
+            ->with('staff_one_time_temp_password', $issued['temp_password'])
+            ->with('notice', __('staff_auth.admin.temp_password_set'));
+    }
+
+    public function revokeEmployeeSessions(Request $request, User $employee, \App\Services\StaffRecoveryService $recovery)
+    {
+        abort_unless($request->user()?->account_type === 'owner', 403);
+        $recovery->forceRevokeSessions($request->user(), $employee);
+
+        return redirect()->route('admin.employees.show', $employee)
+            ->with('notice', __('staff_auth.admin.sessions_revoked'));
     }
 
     private function saved(Request $request, string $route, User $user)

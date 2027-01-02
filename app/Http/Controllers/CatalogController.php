@@ -3,12 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Brand;
-use App\Models\Category;
 use App\Models\Product;
+use App\Models\PromotionalOffer;
+use App\Models\StoreSetting;
 use App\Services\CatalogService;
 use App\Services\HomePicksService;
 use App\Services\HomePriceFilterService;
+use App\Services\PromotionalOfferStorefrontService;
 use App\Support\PricingAudience;
+use App\Support\PublicCatalogCache;
+use App\Support\RequestSchema;
 use App\Support\StorefrontSeo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +28,8 @@ class CatalogController extends Controller
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
+            'ids' => ['nullable', 'array', 'max:50'],
+            'ids.*' => ['integer', 'min:1'],
             'type' => ['nullable', 'in:perfume,bakhoor,gift_box'],
             'brand_id' => ['nullable', 'integer', 'min:1'],
             'brands' => ['nullable', 'array', 'max:50'],
@@ -44,6 +50,9 @@ class CatalogController extends Controller
             throw ValidationException::withMessages(['max_price' => __('validation.gte.numeric', ['attribute' => 'max_price', 'value' => $filters['min_price']])]);
         }
         $audience = $this->audience->resolve($request->user());
+        $promotionalOffers = $collection === 'offers' && config('promotions.storefront_enabled', true) && RequestSchema::hasTable('promotional_offers')
+            ? app(PromotionalOfferStorefrontService::class)->paginateOffers($audience, null, 12, $request->user(), 'promotions_page')
+            : null;
         $products = $this->catalog->storefrontQuery($filters, $collection, $audience)
             ->without('categories')
             ->paginate(18)->withQueryString();
@@ -58,12 +67,12 @@ class CatalogController extends Controller
 
         if ($request->header('X-Catalog-Partial') === '1') {
             return response()->view('catalog.storefront.results', [
-                'products' => $products, 'audience' => $audience, 'catalogService' => $this->catalog, 'collection' => $collection,
-            ])->header('Cache-Control', 'private, no-store');
+                'products' => $products, 'audience' => $audience, 'catalogService' => $this->catalog, 'collection' => $collection, 'promotionalOffers' => $promotionalOffers,
+            ])->header('Cache-Control', 'private, no-store')->header('Vary', 'Cookie');
         }
 
-        $brands = Brand::visible()->orderBy('sort_order')->get();
-        $categories = Category::visible()->orderBy('sort_order')->get();
+        $brands = PublicCatalogCache::visibleBrands();
+        $categories = PublicCatalogCache::visibleCategories();
         $seo = app(StorefrontSeo::class);
         $brandIds = array_values(array_filter(array_map('intval', (array) $request->query('brands', []))));
         $singleBrandId = count($brandIds) === 1 ? $brandIds[0] : ($request->integer('brand_id') > 0 ? $request->integer('brand_id') : 0);
@@ -75,7 +84,7 @@ class CatalogController extends Controller
             default => $seo->collectionMetadata($collection ?? 'all'),
         };
 
-        return view('catalog.storefront.index', [
+        $response = response()->view('catalog.storefront.index', [
             'products' => $products,
             'seoMetadata' => $seoMetadata,
             'pageTitle' => $seoMetadata['title'] ?? null,
@@ -84,7 +93,10 @@ class CatalogController extends Controller
             'brands' => $brands,
             'categories' => $categories,
             'catalogService' => $this->catalog,
+            'promotionalOffers' => $promotionalOffers,
         ]);
+
+        return $collection === 'offers' ? $response->header('Cache-Control', 'private, no-store')->header('Vary', 'Cookie') : $response;
     }
 
     public function brands(Request $request)
@@ -99,7 +111,6 @@ class CatalogController extends Controller
             return response()->json([
                 'brands' => $brands->through(fn (Brand $brand) => [
                     'id' => $brand->id,
-                    'internal_code' => $brand->internal_code,
                     'name' => $brand->localized('name'),
                     'slug' => $brand->localized('slug'),
                     'description' => $brand->localized('description'),
@@ -155,8 +166,8 @@ class CatalogController extends Controller
             'brand' => $brand,
             'seoMetadata' => app(StorefrontSeo::class)->metadata($brand),
             'audience' => $audience,
-            'brands' => Brand::visible()->orderBy('sort_order')->get(),
-            'categories' => Category::visible()->orderBy('sort_order')->get(),
+            'brands' => PublicCatalogCache::visibleBrands(),
+            'categories' => PublicCatalogCache::visibleCategories(),
             'catalogService' => $this->catalog,
         ]);
     }
@@ -165,12 +176,46 @@ class CatalogController extends Controller
     {
         abort_unless($product->isPublishedNow(), 404);
 
+        $audience = $this->audience->resolve($request->user());
+        abort_unless(in_array($product->audience, [null, 'both', $audience], true), 404);
+
         $product->load(['brand', 'categories', 'activeVariants.offerAllocations.offer', 'images.mediaAsset']);
 
-        $audience = $this->audience->resolve($request->user());
         $presented = $this->catalog->presentProduct($product, $audience);
 
-        $recommendations = $this->catalog->similarProducts($product, 13);
+        $retailPurchaseLimit = 99;
+        if ($product->product_type === 'perfume' && $audience !== 'wholesale') {
+            $retailPurchaseLimit = StoreSetting::current()->effectiveRetailPerfumeLimit();
+            if (RequestSchema::hasTable('promotional_offers')
+                && RequestSchema::hasColumn('promotional_offers', 'allow_limit_exception')) {
+                $exceptionOffers = PromotionalOffer::query()
+                    ->where('audience', 'retail')
+                    ->where('targeting_mode', 'audience')
+                    ->where('allow_limit_exception', true)
+                    ->where('exception_max_quantity', '>', $retailPurchaseLimit)
+                    ->eligibleNow()
+                    ->with(['targets.category', 'targets.brand', 'targets.product', 'targets.variant.product', 'bundleItems'])
+                    ->get();
+
+                foreach ($exceptionOffers as $exOffer) {
+                    foreach ($product->activeVariants as $v) {
+                        if ($exOffer->matchesVariant($v, 'qualifying')) {
+                            $retailPurchaseLimit = max($retailPurchaseLimit, (int) $exOffer->exception_max_quantity);
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($request->expectsJson() && $request->boolean('compact')) {
+            return response()->json([
+                'audience' => $audience,
+                'product' => $presented,
+                'recommendations' => [],
+            ]);
+        }
+
+        $recommendations = $this->catalog->similarProducts($product, 13, $audience);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -188,6 +233,7 @@ class CatalogController extends Controller
             'product' => $product,
             'presented' => $presented,
             'audience' => $audience,
+            'retailPurchaseLimit' => $retailPurchaseLimit,
             'recommendations' => $recommendations,
             'catalogService' => $this->catalog,
         ]);
@@ -199,7 +245,8 @@ class CatalogController extends Controller
         $offset = $request->validate(['offset' => ['required', 'integer', 'min:12', 'max:120']])['offset'];
         $product->load('categories');
         $audience = $this->audience->resolve($request->user());
-        $items = $this->catalog->similarProducts($product, $offset + 13);
+        abort_unless(in_array($product->audience, [null, 'both', $audience], true), 404);
+        $items = $this->catalog->similarProducts($product, $offset + 13, $audience);
         $html = $items->slice($offset, 12)->map(fn (Product $item) => view('components.product-card', [
             'item' => $this->catalog->presentProduct($item, $audience),
         ])->render())->implode('');
@@ -211,6 +258,7 @@ class CatalogController extends Controller
     public function slug(string $slug)
     {
         $product = Product::published()
+            ->where(fn ($query) => $query->whereNull('audience')->orWhereIn('audience', ['both', 'retail']))
             ->where(fn ($query) => $query
                 ->where('slug_ar', $slug)
                 ->orWhere('slug_en', $slug)
@@ -245,7 +293,7 @@ class CatalogController extends Controller
         $gender = in_array($request->query('gender'), Product::PERFUME_GENDERS, true)
             ? $request->query('gender')
             : 'men';
-        $perPage = $request->integer('per_page', 12) === 6 ? 6 : 12;
+        $perPage = max(1, min(48, $request->integer('per_page', 12)));
         $page = max(1, $request->integer('page', 1));
         $audience = $this->audience->resolve($request->user());
 
@@ -289,12 +337,12 @@ class CatalogController extends Controller
         $audience = $this->audience->resolve($request->user());
 
         $paginator = $this->catalog
-            ->priceBracketQuery($selected->threshold_agorot, $audience)
+            ->priceBracketQuery($selected->threshold_agorot, $audience, $selected->minimum_agorot ?? 0)
             ->paginate($perPage, ['*'], 'f10_page', $page);
 
         if ($paginator->lastPage() > 0 && $page > $paginator->lastPage()) {
             $paginator = $this->catalog
-                ->priceBracketQuery($selected->threshold_agorot, $audience)
+                ->priceBracketQuery($selected->threshold_agorot, $audience, $selected->minimum_agorot ?? 0)
                 ->paginate($perPage, ['*'], 'f10_page', $paginator->lastPage());
         }
 

@@ -28,6 +28,7 @@ class BackupController extends Controller
 
     public function store(Request $request)
     {
+        Gate::authorize('backups.create');
         $record = $this->backups->createBackup($request->user(), 'manual');
 
         return $request->expectsJson()
@@ -40,6 +41,14 @@ class BackupController extends Controller
         Gate::authorize('backups.view');
         $ok = $this->backups->verifyArchive($backup);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $ok,
+                'backup' => $backup->fresh(),
+                'message' => $ok ? __('reports.backup_verified') : __('reports.backup_verification_failed'),
+            ]);
+        }
+
         return redirect()->route('admin.backups.index')
             ->with('notice', $ok ? __('reports.backup_verified') : __('reports.backup_verification_failed'));
     }
@@ -47,7 +56,14 @@ class BackupController extends Controller
     public function download(BackupRecord $backup)
     {
         Gate::authorize('backups.download');
-        abort_unless($backup->disk_path && is_file($backup->disk_path), 404);
+        abort_unless(
+            $backup->status === 'completed_verified'
+            && $backup->verification_status === 'verified'
+            && (int) $backup->size_bytes > 0
+            && $backup->disk_path
+            && is_file($backup->disk_path),
+            404
+        );
 
         return response()->download($backup->disk_path, $backup->filename);
     }

@@ -40,6 +40,17 @@ return [
     ],
 
     'fields' => [
+        'targeting_mode' => 'Targeting Mode',
+        'targeted_merchants' => 'Targeted Approved Merchants',
+        'qualifying_grouping' => 'Quantity Grouping Rule',
+        'spend_threshold' => 'Minimum Spend Threshold (₪)',
+        'retail_gift_min_price' => 'Retail Gift Min Price (₪)',
+        'retail_gift_max_price' => 'Retail Gift Max Price (₪)',
+        'wholesale_gift_min_price' => 'Wholesale Gift Min Price (₪)',
+        'wholesale_gift_max_price' => 'Wholesale Gift Max Price (₪)',
+        'stacking_policy' => 'Offer Stacking Policy',
+        'allow_limit_exception' => 'Allow exceeding base retail perfume purchase limit during this offer',
+        'exception_max_quantity' => 'Maximum paid units allowed under exception',
         'name_ar' => 'Offer Name (Arabic)',
         'name_en' => 'Offer Name (English)',
         'name_he' => 'Offer Name (Hebrew)',
@@ -89,12 +100,28 @@ return [
     'audiences' => [
         'retail' => 'Retail Customers',
         'wholesale' => 'Approved Wholesale Merchants',
+        'both' => 'Both Retail and Wholesale',
     ],
+    'targeting_modes' => [
+        'audience' => 'Public by Selected Audience',
+        'specific_merchants' => 'Private to Specific Merchants Only',
+    ],
+    'groupings' => [
+        'per_variant' => 'Same Product & Same Size (per variant)',
+        'any_matching' => 'Any Matching Items in Qualifying Scope',
+    ],
+    'stacking_policies' => [
+        'stack_different_items' => 'Allow stacking on different items / spend threshold',
+        'exclusive_order' => 'Exclusive (do not combine with other promotional offers)',
+        'no_spend_threshold' => 'Stack different items only (block spend-threshold gift)',
+    ],
+    'search_merchants' => 'Search merchant by name or email...',
 
     'types' => [
         'quantity_fixed_price' => 'Quantity for Fixed Price',
         'buy_x_get_y_gift' => 'Buy X Get Y Gift',
         'fixed_price_bundle' => 'Fixed-Price Product Bundle',
+        'spend_threshold_gift' => 'Spend Threshold Gift',
     ],
 
     'statuses' => [
@@ -103,6 +130,7 @@ return [
         'paused' => 'Paused',
         'scheduled' => 'Scheduled',
         'expired' => 'Expired',
+        'archived' => 'Archived',
     ],
 
     'scopes' => [
@@ -143,6 +171,9 @@ return [
         'updated' => 'Offer updated',
         'activated' => 'Offer activated',
         'paused' => 'Offer paused',
+        'archived' => 'Offer archived',
+        'restored' => 'Offer restored',
+        'duplicated' => 'Offer duplicated',
     ],
 
     'preview' => [
@@ -150,6 +181,7 @@ return [
         'quantity_headline' => 'Every :qty qualifying units for :price ₪ total',
         'gift_headline' => 'Buy :buy and get :gift as a gift',
         'bundle_headline' => 'Selected product bundle for :price ₪ total',
+        'spend_headline' => 'Spend :amount ₪ and get a free gift',
         'qualifying_line' => 'Qualifying scope: :scope',
         'gift_pool_line' => 'Eligible gift pool: :pool',
         'gift_selection_line' => 'Gift selection: :mode — Comparison: :basis — Priority: :priority',
@@ -167,7 +199,15 @@ return [
         'validation_failed' => 'Could not generate preview. Please complete the required fields validly.',
     ],
 
+    'retail_perfume_limit_label' => 'Base retail perfume limit (per size per order)',
+    'spend_progress_remaining' => ':amount ₪ remaining to unlock your gift from :offer',
+    'fix_limit_btn' => 'Adjust to allowed quantity (:limit)',
     'errors' => [
+        'both_audience_spend_only' => 'Targeting both audiences is only supported for spend-threshold gift offers.',
+        'specific_merchants_wholesale_only' => 'Targeting specific merchants is only supported for wholesale offers.',
+        'limit_exception_retail_only' => 'Purchase limit exception is only supported for public retail offers.',
+        'exception_max_required' => 'Please specify the maximum paid quantity allowed by this exception.',
+        'retail_limit_exception_required' => 'This offer requires :needed units which exceeds the base retail limit (:limit); enable the limit exception with a sufficient cap.',
         'ends_after_starts' => 'End date must be strictly after start date.',
         'per_customer_exceeds_total' => 'Per-customer usage limit cannot exceed the total usage limit.',
         'price_must_be_positive' => 'Price must be greater than zero.',
@@ -181,8 +221,7 @@ return [
     ],
 
     'storefront' => [
-        'nav_link' => 'Special Promotions',
-        'retail_title' => 'Special Promotional Offers',
+        'retail_title' => 'Offers',
         'wholesale_title' => 'Wholesale Merchant Promotions',
         'retail_subtitle' => 'Explore quantity deals, gift promotions, and curated bundles for retail customers.',
         'wholesale_subtitle' => 'Dedicated promotional campaigns available exclusively to approved wholesale accounts.',
@@ -191,7 +230,6 @@ return [
         'empty_retail' => 'There are currently no active promotional offers for retail customers.',
         'empty_wholesale' => 'There are currently no active wholesale promotions for your merchant account.',
         'browse_catalog' => 'Browse Products',
-        'all_types' => 'All Offer Types',
         'filter_by_type' => 'Filter by offer type',
         'valid_until' => 'Valid until :date',
         'starts_from' => 'Starts :date',
@@ -281,9 +319,9 @@ return [
     'returns' => [
         'reason_category' => 'Reason category',
         'reason_categories' => [
-            'change_of_mind' => 'Change of mind / unopened sound product',
-            'defect' => 'Manufacturing defect / damaged',
-            'store_error' => 'Store error',
+            'defect' => 'Defect or issue upon receipt',
+            'store_error' => 'Store error / item mismatch',
+            'change_of_mind' => 'Administrative exception (special approval outside standard policy)',
         ],
         'unopened_confirmed' => 'Confirm product is unopened, unused, and in original packaging',
         'shipping_bearer_label' => 'Shipping cost bearer',

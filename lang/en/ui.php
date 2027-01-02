@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'brand_name' => 'Black & White',
+    'back_to_top' => 'Back to top',
+    'currency' => '₪',
     'shop' => 'Perfume shop',
     'home' => 'Home',
     'navigation' => 'Main navigation',
@@ -40,6 +43,8 @@ return [
         'created' => 'Created',
         'verify' => 'Verify',
         'download' => 'Download',
+        'export' => 'Export Products',
+        'filter' => 'Filter',
         'restore' => 'Restore',
         'pending_new_order_minutes' => 'Pending New Order Minutes',
         'pending_awaiting_minutes' => 'Awaiting Customer Response Minutes',
@@ -214,8 +219,20 @@ return [
         'changes_requested' => 'Changes Requested',
         'no_agreement' => 'No Agreement',
         'void_reason' => 'Void reason',
+        'confirm' => 'Confirm',
+        'reset' => 'Reset',
+        'storefront' => 'Storefront',
+        'manual_admin' => 'Manual (Admin)',
+        'sources' => [
+            'website' => 'Website',
+            'whatsapp' => 'WhatsApp',
+            'phone' => 'Phone',
+            'manual_online' => 'Manual Online',
+        ],
     ],
     'alerts' => [
+        'status' => 'Status',
+        'notice' => 'Notice',
         'success' => 'Success',
         'error' => 'Error',
         'warning' => 'Warning',

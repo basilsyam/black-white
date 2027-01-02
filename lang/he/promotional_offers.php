@@ -40,6 +40,17 @@ return [
     ],
 
     'fields' => [
+        'targeting_mode' => 'מצב מיקוד',
+        'targeted_merchants' => 'סוחרים מאושרים נבחרים',
+        'qualifying_grouping' => 'חישוב כמות מזכה',
+        'spend_threshold' => 'סכום מינימום להזמנה (₪)',
+        'retail_gift_min_price' => 'מחיר מינימום למתנת קמעונאות (₪)',
+        'retail_gift_max_price' => 'תקרת מחיר למתנת קמעונאות (₪)',
+        'wholesale_gift_min_price' => 'מחיר מינימום למתנת סיטונאות (₪)',
+        'wholesale_gift_max_price' => 'תקרת מחיר למתנת סיטונאות (₪)',
+        'stacking_policy' => 'מדיניות צבירת מבצעים',
+        'allow_limit_exception' => 'אפשר חריגה ממגבלת הרכישה הבסיסית במהלך המבצע',
+        'exception_max_quantity' => 'כמות מרבית מותרת לתשלום בחריגה',
         'name_ar' => 'שם המבצע (ערבית)',
         'name_en' => 'שם המבצע (אנגלית)',
         'name_he' => 'שם המבצע (עברית)',
@@ -89,12 +100,28 @@ return [
     'audiences' => [
         'retail' => 'לקוחות קמעונאיים',
         'wholesale' => 'סוחרים מאושרים (סיטונאות)',
+        'both' => 'קמעונאות וסיטונאות יחד',
     ],
+    'targeting_modes' => [
+        'audience' => 'כללי לפי קהל היעד',
+        'specific_merchants' => 'פרטי לסוחרים נבחרים בלבד',
+    ],
+    'groupings' => [
+        'per_variant' => 'אותו מוצר ואותו גודל (לפי וריאנט)',
+        'any_matching' => 'כל הפריטים התואמים בתחולה',
+    ],
+    'stacking_policies' => [
+        'stack_different_items' => 'אפשר צבירה על מוצרים שונים / סכום קנייה',
+        'exclusive_order' => 'בלעדי (ללא צבירה עם מבצעים אחרים)',
+        'no_spend_threshold' => 'צבירה על מוצרים שונים ללא סכום קנייה',
+    ],
+    'search_merchants' => 'חפש סוחר לפי שם או אימייל...',
 
     'types' => [
         'quantity_fixed_price' => 'מבצע כמות במחיר קבוע',
         'buy_x_get_y_gift' => 'קנה וקבל מתנה',
         'fixed_price_bundle' => 'חבילת מוצרים במחיר קבוע',
+        'spend_threshold_gift' => 'קנייה בסכום מזכה במתנה',
     ],
 
     'statuses' => [
@@ -103,6 +130,7 @@ return [
         'paused' => 'מושהה',
         'scheduled' => 'מתוזמן',
         'expired' => 'פג תוקף',
+        'archived' => 'בארכיון',
     ],
 
     'scopes' => [
@@ -143,6 +171,9 @@ return [
         'updated' => 'עדכון מבצע',
         'activated' => 'הפעלת מבצע',
         'paused' => 'השהיית מבצע',
+        'archived' => 'העברת מבצע לארכיון',
+        'restored' => 'שחזור מבצע',
+        'duplicated' => 'שכפול מבצע',
     ],
 
     'preview' => [
@@ -150,6 +181,7 @@ return [
         'quantity_headline' => 'כל :qty יחידות מזכות במחיר כולל של :price ₪',
         'gift_headline' => 'קנה :buy וקבל :gift במתנה',
         'bundle_headline' => 'חבילת מוצרים נבחרת במחיר כולל של :price ₪',
+        'spend_headline' => 'קנה ב-:amount ₪ וקבל מתנה',
         'qualifying_line' => 'תחולה מזכה: :scope',
         'gift_pool_line' => 'פריטים זכאים למתנה: :pool',
         'gift_selection_line' => 'בחירת מתנה: :mode — השוואה לפי: :basis — עדיפות: :priority',
@@ -167,7 +199,15 @@ return [
         'validation_failed' => 'לא ניתן ליצור תצוגה מקדימה. יש למלא את שדות החובה כראוי.',
     ],
 
+    'retail_perfume_limit_label' => 'מגבלת רכישה בסיסית לבשמים בקמעונאות (לכל גודל בהזמנה)',
+    'spend_progress_remaining' => 'נותרו :amount ₪ לקבלת המתנה ממבצע :offer',
+    'fix_limit_btn' => 'עדכן לכמות המותרת (:limit)',
     'errors' => [
+        'both_audience_spend_only' => 'פנייה לשני הקהלים יחד נתמכת רק במבצעי סכום קנייה.',
+        'specific_merchants_wholesale_only' => 'בחירת סוחרים ספציפיים נתמכת רק במבצעי סיטונאות.',
+        'limit_exception_retail_only' => 'חריגת מגבלת רכישה נתמכת רק במבצעי קמעונאות כלליים.',
+        'exception_max_required' => 'יש לציין כמות מקסימלית מותרת לחריגה.',
+        'retail_limit_exception_required' => 'המבצע דורש :needed יחידות מעל המגבלה הבסיסית (:limit); יש להפעיל חריגת מגבלה עם תקרה מתאימה.',
         'ends_after_starts' => 'תאריך הסיום חייב להיות מאוחר מתאריך ההתחלה.',
         'per_customer_exceeds_total' => 'מגבלת השימוש ללקוח אינה יכולה לעלות על המגבלה הכוללת.',
         'price_must_be_positive' => 'המחיר חייב להיות גדול מאפס.',
@@ -181,8 +221,7 @@ return [
     ],
 
     'storefront' => [
-        'nav_link' => 'קמפיינים ומבצעים',
-        'retail_title' => 'מבצעים וקמפיינים מיוחדים',
+        'retail_title' => 'מבצעים',
         'wholesale_title' => 'מבצעי סיטונאות לסוחרים מאושרים',
         'retail_subtitle' => 'גלו מבצעי כמות, הטבות מתנה וחבילות נבחרות ללקוחות קמעונאיים.',
         'wholesale_subtitle' => 'מבצעים ייעודיים הזמינים אך ורק לחשבונות סוחרים מאושרים ופעילים.',
@@ -191,7 +230,6 @@ return [
         'empty_retail' => 'אין כעת מבצעים מיוחדים פעילים ללקוחות קמעונאיים.',
         'empty_wholesale' => 'אין כעת מבצעי סיטונאות פעילים עבור חשבון הסוחר שלך.',
         'browse_catalog' => 'לצפייה במוצרים',
-        'all_types' => 'כל סוגי המבצעים',
         'filter_by_type' => 'סינון לפי סוג מבצע',
         'valid_until' => 'בתוקף עד :date',
         'starts_from' => 'מתחיל ב-:date',
@@ -281,9 +319,9 @@ return [
     'returns' => [
         'reason_category' => 'סיווג סיבה',
         'reason_categories' => [
-            'change_of_mind' => 'חרטה / מוצר תקין וסגור',
-            'defect' => 'פגם ייצור או נזק',
-            'store_error' => 'טעות של החנות',
+            'defect' => 'פגם או בעיה בעת הקבלה',
+            'store_error' => 'טעות של החנות / אי התאמה להזמנה',
+            'change_of_mind' => 'חריג ניהולי (אישור מיוחד מחוץ למדיניות הרגילה)',
         ],
         'unopened_confirmed' => 'אישור שהמוצר לא נפתח, לא היה בשימוש ובאריזתו המקורית',
         'shipping_bearer_label' => 'נושא בעלות המשלוח',

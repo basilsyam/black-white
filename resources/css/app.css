@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 @import './f01-fonts.css';
-@import './cairo.css';
+@import './tajawal.css';
 @import './f01.css';
 @import './f02.css';
 @import './home-section-banner.css';
@@ -16,6 +16,7 @@
 @import './f19.css';
 @import './storefront-ui.css';
 @import './promotional-offers.css';
+@import './store-motion.css';
 
 .f01-hero { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 85vh; overflow: hidden; color: #fff; background: #111; }
 @media (orientation: portrait) and (max-width: 599px) { .f01-hero { aspect-ratio: 9 / 16; max-height: 82vh; } }
@@ -191,4 +192,171 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     .phone-field__pair {
         grid-template-columns: 1fr;
     }
+}
+
+/* === DRY Active State Tokens & Storefront Overrides (Light & Dark) === */
+:root {
+    --bw-active-bg: linear-gradient(160deg, #f5ebd8 0%, #ead6b0 100%);
+    --bw-active-border: #b58946;
+    --bw-active-text: #141414;
+    --bw-active-shadow: 0 6px 18px rgba(181, 137, 70, 0.22);
+}
+html[data-theme="dark"] {
+    --bw-active-bg: linear-gradient(160deg, #4b381b 0%, #241b0d 100%);
+    --bw-active-border: #e2bc79;
+    --bw-active-text: #ffffff;
+    --bw-active-shadow: 0 6px 20px rgba(226, 188, 121, 0.28);
+}
+
+/* Unified DRY active highlight across filters, tabs, pagination & cards */
+.f09-tab[aria-pressed="true"],
+.f10-filter-btn[aria-pressed="true"],
+.f10-filter-card[aria-pressed="true"],
+[data-home-page][aria-current="page"],
+.pagination .active > span,
+.pagination .active > a {
+    background: var(--bw-active-bg) !important;
+    border-color: var(--bw-active-border) !important;
+    color: var(--bw-active-text) !important;
+    box-shadow: var(--bw-active-shadow) !important;
+    font-weight: 700;
+}
+
+/* Luxury editorial storefront navigation (clean typography, no pill-bubble clutter) */
+.f01-nav {
+    gap: .4rem 1.85rem !important;
+}
+.f01-nav a {
+    position: relative;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: .55rem .2rem !important;
+    font-weight: 600;
+    letter-spacing: .01em;
+    transition: color 180ms ease;
+}
+.f01-nav a::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--bw-active-border, #b58946);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 200ms ease;
+}
+.f01-nav a:hover {
+    color: var(--bw-active-border, #b58946) !important;
+}
+.f01-nav a[aria-current="page"],
+.f01-nav a.is-active {
+    color: var(--bw-active-border, #b58946) !important;
+    font-weight: 700;
+}
+.f01-nav a[aria-current="page"]::after,
+.f01-nav a.is-active::after,
+.f01-nav a:hover::after {
+    transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .f01-nav a, .f01-nav a::after { transition: none; }
+}
+
+/* Global overflow guard & table protection across all storefront viewports */
+html, body {
+    overflow-x: clip;
+    max-width: 100%;
+}
+.bw-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.bw-col-nowrap { white-space: nowrap !important; }
+
+/* Back-to-top floating button (FIX-048) */
+.bw-back-to-top {
+    position: fixed;
+    inset-block-end: calc(1.25rem + env(safe-area-inset-bottom));
+    inset-inline-end: 1.25rem;
+    z-index: 40;
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    background: var(--f01-surface, #fff);
+    color: var(--f01-text, #111);
+    border: 1px solid var(--bw-active-border, #b58946);
+    box-shadow: 0 6px 18px rgb(0 0 0 / .14);
+    cursor: pointer;
+    transition: transform .18s ease, background-color .18s ease, color .18s ease;
+}
+.bw-back-to-top[hidden] { display: none !important; }
+.bw-back-to-top:hover {
+    background: var(--bw-active-border, #b58946);
+    color: #fff;
+    transform: translateY(-2px);
+}
+@media (max-width: 760px) {
+    body:has(.f11-mobile-buy) .bw-back-to-top {
+        inset-block-end: calc(5.25rem + env(safe-area-inset-bottom));
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bw-back-to-top { transition: none; }
+}
+
+/* Ensure FIX-033 rectangular price cards override legacy f08.css pill rules */
+.f10-filters.f10-cards-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: .85rem !important;
+}
+.f10-filter-btn.f10-filter-card {
+    display: grid !important;
+    place-items: center !important;
+    border-radius: 14px !important;
+    min-height: 5.75rem !important;
+    padding: .9rem 1rem !important;
+    width: 100% !important;
+}
+@media (max-width: 1024px) {
+    .f10-filters.f10-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* === DRY Global Close (X) Button Styling === */
+.f05-close,
+[data-f01-close],
+.bw-close-btn {
+    display: inline-grid !important;
+    place-items: center !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    line-height: 1 !important;
+    transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease, transform 140ms ease;
+}
+.f05-close:hover,
+[data-f01-close]:hover,
+.bw-close-btn:hover {
+    border-color: var(--bw-active-border, #b58946);
+    color: var(--bw-active-border, #b58946);
+}
+.f05-close:active,
+[data-f01-close]:active,
+.bw-close-btn:active {
+    transform: scale(0.94);
+}
+@media (min-width: 701px) {
+    .f05-close { display: none !important; }
 }

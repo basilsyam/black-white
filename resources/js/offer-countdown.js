@@ -25,12 +25,14 @@ function update() {
         label.hidden=false;
         const minutes=Math.ceil((end-(clock.server+performance.now()-clock.origin))/60000);
         if(minutes<=0) {
-            label.textContent=label.dataset.expired;
+            label.hidden=true;
+            label.textContent='';
             const card=label.closest('[data-product-card]');
             card.querySelector('[data-card-add]').disabled=true;
             card.querySelector('[data-card-price]').textContent='—';
             card.querySelector('[data-card-old]').hidden=true;
             card.querySelector('[data-card-discount]').hidden=true;
+            const sav=card.querySelector('[data-card-savings]'); if(sav) sav.hidden=true;
             if (!label.dataset.refreshed) {
                 label.dataset.refreshed='1';
                 if(home?.contains(card))refreshHome();

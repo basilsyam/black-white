@@ -4,6 +4,8 @@
         <h1>{{ $content['title'] }}</h1>
         @if ($page === 'contact')
             <p class="contact-intro">{{ __('footer.intro') }}</p>
+        @elseif (!empty($content['intro']))
+            <p class="info-intro">{{ $content['intro'] }}</p>
         @endif
         @if (count($content['sections']) > 1)
             <nav aria-label="{{ $content['title'] }}">
@@ -15,9 +17,21 @@
         @foreach ($content['sections'] as $index => $section)
             <section id="section-{{ $index }}">
                 <h2>{{ $section[0] }}</h2>
-                <p>{{ $section[1] }}</p>
+                @if (!empty($section[1]))
+                    <p>{{ $section[1] }}</p>
+                @endif
+                @if (!empty($section[2]) && is_array($section[2]))
+                    <ul>
+                        @foreach ($section[2] as $bullet)
+                            <li>{{ $bullet }}</li>
+                        @endforeach
+                    </ul>
+                @endif
             </section>
         @endforeach
+        @if (!empty($content['closing']))
+            <p class="info-closing">{{ $content['closing'] }}</p>
+        @endif
         @if ($page === 'contact')
             <div class="contact-grid">
                 @if ($storeLinks->get('whatsapp'))

@@ -31,4 +31,21 @@ return [
     'sheet_payments' => 'תשלומים',
     'sheet_refunds' => 'החזרים',
     'sheet_info' => 'מידע דוח',
+    'backup_ui' => [
+        'types' => ['manual' => 'ידני', 'scheduled' => 'מתוזמן', 'daily' => 'יומי'],
+        'statuses' => [
+            'completed_verified' => 'הושלם ואומת',
+            'completed' => 'הושלם',
+            'failed' => 'נכשל',
+            'pending' => 'בתהליך',
+        ],
+        'verifications' => [
+            'verified' => 'מאומת',
+            'failed' => 'האימות נכשל',
+            'pending' => 'ממתין',
+        ],
+        'empty' => 'עדיין לא נרשמו גיבויים.',
+        'creating' => 'יוצר גיבוי...',
+        'verifying' => 'מאמת...',
+    ],
 ];

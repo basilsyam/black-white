@@ -52,8 +52,10 @@ class OfferService
      */
     public function previewTargets(array $data, ?int $excludeOfferId = null): array
     {
-        $count = $this->targetQuery($data)->count();
-        $variants = $this->targetQuery($data)->with('product')->orderBy('id')->limit(20)->get();
+        $baseQuery = $this->targetQuery($data);
+        $count = (clone $baseQuery)->count();
+        $productCount = (int) (clone $baseQuery)->distinct('product_id')->count('product_id');
+        $variants = (clone $baseQuery)->with(['product.images.mediaAsset'])->orderBy('id')->limit(20)->get();
         $variantIds = $variants->pluck('id')->all();
         $conflicts = ['retail' => collect(), 'wholesale' => collect()];
 
@@ -74,6 +76,7 @@ class OfferService
         return [
             'variants' => $variants,
             'variant_count' => $count,
+            'product_count' => $productCount,
             'conflicts' => $conflicts,
         ];
     }
@@ -174,8 +177,8 @@ class OfferService
     public function updateVariantBasePrices(
         User $actor,
         ProductVariant $variant,
-        int $newRetailAgorot,
-        int $newWholesaleAgorot,
+        ?int $newRetailAgorot,
+        ?int $newWholesaleAgorot,
         bool $deactivateInvalidFixedOffers = false,
         ?int $expectedVersion = null
     ): ProductVariant {
@@ -203,6 +206,12 @@ class OfferService
                 $audience = $allocation->audience;
                 $method = $offer->{"{$audience}_method"};
                 $value = (int) $offer->{"{$audience}_value"};
+
+                if ($newPrices[$audience] === null) {
+                    throw ValidationException::withMessages([
+                        "{$audience}_price" => __('pricing.audience_required').' — '.$offer->localized('name'),
+                    ]);
+                }
 
                 if ($method === 'fixed_price' && $value > $newPrices[$audience]) {
                     if (! $deactivateInvalidFixedOffers) {
@@ -295,13 +304,21 @@ class OfferService
         if (empty($data['f07_contract']) || ! empty($data['review_replacements']) || ($data['status'] ?? 'active') !== 'active') {
             return;
         }
+        $conflictCount = 0;
         foreach (['retail', 'wholesale'] as $audience) {
             if (empty($data[$audience.'_enabled']) || ! ($data[$audience.'_active'] ?? true)) {
                 continue;
             }
-            if (OfferVariantAllocation::whereIn('variant_id', $variants->pluck('id'))->where('audience', $audience)->where('is_active', true)->when($exclude, fn ($q) => $q->where('offer_id', '!=', $exclude))->exists()) {
-                throw ValidationException::withMessages(['review_replacements' => __('f07.acknowledge')]);
-            }
+            $conflictCount += OfferVariantAllocation::whereIn('variant_id', $variants->pluck('id'))
+                ->where('audience', $audience)
+                ->where('is_active', true)
+                ->when($exclude, fn ($q) => $q->where('offer_id', '!=', $exclude))
+                ->count();
+        }
+        if ($conflictCount > 0) {
+            throw ValidationException::withMessages([
+                'review_replacements' => __('f07.replacement_required_error', ['count' => $conflictCount]),
+            ]);
         }
     }
 
@@ -415,12 +432,14 @@ class OfferService
             'retail_enabled' => (bool) ($data['retail_enabled'] ?? false),
             'retail_method' => $data['retail_method'] ?? null,
             'retail_value' => $data['retail_value'] ?? null,
+            'retail_with_direct_discount' => (bool) ($data['retail_with_direct_discount'] ?? false),
             'retail_active' => (bool) ($data['retail_active'] ?? true),
             'retail_starts_at' => $data['retail_starts_at'] ?? null,
             'retail_ends_at' => $data['retail_ends_at'] ?? null,
             'wholesale_enabled' => (bool) ($data['wholesale_enabled'] ?? false),
             'wholesale_method' => $data['wholesale_method'] ?? null,
             'wholesale_value' => $data['wholesale_value'] ?? null,
+            'wholesale_with_direct_discount' => (bool) ($data['wholesale_with_direct_discount'] ?? false),
             'wholesale_active' => (bool) ($data['wholesale_active'] ?? true),
             'wholesale_starts_at' => $data['wholesale_starts_at'] ?? null,
             'wholesale_ends_at' => $data['wholesale_ends_at'] ?? null,

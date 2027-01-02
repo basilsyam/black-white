@@ -20,14 +20,14 @@
                     <td><bdi dir="auto">{{ $account->bank_name }}</bdi></td>
                     <td><bdi dir="auto">{{ $account->account_holder }}</bdi></td>
                     <td><bdi dir="ltr">{{ $account->account_number }}</bdi></td>
-                    <td>{{ $account->is_active && ! $account->trashed() ? '✓' : '—' }}</td>
+                    <td><span class="cu03-stock-badge">{{ $account->is_active && ! $account->trashed() ? __('accounts.active') : __('accounts.inactive') }}</span></td>
                     <td>
                         @if (! $account->trashed())
                             <a href="{{ route('admin.transfer-accounts.edit', $account) }}">{{ __('catalog.edit') }}</a>
                             <form method="post" action="{{ route('admin.transfer-accounts.toggle', $account) }}">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit">{{ $account->is_active ? 'Disable' : 'Enable' }}</button>
+                                <button type="submit">{{ $account->is_active ? __('accounts.inactive') : __('accounts.active') }}</button>
                             </form>
                             <form method="post" action="{{ route('admin.transfer-accounts.archive', $account) }}">
                                 @csrf

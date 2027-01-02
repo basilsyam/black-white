@@ -156,7 +156,14 @@ class MediaService
             })
             ->exists();
 
-        if ($usedInProducts || $usedInBanners) {
+        $usedInSections = \App\Support\RequestSchema::hasTable('homepage_sections')
+            && \App\Models\HomepageSection::query()->where(function ($q) use ($asset) {
+                foreach (\App\Models\HomepageSection::DEVICES as $device) {
+                    $q->orWhere("{$device}_media_id", $asset->id);
+                }
+            })->exists();
+
+        if ($usedInProducts || $usedInBanners || $usedInSections) {
             return;
         }
 

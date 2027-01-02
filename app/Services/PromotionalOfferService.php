@@ -9,9 +9,11 @@ use App\Models\ProductVariant;
 use App\Models\PromotionalOffer;
 use App\Models\PromotionalOfferAudit;
 use App\Models\PromotionalOfferBundleItem;
+use App\Models\PromotionalOfferMerchant;
 use App\Models\PromotionalOfferTarget;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\RequestSchema;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -29,6 +31,7 @@ class PromotionalOfferService
 
             $this->syncTargets($offer, $payload['targets'] ?? []);
             $this->syncBundleItems($offer, $payload['bundle_items'] ?? []);
+            $this->syncTargetedMerchants($offer, $payload['targeted_merchant_ids'] ?? []);
 
             PromotionalOfferAudit::create([
                 'promotional_offer_id' => $offer->id,
@@ -65,6 +68,7 @@ class PromotionalOfferService
 
             $this->syncTargets($locked, $payload['targets'] ?? []);
             $this->syncBundleItems($locked, $payload['bundle_items'] ?? []);
+            $this->syncTargetedMerchants($locked, $payload['targeted_merchant_ids'] ?? []);
 
             $locked->refresh();
 
@@ -243,6 +247,7 @@ class PromotionalOfferService
             'description_en' => $payload['description_en'],
             'description_he' => $payload['description_he'],
             'audience' => $payload['audience'],
+            'targeting_mode' => $payload['targeting_mode'] ?? 'audience',
             'offer_type' => $payload['offer_type'],
             'qualifying_scope' => $payload['qualifying_scope'] ?? null,
             'status' => $payload['status'] ?? 'draft',
@@ -252,11 +257,18 @@ class PromotionalOfferService
             'max_total_uses' => $payload['max_total_uses'] ?? null,
             'max_uses_per_customer' => $payload['max_uses_per_customer'] ?? null,
             'allow_with_coupons' => (bool) ($payload['allow_with_coupons'] ?? false),
+            'allow_with_other_offers' => (bool) ($payload['allow_with_other_offers'] ?? true),
+            'allow_limit_exception' => (bool) ($payload['allow_limit_exception'] ?? false),
+            'exception_max_quantity' => $payload['exception_max_quantity'] ?? null,
             'updated_by' => $actor->id,
         ];
 
         if (! $isUpdate) {
             $attrs['created_by'] = $actor->id;
+        }
+
+        if (! empty($payload['placement'])) {
+            $attrs['placement'] = $payload['placement'];
         }
 
         return $attrs;
@@ -313,6 +325,28 @@ class PromotionalOfferService
         PromotionalOfferBundleItem::insert($rows);
     }
 
+    private function syncTargetedMerchants(PromotionalOffer $offer, array $merchantIds): void
+    {
+        if (! RequestSchema::hasTable('promotional_offer_merchants')) {
+            return;
+        }
+
+        $offer->targetedMerchants()->delete();
+
+        if (($offer->targeting_mode ?? 'audience') !== 'specific_merchants' || $merchantIds === []) {
+            return;
+        }
+
+        $now = now();
+        $rows = array_map(fn (int $uid) => [
+            'promotional_offer_id' => $offer->id,
+            'user_id' => $uid,
+            'created_at' => $now,
+        ], array_values(array_unique(array_map('intval', $merchantIds))));
+
+        PromotionalOfferMerchant::insert($rows);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -328,6 +362,7 @@ class PromotionalOfferService
             'offer_type' => $offer->offer_type,
             'qualifying_scope' => $offer->qualifying_scope,
             'status' => $offer->status,
+            'placement' => $offer->placement,
             'starts_at' => $offer->starts_at?->toIso8601String(),
             'ends_at' => $offer->ends_at?->toIso8601String(),
             'rule_config' => $offer->rule_config,
@@ -464,6 +499,7 @@ class PromotionalOfferService
             'targets.variant.product',
             'bundleItems.product',
             'bundleItems.variant.product',
+            'targetedMerchants.user',
             'audits.actor',
         ];
     }

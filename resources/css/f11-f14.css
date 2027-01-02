@@ -87,15 +87,20 @@
 .f11-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: 1rem; }
 .f11-actions a { text-decoration: none; }
 .f11-information,.f11-related { margin-block-start: 3rem; border-block-start: 1px solid var(--f01-border); padding-block-start: 2rem; }
-.f11-information { display: block; background: var(--f01-bg); border: 1px solid var(--f01-border); border-radius: 16px; padding: clamp(1rem, 2vw, 1.75rem); }
-.f11-information [role=tablist] { display: flex; flex-wrap: wrap; gap: .5rem; border-block-end: 1px solid var(--f01-border); margin-block-end: 1.5rem; }
-.f11-information [role=tab] { min-height: 44px; padding: .6rem 1rem; border: 0; border-block-end: 2px solid transparent; background: transparent; color: var(--f01-text); cursor: pointer; }
-.f11-information [role=tab][aria-selected=true] { border-block-color: var(--f01-gold); color: var(--f01-gold); }
+.f11-information { display: block; background: var(--f01-bg); border: 1px solid var(--f01-border); border-radius: 16px; padding: clamp(1rem, 2vw, 1.5rem); }
+.f11-information [role=tablist] { display: flex; flex-wrap: wrap; gap: 1.25rem; border-block-end: 1px solid var(--f01-border); margin-block-end: 1.25rem; padding-block-end: 0; }
+.f11-information [role=tab] { min-height: 40px; padding: .5rem .25rem; border: 0 !important; border-radius: 0 !important; border-block-end: 2px solid transparent !important; background: transparent !important; color: var(--f01-muted); font-weight: 600; cursor: pointer; transition: color .18s ease, border-color .18s ease; }
+.f11-information [role=tab]:hover { color: var(--f01-text); }
+.f11-information [role=tab][aria-selected=true] { border-block-end-color: var(--f01-gold) !important; color: var(--f01-gold); font-weight: 700; }
 .f11-information [role=tabpanel][hidden] { display: none; }
-.f11-information p { max-inline-size: 78ch; margin: 0; color: var(--f01-text); font-size: clamp(1rem, 1.4vw, 1.12rem); line-height: 2; white-space: pre-line; overflow-wrap: anywhere; }
-.f11-information [role=tabpanel] h2 { margin-block: 0 .75rem; font-size: 1.15rem; color: var(--f01-gold); }
-.f11-information dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .6rem; }
-.f11-information dt { color: var(--f01-muted); }
+.f11-information p { max-inline-size: 78ch; margin: 0; color: var(--f01-text); font-size: clamp(.96rem, 1.25vw, 1.05rem); line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
+.f11-information [role=tabpanel] h2 { margin-block: 0 .75rem; font-size: 1.05rem; color: var(--f01-gold); }
+.f11-information dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; }
+.f11-information dt { color: var(--f01-muted); font-size: .85rem; }
+.f11-pyramid-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .85rem; }
+.f11-pyramid-card { padding: .9rem 1rem; border: 1px solid var(--f01-border); border-inline-start: 3px solid var(--f01-gold); border-radius: 10px; background: color-mix(in srgb, var(--f01-text) 2.5%, var(--f01-bg)); display: grid; gap: .3rem; }
+.f11-pyramid-label { font-size: .8rem; font-weight: 600; color: var(--f01-gold); }
+.f11-pyramid-value { font-size: 1rem; font-weight: 600; color: var(--f01-text); line-height: 1.5; }
 .f11-related .f05-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 1300px) { .f11-related .f05-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .f11-related .f05-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

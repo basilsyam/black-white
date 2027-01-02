@@ -154,16 +154,18 @@
             @if ($audits->isEmpty())
                 <p class="f15-muted">{{ __('f16.staff.audit_empty') }}</p>
             @else
-                <ul class="f16-audit-list">
+                <ul class="f16-timeline">
                     @foreach ($audits as $entry)
                         <li>
-                            <strong>{{ $entry->action }}</strong>
-                            <span class="f16-meta">
-                                {{ $entry->actor?->name ?? '—' }} ·
-                                <bdi dir="ltr">{{ $entry->created_at?->timezone('Asia/Hebron')->format('Y-m-d H:i') }}</bdi>
-                            </span>
+                            <div class="f16-timeline-head">
+                                <strong>{{ $entry->actionLabel() }}</strong>
+                                <span class="f16-meta">
+                                    {{ $entry->actor?->name ?? '—' }} ·
+                                    <bdi dir="ltr">{{ $entry->created_at?->timezone('Asia/Hebron')->format('Y-m-d H:i') }}</bdi>
+                                </span>
+                            </div>
                             @if (! empty($entry->changes['reason']))
-                                <p class="f15-hint">{{ $entry->changes['reason'] }}</p>
+                                <p class="f16-timeline-reason">{{ $entry->changes['reason'] }}</p>
                             @endif
                         </li>
                     @endforeach
@@ -172,4 +174,5 @@
             @endif
         </section>
     @endif
+    @include('admin.loyalty.partials.account-card', ['accountUser' => $customer])
 </div>

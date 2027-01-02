@@ -54,7 +54,18 @@ function mountPagedSection({ selector, gridAttr, statusAttr, buildQuery, onSucce
         section.setAttribute('aria-busy', 'true');
         if (status) {
             status.hidden = true;
-            status.textContent = '';
+            status.replaceChildren();
+        }
+        if (section.matches('[data-f10-section]') && grid) {
+            const skel = document.createElement('div');
+            skel.className = 'f10-skeleton-grid';
+            const count = mobileQuery.matches ? 2 : 4;
+            for (let i = 0; i < count; i++) {
+                const card = document.createElement('div');
+                card.className = 'f10-skeleton-card';
+                skel.append(card);
+            }
+            grid.replaceChildren(skel);
         }
 
         try {
@@ -69,6 +80,9 @@ function mountPagedSection({ selector, gridAttr, statusAttr, buildQuery, onSucce
             if (token !== generation) return;
 
             grid.innerHTML = data.html;
+            grid.classList.remove('f10-fade-in');
+            void grid.offsetWidth;
+            grid.classList.add('f10-fade-in');
             section.dataset.page = String(data.page);
             section.dataset.perPage = String(data.per_page);
             onSuccess?.(section, data);
@@ -79,7 +93,15 @@ function mountPagedSection({ selector, gridAttr, statusAttr, buildQuery, onSucce
         } catch (err) {
             if (err?.name === 'AbortError' || token !== generation) return;
             if (status) {
-                status.textContent = section.dataset.error || 'Error';
+                status.replaceChildren(document.createTextNode((section.dataset.error || 'Error') + ' '));
+                if (section.dataset.retry) {
+                    const retryBtn = document.createElement('button');
+                    retryBtn.type = 'button';
+                    retryBtn.className = 'promo-btn';
+                    retryBtn.textContent = section.dataset.retry;
+                    retryBtn.onclick = () => load(page, { scroll });
+                    status.append(retryBtn);
+                }
                 status.hidden = false;
             }
         } finally {

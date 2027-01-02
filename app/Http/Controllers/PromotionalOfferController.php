@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PromotionalOffer;
 use App\Services\PromotionalOfferStorefrontService;
 use App\Support\PricingAudience;
 use Illuminate\Http\Request;
@@ -16,25 +15,9 @@ class PromotionalOfferController extends Controller
 
     public function index(Request $request)
     {
-        abort_unless(config('promotions.storefront_enabled', true), 404);
+        $locale = $request->query('lang');
 
-        $validated = $request->validate([
-            'type' => ['nullable', 'in:'.implode(',', PromotionalOffer::TYPES)],
-            'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
-        ]);
-
-        $audience = $this->pricingAudience->resolve($request->user());
-        $selectedType = $validated['type'] ?? null;
-        $paginator = $this->offers->paginateOffers($audience, $selectedType, 12);
-
-        return response()
-            ->view('promotions.storefront.index', [
-                'offers' => $paginator,
-                'audience' => $audience,
-                'selectedType' => $selectedType,
-            ])
-            ->header('Cache-Control', 'private, no-store')
-            ->header('Vary', 'Cookie');
+        return redirect()->route('catalog.offers', in_array($locale, config('app.supported_locales', []), true) ? ['lang' => $locale] : [], 301);
     }
 
     public function show(Request $request, int $promotionalOffer)
@@ -47,7 +30,7 @@ class PromotionalOfferController extends Controller
         ]);
 
         $audience = $this->pricingAudience->resolve($request->user());
-        $model = $this->offers->findVisibleOfferOrFail($promotionalOffer, $audience);
+        $model = $this->offers->findVisibleOfferOrFail($promotionalOffer, $audience, $request->user());
         $offer = $this->offers->presentOfferDetail(
             $model,
             $audience,

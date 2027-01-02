@@ -36,8 +36,10 @@ return [
     ],
     'rejected_card' => [
         'title' => 'הבקשה נדחתה',
+        'decision_date' => 'תאריך החלטה',
         'reason_label' => 'סיבת הדחייה:',
         'generic_reason' => 'לא ניתן היה לאשר את הבקשה עם הפרטים הנוכחיים. יש לבדוק את הפרטים או לפנות למכירות.',
+        'edit_and_reapply' => 'עריכת פרטים והגשה מחדש',
     ],
     'suspended_card' => [
         'title' => 'זכאות הסוחר מושעית זמנית',
@@ -70,6 +72,10 @@ return [
         'sales_only_note' => 'מצב צפייה ויצירת קשר בלבד (מכירות).',
         'approve_btn' => 'אישור בקשה',
         'reject_btn' => 'דחיית בקשה',
+        'reject_modal_title' => 'אישור דחיית בקשת סוחר',
+        'reject_reason_label' => 'סיבת הדחייה',
+        'reject_reason_note' => 'סיבה זו תוצג ללקוח בעמוד החשבון שלו.',
+        'confirm_reject_btn' => 'אישור הדחייה',
         'suspend_btn' => 'השעיית זכאות סוחר',
         'reactivate_btn' => 'הפעלה מחדש של זכאות סוחר',
         'reason_label' => 'סיבה (חובה לדחייה/השעיה/הפעלה)',

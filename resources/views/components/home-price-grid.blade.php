@@ -4,7 +4,7 @@
 @else
     <div class="f08-grid">
         @foreach($items as $item)
-            <x-product-card :item="$item" :max-price-agorot="$selectedFilter->threshold_agorot" />
+            @include('components.product-card', ['item' => $item, 'homeOffer' => false, 'maxPriceAgorot' => $selectedFilter->threshold_agorot, 'minPriceAgorot' => $selectedFilter->minimum_agorot ?? 0])
         @endforeach
     </div>
     <x-home-pagination :paginator="$paginator" section="f10" :params="['f10_filter' => $selectedFilter->id]" />

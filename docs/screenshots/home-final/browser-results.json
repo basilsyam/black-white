@@ -1,0 +1,4765 @@
+{
+  "rows": [
+    {
+      "width": 320,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-960.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-960.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 2560,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "lang": "ar",
+      "theme": "light",
+      "width": 390,
+      "dpr": 2,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "lang": "ar",
+      "theme": "light",
+      "width": 390,
+      "dpr": 3,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-960.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-960.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-960.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-960.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 2560,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "dpr": 1,
+      "lang": "ar",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "lang": "ar",
+      "theme": "dark",
+      "width": 390,
+      "dpr": 2,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "lang": "ar",
+      "theme": "dark",
+      "width": 390,
+      "dpr": 3,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 2560,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "dpr": 2,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "lang": "en",
+      "theme": "light",
+      "width": 390,
+      "dpr": 3,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-960.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 2560,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "dpr": 1,
+      "lang": "en",
+      "dir": "ltr",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "dpr": 2,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "lang": "en",
+      "theme": "dark",
+      "width": 390,
+      "dpr": 3,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 2560,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "light",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "lang": "he",
+      "theme": "light",
+      "width": 390,
+      "dpr": 2,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "lang": "he",
+      "theme": "light",
+      "width": 390,
+      "dpr": 3,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000337268128162,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001208167210343,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-960.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-960.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-960.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0000963483957994,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000072040919242,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": false,
+          "src": "",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 2560,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "dpr": 1,
+      "lang": "he",
+      "dir": "rtl",
+      "theme": "dark",
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": "http://127.0.0.1:8087/catalog/offers"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp",
+          "color": "rgb(32, 26, 19)",
+          "link": null
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/perfumes"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/gift-boxes"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.000065286936084,
+          "fit": "contain",
+          "transform": "none",
+          "filter": "none",
+          "copyFits": true,
+          "imageLoaded": true,
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp",
+          "color": "rgb(255, 248, 238)",
+          "link": "http://127.0.0.1:8087/catalog/bakhoor"
+        }
+      ]
+    },
+    {
+      "lang": "he",
+      "theme": "dark",
+      "width": 390,
+      "dpr": 2,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    },
+    {
+      "lang": "he",
+      "theme": "dark",
+      "width": 390,
+      "dpr": 3,
+      "overflow": false,
+      "banners": [
+        {
+          "kind": "offers",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-1440.webp"
+        },
+        {
+          "kind": "picks",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-1440.webp"
+        },
+        {
+          "kind": "perfumes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-1440.webp"
+        },
+        {
+          "kind": "gift_boxes",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-1440.webp"
+        },
+        {
+          "kind": "bakhoor",
+          "ratio": 3.0001309414691635,
+          "fit": "contain",
+          "src": "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-1440.webp"
+        }
+      ]
+    }
+  ],
+  "initialDownloads": [
+    {
+      "lang": "ar",
+      "theme": "light",
+      "urls": [
+        "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp"
+      ]
+    },
+    {
+      "lang": "ar",
+      "theme": "dark",
+      "urls": [
+        "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp"
+      ]
+    },
+    {
+      "lang": "en",
+      "theme": "light",
+      "urls": [
+        "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp"
+      ]
+    },
+    {
+      "lang": "en",
+      "theme": "dark",
+      "urls": [
+        "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp"
+      ]
+    },
+    {
+      "lang": "he",
+      "theme": "light",
+      "urls": [
+        "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp"
+      ]
+    },
+    {
+      "lang": "he",
+      "theme": "dark",
+      "urls": [
+        "http://127.0.0.1:8087/media/banners/final-v1/offers/offers-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/selected-products/selected-products-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/perfumes/perfumes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/gift-boxes/gift-boxes-480.webp",
+        "http://127.0.0.1:8087/media/banners/final-v1/bakhoor/bakhoor-480.webp"
+      ]
+    }
+  ],
+  "ajax": {
+    "tested": true,
+    "selected": "true",
+    "documentRequests": 0
+  },
+  "focus": {
+    "focused": true,
+    "href": "http://127.0.0.1:8087/catalog/offers"
+  },
+  "errors": [],
+  "screenshots": [
+    "docs/screenshots/home-final/ar-light-390.png",
+    "docs/screenshots/home-final/ar-light-1366.png",
+    "docs/screenshots/home-final/ar-dark-390.png",
+    "docs/screenshots/home-final/ar-dark-1366.png",
+    "docs/screenshots/home-final/en-light-390.png",
+    "docs/screenshots/home-final/en-light-1366.png",
+    "docs/screenshots/home-final/en-dark-390.png",
+    "docs/screenshots/home-final/en-dark-1366.png",
+    "docs/screenshots/home-final/he-light-390.png",
+    "docs/screenshots/home-final/he-light-1366.png",
+    "docs/screenshots/home-final/he-dark-390.png",
+    "docs/screenshots/home-final/he-dark-1366.png"
+  ],
+  "failures": []
+}

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
+use App\Models\ClassificationGroup;
 use App\Services\CatalogService;
+use App\Support\RequestSchema;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -28,8 +30,11 @@ class CategoryController extends Controller
         }
 
         $categories = $query->orderBy('sort_order')->latest('id')->paginate(20)->withQueryString();
+        $classificationGroups = RequestSchema::hasTable('classification_groups')
+            ? ClassificationGroup::with('values.children')->orderBy('sort_order')->orderBy('id')->get()
+            : collect();
 
-        return view('catalog.admin.categories.index', compact('categories'));
+        return view('catalog.admin.categories.index', compact('categories', 'classificationGroups'));
     }
 
     public function create()
@@ -84,5 +89,15 @@ class CategoryController extends Controller
         return $request->expectsJson()
             ? response()->noContent()
             : redirect()->route('admin.categories.index')->with('notice', __('catalog.restored'));
+    }
+
+    public function destroy(Request $request, int $category)
+    {
+        Gate::authorize('catalog.archive_restore');
+        $this->catalog->deleteCategory($category);
+
+        return $request->expectsJson()
+            ? response()->noContent()
+            : redirect()->route('admin.categories.index')->with('notice', __('catalog.deleted'));
     }
 }

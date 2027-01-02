@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'offers' => 'العروض والخصومات',
+    'offers' => 'العروض',
     'offer_history' => 'سجل تغييرات الأسعار والعروض',
     'highest_discount' => 'أعلى خصم',
     'saved' => 'تم حفظ العرض بنجاح.',
@@ -14,8 +14,17 @@ return [
     'fixed_offer_exceeds_new_base' => 'العرض الثابت ":offer" (:promo ₪) يتجاوز السعر الأساسي الجديد (:base ₪). يرجى تعديل العرض أو إيقافه.',
     'collection_type' => 'تصنيف العرض',
     'scope_type' => 'نطاق الاستهداف',
-    'retail_offer' => 'عرض التجزئة (Retail)',
-    'wholesale_offer' => 'عرض الجملة (Wholesale)',
+    'retail_offer' => 'عرض التجزئة',
+    'wholesale_offer' => 'عرض الجملة',
+    'direct_discount_mode' => 'طريقة تطبيق العرض',
+    'with_direct_discount' => 'مع الخصم المباشر',
+    'without_direct_discount' => 'بدون الخصم المباشر',
+    'save_and_add_another' => 'حفظ وإضافة عرض آخر',
+    'clear_fields' => 'تفريغ الحقول',
+    'confirm_clear' => 'هل تريد تفريغ جميع الحقول؟ لن يتم حذف أي بيانات محفوظة.',
+    'offer_name_placeholder' => 'أدخل اسم العرض',
+    'discount_pct_placeholder' => 'أدخل نسبة الخصم، مثال: 20',
+    'final_price_placeholder' => 'أدخل السعر النهائي',
     'method' => 'طريقة الخصم',
     'amount' => 'القيمة (نسبة % أو سعر ثابت ₪)',
     'stop' => 'إيقاف العرض',

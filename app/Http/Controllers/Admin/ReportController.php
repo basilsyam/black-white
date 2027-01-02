@@ -114,7 +114,10 @@ class ReportController extends Controller
         ]);
         $payments = $this->reports->paymentsQuery($filters)->paginate(25)->withQueryString();
         $accountsSummary = $this->reports->transferAccountSummary($filters);
-        $accounts = TransferAccount::withTrashed()->orderBy('sort_order')->get();
+        $accounts = collect($accountsSummary)->pluck('account')->filter()->values();
+        if ($accounts->isEmpty()) {
+            $accounts = TransferAccount::withTrashed()->orderBy('sort_order')->get();
+        }
 
         $outstanding = Order::whereNotIn('status', ['canceled', 'no_agreement'])
             ->whereColumn('paid_amount_agorot', '<', 'final_total_agorot')

@@ -72,11 +72,23 @@ document.addEventListener('click', event => {
         card.querySelector('[data-card-price]').textContent = wsUnavailable ? (card.dataset.wholesaleUnavailable || '—') : (size.dataset.price + ' ₪');
         const old = card.querySelector('[data-card-old]');
         const discount = card.querySelector('[data-card-discount]');
-        old.hidden = discount.hidden = wsUnavailable || !size.dataset.discount;
+        const savings = card.querySelector('[data-card-savings]');
+        const hasDisc = !wsUnavailable && Boolean(size.dataset.discount);
+        old.hidden = !hasDisc;
+        if (discount) {
+            discount.hidden = !hasDisc;
+            discount.textContent = hasDisc ? `-${size.dataset.discount}%` : '';
+        }
         old.querySelector('bdi').textContent = size.dataset.original + ' ₪';
-        discount.textContent = size.dataset.discount + '%';
+        if (savings) {
+            const hasSav = !wsUnavailable && size.dataset.savings && Number(size.dataset.savings) > 0;
+            savings.hidden = !hasSav;
+            savings.textContent = hasSav ? `${savings.dataset.prefix || ''} ${size.dataset.savings} ₪` : '';
+        }
         card.querySelector('[data-card-add]').disabled = wsUnavailable || size.dataset.available !== '1';
-        status.textContent = wsUnavailable ? (card.dataset.wholesaleUnavailable || '') : (size.dataset.available === '1' ? '' : card.dataset.soldOut);
+        const statusMsg = wsUnavailable ? (card.dataset.wholesaleUnavailable || '') : (size.dataset.available === '1' ? '' : card.dataset.soldOut);
+        status.textContent = statusMsg;
+        status.hidden = !statusMsg;
         const variantImage = [...card.querySelectorAll('[data-card-image]')].find(dot => dot.dataset.imageVariant === size.dataset.id);
         if (variantImage) changeImage(card, variantImage);
     } else if (event.target.closest('[data-card-wish]')) {
@@ -89,16 +101,28 @@ document.addEventListener('click', event => {
             if (!exists) next.push({ product_id, variant_id });
             localStorage.setItem(wishKey, JSON.stringify({version: 1, items: next}));
             updateHearts();
+            window.dispatchEvent(new Event('bw-wishlist-changed'));
         } catch { status.textContent = card.dataset.error; }
     } else if (event.target.closest('[data-card-add]')) {
         const button = card.querySelector('[data-card-add]');
         if (button.disabled || button.dataset.pending) return;
         button.dataset.pending = '1';
+        button.classList.add('is-pending');
+        button.setAttribute('aria-busy', 'true');
         try {
             window.bwCart.addLine(Number(card.dataset.variantId), Number(card.dataset.productId));
             status.textContent = card.dataset.added;
-        } catch { status.textContent = card.dataset.error; }
-        setTimeout(() => delete button.dataset.pending, 500);
+            status.hidden = false;
+        } catch {
+            status.textContent = card.dataset.error;
+            status.hidden = false;
+        } finally {
+            setTimeout(() => {
+                delete button.dataset.pending;
+                button.classList.remove('is-pending');
+                button.removeAttribute('aria-busy');
+            }, 350);
+        }
     } else {
         const dot = event.target.closest('[data-card-image]');
         if (dot) changeImage(card, dot);

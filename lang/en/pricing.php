@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'offers' => 'Offers & Discounts',
+    'offers' => 'Offers',
     'offer_history' => 'Pricing & Offer Audit History',
     'highest_discount' => 'Highest Discount',
     'saved' => 'Offer saved successfully.',
@@ -16,6 +16,15 @@ return [
     'scope_type' => 'Target Scope',
     'retail_offer' => 'Retail Offer',
     'wholesale_offer' => 'Wholesale Offer',
+    'direct_discount_mode' => 'Offer Application Mode',
+    'with_direct_discount' => 'With direct discount',
+    'without_direct_discount' => 'Without direct discount',
+    'save_and_add_another' => 'Save & Add Another',
+    'clear_fields' => 'Clear Fields',
+    'confirm_clear' => 'Clear all fields? Saved data will not be deleted.',
+    'offer_name_placeholder' => 'Enter offer name',
+    'discount_pct_placeholder' => 'Enter discount percentage, e.g. 20',
+    'final_price_placeholder' => 'Enter final price',
     'method' => 'Discount Method',
     'amount' => 'Value (% or Fixed Price ILS)',
     'stop' => 'Stop Offer',

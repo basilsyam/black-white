@@ -70,7 +70,12 @@ if (header) {
     });
     overlays.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('cancel', event => { event.preventDefault(); close(); }));
     mobile.addEventListener('change', () => close());
-    const syncTheme = () => document.querySelectorAll('[data-f01-theme]').forEach(node => node.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark')));
+    const syncTheme = () => {
+        const isDark = document.documentElement.dataset.theme === 'dark';
+        document.querySelectorAll('[data-f01-theme]').forEach(node => node.setAttribute('aria-pressed', String(isDark)));
+        const meta = document.querySelector('meta[data-bw-theme-color]');
+        if (meta) meta.setAttribute('content', isDark ? '#000000' : '#FFFFFF');
+    };
     syncTheme();
     document.querySelectorAll('[data-f01-theme]').forEach(node => node.addEventListener('click', () => {
         const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -84,6 +89,7 @@ if (header) {
     const search = overlays.querySelector('[data-f01-search]');
     const searchInput = search.elements.q;
     const suggestions = search.querySelector('[data-f01-suggestions]');
+    const suggestionGroup = search.querySelector('[data-f01-suggestion-group]');
     const results = search.querySelector('[data-f01-results]');
     async function loadSuggestions() {
         if (suggestions.childElementCount) return;
@@ -93,6 +99,7 @@ if (header) {
             suggestions.replaceChildren(...data.suggestions.map(item => {
                 const link = element('a', item.term); link.href = item.url; return link;
             }));
+            suggestionGroup.hidden = !data.suggestions.length;
         } catch { suggestions.textContent = header.dataset.error; }
     }
     function card(name, image, url, description) {
@@ -111,22 +118,37 @@ if (header) {
         clearTimeout(searchTimer);
         searchController?.abort();
         results.replaceChildren();
+        results.removeAttribute('aria-busy');
         const query = searchInput.value.trim();
+        suggestionGroup.hidden = query.length > 0 || !suggestions.childElementCount;
         if (query.length < 2) return;
         searchTimer = setTimeout(async () => {
             searchController = new AbortController();
             const signal = searchController.signal;
-            results.textContent = header.dataset.loading;
+            results.setAttribute('aria-busy', 'true');
+            const loading = element('span', header.dataset.loading, 'f01-visually-hidden');
+            const skeletons = Array.from({ length: 3 }, () => element('div', undefined, 'f01-search-skeleton'));
+            results.replaceChildren(loading, ...skeletons);
             try {
                 const data = await request(search.dataset.autocomplete + '?q=' + encodeURIComponent(query), { signal });
                 if (signal.aborted || active?.id !== 'f01-search') return;
-                const items = data.results.products.map(p => card(p.name, p.thumbnail, p.url, p.price_agorot == null ? '' : money(p.price_agorot)).article);
+                const items = data.results.products.map(p => {
+                    const title = p.brand_name ? `${p.brand_name} · ${p.name}` : p.name;
+                    const c = card(title, p.thumbnail, p.url, p.price_agorot == null ? '' : money(p.price_agorot));
+                    const img = c.article.querySelector('img');
+                    if (img) { img.loading = 'lazy'; img.decoding = 'async'; img.width = 48; img.height = 48; }
+                    return c.article;
+                });
                 for (const p of [...data.results.brands, ...data.results.categories]) {
                     const link = element('a', p.name); link.href = p.url; items.push(link);
                 }
                 results.replaceChildren(...items);
+                results.classList.remove('f01-results--fade');
+                void results.offsetWidth;
+                results.classList.add('f01-results--fade');
                 if (!items.length) results.textContent = header.dataset.unavailable;
             } catch { if (!signal.aborted) results.textContent = header.dataset.error; }
+            finally { if (!signal.aborted) results.removeAttribute('aria-busy'); }
         }, 300);
     });
     async function loadBrands(root) {
@@ -147,7 +169,10 @@ if (header) {
     const updateCount = () => {
         const count = window.bwCart.cartState().lines.reduce((sum, line) => sum + Number(line.quantity), 0);
         document.querySelectorAll('[data-f01-count]').forEach(node => { node.textContent = count; node.hidden = count === 0; });
+        const wishCount = wishlist().length;
+        document.querySelectorAll('[data-f01-wish-count]').forEach(node => { node.textContent = wishCount; node.hidden = wishCount === 0; });
     };
+    window.addEventListener('bw-wishlist-changed', updateCount);
     async function renderPreview() {
         const panel = active;
         if (!panel || !['f01-cart', 'f01-wishlist'].includes(panel.id)) return;
@@ -173,18 +198,39 @@ if (header) {
                     quoteFailed = true;
                 }
             }
+            const sliced = items.slice(0, 50);
+            const productsById = new Map();
+            const missingIds = [...new Set(
+                sliced
+                    .filter(item => {
+                        const line = quoted?.lines.find(l => l.variant_id === item.variant_id);
+                        return !line;
+                    })
+                    .map(item => Number(item.product_id))
+                    .filter(id => Number.isInteger(id) && id > 0)
+            )];
+            if (missingIds.length > 0) {
+                try {
+                    const batchUrl = new URL(header.dataset.catalog, window.location.origin);
+                    missingIds.forEach(id => batchUrl.searchParams.append('ids[]', String(id)));
+                    const batchData = await request(batchUrl.toString(), { signal });
+                    for (const prod of (batchData?.products?.data || [])) {
+                        productsById.set(Number(prod.id), prod);
+                    }
+                } catch {
+                    if (signal.aborted) return;
+                }
+            }
             const rows = [];
-            for (const item of items.slice(0, 50)) {
+            for (const item of sliced) {
                 const line = quoted?.lines.find(line => line.variant_id === item.variant_id);
                 const id = line?.product_id || item.product_id;
-                let product;
-                if (id) {
-                    try { product = (await request(productUrl(id), { signal })).product; } catch { if (signal.aborted) return; }
-                }
+                const product = id ? productsById.get(Number(id)) : undefined;
                 const variant = product?.variants.find(v => v.id === item.variant_id);
                 const name = line?.product_name || product?.name || header.dataset.unavailable;
                 const cost = line?.line_subtotal_agorot ?? variant?.price_agorot;
-                const row = card(name, product?.images?.[0]?.card_url, id ? productUrl(id) : header.dataset.catalog, cost == null ? '' : money(cost));
+                const thumb = line?.image_url || product?.images?.[0]?.card_url;
+                const row = card(name, thumb, id ? productUrl(id) : header.dataset.catalog, cost == null ? '' : money(cost));
                 row.content.append(element('bdi', line?.variant_name || variant?.label || ''));
                 const actions = element('div', undefined, 'f01-item-actions');
                 if (cart) {

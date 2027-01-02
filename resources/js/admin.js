@@ -1,10 +1,15 @@
 import './ui-alerts';
+import { request, extractErrorMessage } from './bw-async';
 import './offer-admin';
 import './promotional-offer-admin';
 import './phone-field';
 import './f08-admin';
 import './f16-staff';
 import './f19-resilience';
+import './order-editor';
+import './admin-search-suggestions';
+import './password-toggle';
+import './homepage-sections';
 const root = document.documentElement;
 
 const setTheme = (theme) => {
@@ -80,12 +85,13 @@ document.querySelectorAll('.admin-content table').forEach((table) => {
 });
 
 document.querySelectorAll('form').forEach((form) => {
-    if (form.matches('[data-f16-staff-search-form], [data-f16-staff-recovery], [data-f16-staff-mutation], [data-offer-form], [data-picks-toggle-form], [data-brand-ajax], [data-category-ajax], [data-async-product-form], [data-inline-image-form], [data-coupon-status-form]')) {
+    if (form.matches('[data-no-pending], [data-wholesale-settings-form], [data-offer-command], [data-offer-form], [data-offer-filter], [data-loyalty-filter-form], [data-loyalty-adjust-form], [data-loyalty-settings-form], [data-f16-staff-search-form], [data-f16-staff-recovery], [data-f16-staff-mutation], [data-picks-toggle-form], [data-brand-ajax], [data-category-ajax], [data-async-product-form], [data-inline-image-form], [data-coupon-status-form]')) {
         return;
     }
     const isPost = (form.method || 'get').toLowerCase() === 'post';
     form.addEventListener('submit', (event) => {
-        if (!isPost) return;
+        if (!isPost || form.hasAttribute('data-no-pending') || form.matches('[data-coupon-status-form], :has([data-catalog-locales])')) return;
+        if (event.defaultPrevented) return;
         if (form.dataset.submitting === 'true') {
             event.preventDefault();
             return;
@@ -97,6 +103,88 @@ document.querySelectorAll('form').forEach((form) => {
             submitter.classList.add('is-pending');
             submitter.setAttribute('aria-busy', 'true');
         }
+    });
+    form.addEventListener('invalid', () => {
+        delete form.dataset.submitting;
+        form.querySelectorAll('button.is-pending').forEach((btn) => {
+            btn.disabled = false;
+            btn.classList.remove('is-pending');
+            btn.removeAttribute('aria-busy');
+        });
+    }, true);
+});
+document.querySelectorAll('[data-wholesale-settings-form]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submitBtn = form.querySelector('[type="submit"]');
+        const feedback = form.parentElement?.querySelector('[data-ws-feedback]');
+        form.querySelectorAll('[data-ws-error]').forEach((el) => {
+            el.textContent = '';
+            el.hidden = true;
+        });
+        if (feedback) {
+            feedback.hidden = true;
+            feedback.textContent = '';
+        }
+
+        try {
+            const { skipped, data } = await request(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                lockTarget: form,
+                loadingButton: submitBtn,
+            });
+            if (skipped) return;
+
+            const versionInput = form.querySelector('[name="version"]');
+            if (versionInput && data?.version !== undefined) versionInput.value = String(data.version);
+
+            const enabledInput = form.querySelector('[name="is_enabled"]');
+            if (enabledInput && data?.is_enabled !== undefined) enabledInput.checked = Boolean(data.is_enabled);
+
+            const minInput = form.querySelector('[name="min_order_ils"]');
+            if (minInput && data?.min_order_agorot !== undefined) minInput.value = (Number(data.min_order_agorot) / 100).toFixed(2);
+
+            const limitInput = form.querySelector('[name="retail_perfume_limit"]');
+            if (limitInput && data?.retail_perfume_limit !== undefined) limitInput.value = String(data.retail_perfume_limit);
+
+            const pwInput = form.querySelector('[name="staff_password"]');
+            if (pwInput) pwInput.value = '';
+
+            if (feedback) {
+                feedback.className = 'bw-alert bw-alert--success';
+                feedback.textContent = data?.message || '';
+                feedback.hidden = false;
+            }
+        } catch (error) {
+            if (error?.errors) {
+                const firstKey = Object.keys(error.errors)[0];
+                Object.entries(error.errors).forEach(([field, msgs]) => {
+                    const errEl = form.querySelector(`[data-ws-error="${field}"]`);
+                    if (errEl) {
+                        errEl.textContent = Array.isArray(msgs) ? msgs[0] : String(msgs);
+                        errEl.hidden = false;
+                    }
+                });
+                form.querySelector(`[name="${firstKey}"]`)?.focus();
+            }
+            if (feedback) {
+                feedback.className = 'bw-alert bw-alert--error';
+                feedback.textContent = extractErrorMessage(error, form.dataset.error);
+                feedback.hidden = false;
+            }
+        }
+    });
+});
+
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[data-submitting="true"]').forEach((form) => {
+        delete form.dataset.submitting;
+        form.querySelectorAll('button.is-pending').forEach((btn) => {
+            btn.disabled = false;
+            btn.classList.remove('is-pending');
+            btn.removeAttribute('aria-busy');
+        });
     });
 });
 
@@ -250,7 +338,14 @@ document.querySelectorAll('[data-brand-ajax], [data-category-ajax]').forEach((fo
             }
         } finally {
             saving = false;
-            if (button) { button.disabled = false; button.classList.remove('is-pending'); button.removeAttribute('aria-busy'); }
+            delete form.dataset.submitting;
+            [button, event.submitter].forEach((b) => {
+                if (b) {
+                    b.disabled = false;
+                    b.classList.remove('is-pending');
+                    b.removeAttribute('aria-busy');
+                }
+            });
         }
     });
 });
@@ -319,3 +414,137 @@ document.querySelectorAll('[data-coupon-status-form]').forEach((form) => {
         }
     });
 });
+
+// Unified AJAX search, filter, and pagination for admin lists without full document reload (FIX-001 / FIX-003).
+(() => {
+    const container = document.querySelector('[data-admin-async-list]');
+    if (!container) return;
+
+    let activeController = null;
+    let debounceTimer = null;
+    let requestSeq = 0;
+
+    const wrapTables = (scope) => {
+        scope.querySelectorAll('table').forEach((table) => {
+            if (!table.parentElement?.classList.contains('admin-table-scroll')) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'admin-table-scroll';
+                wrapper.tabIndex = 0;
+                wrapper.setAttribute('role', 'region');
+                wrapper.setAttribute('aria-label', table.getAttribute('aria-label') || 'Data table');
+                table.before(wrapper);
+                wrapper.append(table);
+            }
+        });
+    };
+
+    const loadUrl = async (url, pushHistory = true) => {
+        if (activeController) activeController.abort();
+        activeController = new AbortController();
+        const mySeq = ++requestSeq;
+        container.setAttribute('aria-busy', 'true');
+        container.style.opacity = '0.7';
+
+        try {
+            const res = await fetch(url, {
+                headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                signal: activeController.signal,
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const html = await res.text();
+            if (mySeq !== requestSeq) return;
+
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const fresh = doc.querySelector('[data-admin-async-list]');
+            if (!fresh) {
+                window.location.assign(url);
+                return;
+            }
+            const activeEl = document.activeElement;
+            const activeName = activeEl?.getAttribute?.('name');
+            const selStart = typeof activeEl?.selectionStart === 'number' ? activeEl.selectionStart : null;
+
+            container.replaceChildren(...fresh.childNodes);
+            wrapTables(container);
+
+            if (pushHistory && window.location.href !== url) {
+                window.history.pushState({ adminAsyncUrl: url }, '', url);
+            }
+
+            if (activeName) {
+                const restored = container.querySelector(`[name="${CSS.escape(activeName)}"]`);
+                if (restored) {
+                    restored.focus({ preventScroll: true });
+                    if (selStart !== null && typeof restored.setSelectionRange === 'function') {
+                        try { restored.setSelectionRange(selStart, selStart); } catch {}
+                    }
+                }
+            }
+        } catch (err) {
+            if (err?.name === 'AbortError') return;
+            let errBox = container.querySelector('[data-admin-async-error]');
+            if (!errBox) {
+                errBox = document.createElement('div');
+                errBox.dataset.adminAsyncError = '1';
+                errBox.className = 'bw-alert bw-alert--error';
+                errBox.setAttribute('role', 'alert');
+                container.prepend(errBox);
+            }
+            errBox.textContent = (container.dataset.errorText || 'Network error') + ' ';
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.textContent = container.dataset.retryText || 'Retry';
+            retryBtn.addEventListener('click', () => loadUrl(url, false));
+            errBox.append(retryBtn);
+        } finally {
+            if (mySeq === requestSeq) {
+                container.removeAttribute('aria-busy');
+                container.style.opacity = '';
+            }
+        }
+    };
+
+    const formUrl = (form) => {
+        const u = new URL(form.getAttribute('action') || window.location.href, window.location.origin);
+        const params = new URLSearchParams(new FormData(form));
+        for (const [k, v] of [...params.entries()]) {
+            if (v === '') params.delete(k);
+        }
+        u.search = params.toString();
+        return u.toString();
+    };
+
+    container.addEventListener('submit', (e) => {
+        const form = e.target.closest('form[data-admin-async-form]');
+        if (!form) return;
+        e.preventDefault();
+        clearTimeout(debounceTimer);
+        loadUrl(formUrl(form));
+    });
+
+    container.addEventListener('change', (e) => {
+        const form = e.target.closest('form[data-admin-async-form]');
+        if (!form || e.target.matches('input[type="search"]')) return;
+        clearTimeout(debounceTimer);
+        loadUrl(formUrl(form));
+    });
+
+    container.addEventListener('input', (e) => {
+        if (!e.target.matches('form[data-admin-async-form] input[type="search"]')) return;
+        const form = e.target.closest('form[data-admin-async-form]');
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => loadUrl(formUrl(form)), 350);
+    });
+
+    container.addEventListener('click', (e) => {
+        const link = e.target.closest('nav a[href]');
+        if (!link) return;
+        e.preventDefault();
+        loadUrl(link.href);
+    });
+
+    window.addEventListener('popstate', () => {
+        loadUrl(window.location.href, false);
+    });
+})();

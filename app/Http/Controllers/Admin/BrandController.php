@@ -83,4 +83,14 @@ class BrandController extends Controller
             ? response()->noContent()
             : redirect()->route('admin.brands.index')->with('notice', __('catalog.restored'));
     }
+
+    public function destroy(Request $request, int $brand)
+    {
+        Gate::authorize('catalog.archive_restore');
+        $this->catalog->deleteBrand($brand);
+
+        return $request->expectsJson()
+            ? response()->json(['message' => __('catalog.deleted')])
+            : redirect()->route('admin.brands.index')->with('notice', __('catalog.deleted'));
+    }
 }

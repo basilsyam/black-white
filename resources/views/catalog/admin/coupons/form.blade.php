@@ -1,6 +1,6 @@
 <x-admin-layout>
     <h2>{{ $coupon ? __('coupon.edit') : __('coupon.create') }}</h2>
-    <form method="post" action="{{ $coupon ? route('admin.coupons.update', $coupon) : route('admin.coupons.store') }}" data-coupon-form>
+    <form method="post" action="{{ $coupon ? route('admin.coupons.update', $coupon) : route('admin.coupons.store') }}" class="admin-catalog-form" data-coupon-form>
         @csrf
         @if ($coupon)
             @method('PATCH')
@@ -8,6 +8,9 @@
         @endif
 
         <label>{{ __('coupon.code') }} <input class="admin-code-input" name="code" dir="ltr" value="{{ old('code', $coupon?->code) }}" placeholder="{{ __('coupon.code_placeholder') }}" required></label>
+        @if ($coupon)
+            <p class="admin-note admin-form-full" data-coupon-unsaved hidden role="status">{{ __('coupon.unsaved_changes') }}</p>
+        @endif
         <label>{{ __('coupon.name') }} <input name="name" value="{{ old('name', $coupon?->name) }}" required></label>
         <details class="admin-seo-details admin-form-full">
             <summary>{{ __('coupon.description_optional') }}</summary>
@@ -120,6 +123,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const typeEl = form.querySelector('[data-coupon-type]');
     const audienceEl = form.querySelector('[data-coupon-audience]');
     const scopeEl = form.querySelector('[data-coupon-scope]');
+    const unsavedNotice = form.querySelector('[data-coupon-unsaved]');
+    const showUnsavedNotice = () => { if (unsavedNotice) unsavedNotice.hidden = false; };
 
     const sync = () => {
         const type = typeEl?.value || 'merchandise';
@@ -166,6 +171,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     form.addEventListener('change', sync);
+    form.addEventListener('input', showUnsavedNotice);
+    form.addEventListener('change', showUnsavedNotice);
     sync();
 });
 </script>

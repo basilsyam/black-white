@@ -1,0 +1,27 @@
+/* Shared storefront motion. Controls remain available throughout transitions. */
+@media (prefers-reduced-motion: no-preference) {
+    .f01-body :is(button, a, input, select, textarea, summary) {
+        transition-property: color, background-color, border-color, box-shadow, opacity;
+        transition-duration: 180ms;
+        transition-timing-function: ease;
+    }
+    .f01-body :is(.f02-card, .po-card) {
+        transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+    @media (hover: hover) {
+        .f01-body :is(.f02-card, .po-card):hover {
+            border-color: var(--f01-gold);
+            box-shadow: 0 8px 24px #00000012;
+            transform: translateY(-2px);
+        }
+    }
+    .f01-body :is(button, .site-page):active:not(:disabled) { opacity: .78; }
+    .f01-body :is(.f01-panel, .f05-mobile-filter)[open] { animation: bw-store-appear 180ms ease-out; }
+    .f01-body .f01-drawer[open] { animation: bw-store-drawer-right 180ms ease-out; }
+    html[dir=rtl] .f01-body .f01-drawer[open] { animation-name: bw-store-drawer-left; }
+    .f01-body .f01-leading[open] { animation-name: bw-store-drawer-left; }
+    html[dir=rtl] .f01-body .f01-leading[open] { animation-name: bw-store-drawer-right; }
+    @keyframes bw-store-appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    @keyframes bw-store-drawer-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+    @keyframes bw-store-drawer-left { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+}

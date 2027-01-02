@@ -30,7 +30,7 @@ return [
     'enlarge' => 'تكبير الصورة',
     'close' => 'إغلاق',
     'clear_search' => 'مسح البحث',
-    'search_placeholder' => 'ابحث عن عطر، بخور، أو صندوق هدايا...',
+    'search_placeholder' => 'ابحث عن منتج أو علامة تجارية...',
     'search_loading' => 'جاري البحث...',
     'search_empty' => 'لا توجد نتائج مطابقة.',
     'search_error' => 'تعذر إتمام البحث. حاول مجدداً.',

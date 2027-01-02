@@ -22,7 +22,7 @@
                         <td>{{ $app->responsible_name }}</td>
                         <td>{{ $app->country }} / {{ $app->city }}</td>
                         <td>
-                            <span class="f16-status-pill {{ $app->status === 'approved' ? 'is-active' : ($app->status === 'pending' ? '' : 'is-suspended') }}">
+                            <span class="f16-status-pill {{ match($app->status) { 'approved' => 'is-active', 'pending' => 'is-pending', 'rejected' => 'is-rejected', default => 'is-suspended' } }}">
                                 {{ __('f17.statuses.'.$app->status) }}
                             </span>
                         </td>

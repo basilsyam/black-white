@@ -13,7 +13,7 @@ return [
         'identifier_label' => 'מספר טלפון או דוא"ל',
         'identifier_placeholder' => '+970591234567 או name@example.com',
         'password_label' => 'סיסמה',
-        'remember' => 'זכור אותי',
+        'remember' => 'השאר אותי מחובר',
         'forgot_link' => 'שכחת סיסמה?',
         'submit' => 'התחברות',
         'no_account' => 'אין לך עדיין חשבון?',

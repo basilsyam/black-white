@@ -26,9 +26,25 @@ class ProductImageController extends Controller
             $request->input('upload_command')
         );
 
-        return $request->expectsJson()
-            ? response()->json(['images' => $created], 201)
-            : redirect()->route('admin.products.show', $product)->with('notice', __('media.uploaded'));
+        if ($request->expectsJson()) {
+            $items = collect($created)->map(function (ProductImage $img) {
+                $img->loadMissing('mediaAsset');
+
+                return [
+                    'id' => $img->id,
+                    'variant_id' => $img->variant_id,
+                    'is_primary' => (bool) $img->is_primary,
+                    'sort_order' => (int) $img->sort_order,
+                    'url' => $img->mediaAsset?->url('card') ?? $img->url('card'),
+                    'primary_url' => route('admin.products.images.primary', [$img->product_id, $img->id]),
+                    'destroy_url' => route('admin.images.destroy', $img->id),
+                ];
+            })->values();
+
+            return response()->json(['images' => $items, 'message' => __('media.uploaded')], 201);
+        }
+
+        return redirect()->route('admin.products.show', $product)->with('notice', __('media.uploaded'));
     }
 
     public function setPrimary(Request $request, Product $product, ProductImage $image)
@@ -81,8 +97,10 @@ class ProductImageController extends Controller
         $productId = $image->product_id;
         $this->images->removeImage($image);
 
+        $newPrimaryId = ProductImage::where('product_id', $productId)->where('is_primary', true)->value('id');
+
         return $request->expectsJson()
-            ? response()->noContent()
+            ? response()->json(['deleted_id' => $image->id, 'primary_id' => $newPrimaryId, 'message' => __('media.deleted')])
             : redirect()->route('admin.products.show', $productId)->with('notice', __('media.deleted'));
     }
 }

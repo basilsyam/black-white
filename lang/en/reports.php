@@ -31,4 +31,21 @@ return [
     'sheet_payments' => 'Payments',
     'sheet_refunds' => 'Refunds',
     'sheet_info' => 'Report Information',
+    'backup_ui' => [
+        'types' => ['manual' => 'Manual', 'scheduled' => 'Scheduled', 'daily' => 'Daily'],
+        'statuses' => [
+            'completed_verified' => 'Completed & Verified',
+            'completed' => 'Completed',
+            'failed' => 'Failed',
+            'pending' => 'In Progress',
+        ],
+        'verifications' => [
+            'verified' => 'Verified',
+            'failed' => 'Verification Failed',
+            'pending' => 'Pending',
+        ],
+        'empty' => 'No backups recorded yet.',
+        'creating' => 'Creating backup...',
+        'verifying' => 'Verifying...',
+    ],
 ];
