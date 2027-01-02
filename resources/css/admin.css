@@ -1965,16 +1965,18 @@ html[data-theme="dark"] .cu04-badge {
     align-items: center;
     gap: var(--space-2) var(--space-3);
     margin-block-end: var(--space-4);
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    inline-size: fit-content;
+    max-inline-size: 100%;
     background: var(--admin-surface);
     border: 1px solid var(--admin-border);
     border-radius: 12px;
 }
 .bw-filter-bar > input,
 .bw-filter-bar > select {
-    flex: 0 1 15rem;
-    min-inline-size: min(100%, 10rem);
-    max-inline-size: 20rem;
+    flex: 0 1 13.5rem;
+    min-inline-size: min(100%, 9.5rem);
+    max-inline-size: 18rem;
     min-block-size: 40px;
 }
 .bw-filter-bar > button,
@@ -2012,19 +2014,23 @@ html[data-theme="dark"] .cu04-badge {
     margin: 0 0 var(--space-4);
     padding: 0;
     display: grid;
-    gap: var(--space-2);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-3);
 }
 .bw-notif-item {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3) var(--space-4);
-    min-block-size: 68px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--admin-border);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--admin-surface);
     transition: border-color 150ms ease, background-color 150ms ease;
+}
+.bw-notif-item:hover {
+    border-color: color-mix(in srgb, var(--admin-gold) 55%, var(--admin-border));
 }
 .bw-notif-item--unread {
     border-inline-start: 3px solid var(--admin-gold);
@@ -2057,7 +2063,7 @@ html[data-theme="dark"] .cu04-badge {
     min-inline-size: 0;
 }
 .bw-notif-message {
-    font-size: .94rem;
+    font-size: .92rem;
     font-weight: 500;
     line-height: 1.45;
     overflow-wrap: anywhere;
@@ -2076,11 +2082,14 @@ html[data-theme="dark"] .cu04-badge {
     color: var(--admin-gold);
 }
 .bw-notif-actions {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-2);
-    flex-shrink: 0;
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid color-mix(in srgb, var(--admin-border) 65%, transparent);
 }
 .bw-notif-actions form {
     margin: 0 !important;
@@ -2090,6 +2099,7 @@ html[data-theme="dark"] .cu04-badge {
     box-shadow: none !important;
 }
 .bw-notif-empty {
+    grid-column: 1 / -1;
     padding: var(--space-8) var(--space-4);
     text-align: center;
     color: var(--admin-text-muted);
@@ -2099,13 +2109,8 @@ html[data-theme="dark"] .cu04-badge {
 }
 
 @media (max-width: 720px) {
-    .bw-notif-item {
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: start;
-    }
-    .bw-notif-actions {
-        grid-column: 1 / -1;
-        justify-content: flex-start;
+    .bw-filter-bar {
+        inline-size: 100%;
     }
     .bw-filter-bar > input,
     .bw-filter-bar > select {
