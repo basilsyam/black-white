@@ -2009,6 +2009,7 @@ html[data-theme="dark"] .cu04-badge {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
+.bw-card-grid,
 .bw-notif-list {
     list-style: none;
     margin: 0 0 var(--space-4);
@@ -2016,6 +2017,9 @@ html[data-theme="dark"] .cu04-badge {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
     gap: var(--space-3);
+}
+.bw-card-grid > * {
+    min-inline-size: 0;
 }
 .bw-notif-item {
     display: grid;

@@ -58,6 +58,7 @@
         @if ($isAdmin && $pendingChanges->isNotEmpty())
             <section class="f16-staff-list-pane">
                 <h2>{{ __('f17.admin.pending_changes_title') }}</h2>
+                <div class="bw-card-grid">
                 @foreach ($pendingChanges as $change)
                     <article class="f16-staff-box">
                         <p><strong>{{ $change->business_name }}</strong> ({{ $change->responsible_name }}) — <bdi dir="ltr">{{ $change->business_phone }}</bdi> · {{ $change->country }} / {{ $change->city }}</p>
@@ -79,6 +80,7 @@
                         </form>
                     </article>
                 @endforeach
+                </div>
             </section>
         @endif
 

@@ -622,19 +622,21 @@ html[data-theme="dark"],
 
 .f16-orders-list {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
     gap: .85rem;
 }
 
 .f16-order-card {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem 1.25rem;
+    align-items: stretch;
+    gap: .85rem;
+    padding: 1rem 1.15rem;
     border: 1px solid var(--f01-border, #e5e5e5);
     border-radius: 12px;
     background: var(--f01-surface, var(--f01-bg, #fff));
+    min-inline-size: 0;
 }
 
 .f16-order-card-body {
@@ -667,6 +669,8 @@ html[data-theme="dark"],
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
+    padding-block-start: .65rem;
+    border-block-start: 1px solid color-mix(in srgb, var(--f01-border, #e5e5e5) 75%, transparent);
 }
 
 .f16-badge,
@@ -886,17 +890,35 @@ html[data-theme="dark"],
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2, 8px);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+    border: 1px solid var(--admin-border, #deddd7);
+    border-radius: 12px;
+    background: var(--admin-surface, #fff);
 }
 
 .f16-staff-filters input[type="search"] {
     flex: 1 1 16rem;
-    max-inline-size: 26rem;
+    max-inline-size: 24rem;
     min-block-size: 40px;
 }
 
 .f16-staff-filters select {
     flex: 0 1 12rem;
     min-block-size: 40px;
+}
+
+@media (max-width: 720px) {
+    .f16-staff-filters {
+        inline-size: 100%;
+    }
+    .f16-staff-filters input[type="search"],
+    .f16-staff-filters select,
+    .f16-staff-filters button {
+        flex: 1 1 100%;
+        max-inline-size: none;
+    }
 }
 
 .f16-staff-box,
@@ -1117,17 +1139,35 @@ html[data-theme="dark"] .f16-status-pill.is-suspended { background: #431407; col
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2, 8px);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+    border: 1px solid var(--admin-border, #deddd7);
+    border-radius: 12px;
+    background: var(--admin-surface, #fff);
 }
 
 .f16-staff-filters input[type="search"] {
     flex: 1 1 16rem;
-    max-inline-size: 26rem;
+    max-inline-size: 24rem;
     min-block-size: 40px;
 }
 
 .f16-staff-filters select {
     flex: 0 1 12rem;
     min-block-size: 40px;
+}
+
+@media (max-width: 720px) {
+    .f16-staff-filters {
+        inline-size: 100%;
+    }
+    .f16-staff-filters input[type="search"],
+    .f16-staff-filters select,
+    .f16-staff-filters button {
+        flex: 1 1 100%;
+        max-inline-size: none;
+    }
 }
 
 .f16-staff-box,
