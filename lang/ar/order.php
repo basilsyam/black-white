@@ -163,4 +163,6 @@ return [
         'post_fulfillment_return_warning' => 'تنبيه ما بعد التنفيذ: المنتج ":product" سبق تسليمه ولن يُستعاد للمخزون تلقائياً قبل استلامه وفحصه.',
         'customer_edited_notice' => 'تم تحديث تفاصيل هذا الطلب بتاريخ :at.',
     ],
+    'advanced_filters' => 'الفلاتر المتقدمة',
+    'clear_filters' => 'مسح الفلاتر',
 ];

@@ -163,4 +163,6 @@ return [
         'post_fulfillment_return_warning' => 'הודעת לאחר מסירה: ":product" כבר נמסר ולא יוחזר למלאי לפני קבלה ובדיקה פיזית.',
         'customer_edited_notice' => 'הזמנה זו עודכנה בתאריך :at.',
     ],
+    'advanced_filters' => 'מסננים מתקדמים',
+    'clear_filters' => 'ניקוי מסננים',
 ];

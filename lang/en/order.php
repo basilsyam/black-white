@@ -195,4 +195,6 @@ return [
         'post_fulfillment_return_warning' => 'Post-fulfillment notice: ":product" was already delivered and will not be restored to stock until physically returned and inspected.',
         'customer_edited_notice' => 'This order was updated on :at.',
     ],
+    'advanced_filters' => 'Advanced filters',
+    'clear_filters' => 'Clear filters',
 ];

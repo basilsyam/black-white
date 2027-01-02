@@ -278,67 +278,7 @@
             <section data-oe-preview hidden aria-live="polite">
                 <h4>{{ __('order.editor.comparison_title') }}</h4>
             </section>
-
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
         </section>
-
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
     @endif
 
     @can('orders.view_edit_history')
@@ -347,36 +287,6 @@
             <button type="button" class="admin-button-secondary" data-oe-load-history>{{ __('order.editor.load_history') }}</button>
             <div data-oe-history-list></div>
         </section>
-
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
     @endcan
 
     @can('orders.change_tracking')
@@ -489,36 +399,6 @@
                 </div>
             </details>
         </section>
-
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
     @endcan
 
     <section>
@@ -558,36 +438,6 @@
             </tbody>
         </table>
     </section>
-
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
 
     @can('orders.confirm')
         @if (in_array($order->status, ['new', 'contacted', 'awaiting_response'], true))
@@ -688,36 +538,6 @@
         </ul>
     </section>
 
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
-
     <section>
         <h3>{{ __('ui.common.inventory_movements') }}</h3>
         <ul>
@@ -727,36 +547,6 @@
         </ul>
     </section>
 
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
-
     <section>
         <h3>{{ __('ui.common.history') }}</h3>
         <ul>
@@ -765,36 +555,6 @@
             @endforeach
         </ul>
     </section>
-
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
 
     @can('payments.view')
         <section>
@@ -849,35 +609,5 @@
                 @endforeach
             </ul>
         </section>
-
-    <nav class="bw-tabs" role="tablist" aria-label="{{ __('order.order') }}" data-order-tabs>
-        <button type="button" class="bw-tab" role="tab" aria-selected="true" data-tab-btn="all">{{ __('order.order') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="invoice">{{ __('order.editor.panel_title') }}</button>
-        @can('payments.view')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="payments">{{ __('financial.payments') }}</button>
-        @endcan
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="notes">{{ __('ui.common.internal_notes') }}</button>
-        <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="timeline">{{ __('ui.common.history') }}</button>
-        @can('orders.change_tracking')
-            <button type="button" class="bw-tab" role="tab" aria-selected="false" data-tab-btn="returns">{{ __('c01.inquiries') }}</button>
-        @endcan
-    </nav>
-    <script>
-        (function () {
-            const bar = document.querySelector('[data-order-tabs]');
-            if (!bar) return;
-            const btns = bar.querySelectorAll('[data-tab-btn]');
-            const sections = document.querySelectorAll('[data-order-tab]');
-            btns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const target = btn.getAttribute('data-tab-btn');
-                    btns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
-                    sections.forEach((sec) => {
-                        sec.hidden = target !== 'all' && sec.getAttribute('data-order-tab') !== target;
-                    });
-                });
-            });
-        })();
-    </script>
     @endcan
 </x-admin-layout>
