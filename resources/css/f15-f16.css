@@ -855,6 +855,56 @@ html[data-theme="dark"],
 }
 
 .f16-staff-list-pane,
+.f16-staff-page {
+    display: grid;
+    gap: var(--space-4, 16px);
+    min-inline-size: 0;
+}
+
+.f16-staff-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+}
+
+.f16-staff-header h1 {
+    margin: 0 0 var(--space-1, 4px);
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+    line-height: 1.25;
+}
+
+.f16-staff-sub {
+    margin: 0;
+    color: var(--admin-text-muted, #666);
+    font-size: .9rem;
+}
+
+.f16-staff-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 8px);
+}
+
+.f16-staff-filters input[type="search"] {
+    flex: 1 1 16rem;
+    max-inline-size: 26rem;
+    min-block-size: 40px;
+}
+
+.f16-staff-filters select {
+    flex: 0 1 12rem;
+    min-block-size: 40px;
+}
+
+.f16-staff-box,
+.f16-detail-card {
+    padding: var(--space-4, 16px);
+    border-radius: 12px;
+}
+
 .f16-staff-detail-pane {
     border: 1px solid var(--admin-border, #e5e5e5);
     border-radius: 12px;
@@ -1036,6 +1086,56 @@ html[data-theme="dark"] .f16-status-pill.is-suspended { background: #431407; col
 .f16-staff-btn-approve:hover:not(:disabled) { background: #15803d; }
 .f16-staff-btn-warning { background: #c2410c; color: #fff; border: 1px solid #c2410c; border-radius: 8px; padding: .5rem 1rem; font-weight: 600; cursor: pointer; }
 .f16-staff-btn-warning:hover:not(:disabled) { background: #ea580c; }
+.f16-staff-page {
+    display: grid;
+    gap: var(--space-4, 16px);
+    min-inline-size: 0;
+}
+
+.f16-staff-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 12px);
+}
+
+.f16-staff-header h1 {
+    margin: 0 0 var(--space-1, 4px);
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+    line-height: 1.25;
+}
+
+.f16-staff-sub {
+    margin: 0;
+    color: var(--admin-text-muted, #666);
+    font-size: .9rem;
+}
+
+.f16-staff-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 8px);
+}
+
+.f16-staff-filters input[type="search"] {
+    flex: 1 1 16rem;
+    max-inline-size: 26rem;
+    min-block-size: 40px;
+}
+
+.f16-staff-filters select {
+    flex: 0 1 12rem;
+    min-block-size: 40px;
+}
+
+.f16-staff-box,
+.f16-detail-card {
+    padding: var(--space-4, 16px);
+    border-radius: 12px;
+}
+
 .f16-staff-detail-pane {
     scroll-margin-block-start: calc(var(--admin-header-height, 4rem) + 1rem);
     transition: opacity 150ms ease;

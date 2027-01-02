@@ -19,6 +19,14 @@
 
 :root {
     color-scheme: light;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --admin-header-height: 4rem;
     --admin-bg: #f5f5f2;
     --admin-surface: #ffffff;
     --admin-surface-muted: #f8f8f5;
@@ -352,7 +360,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
     width: 100%;
     max-width: 100%;
     margin-inline: auto;
-    padding: 1.25rem 1.5rem 3rem;
+    padding: var(--space-4) var(--space-6) var(--space-8);
 }
 .admin-breadcrumb {
     display: flex;
@@ -1914,4 +1922,197 @@ html[data-theme="dark"] .cu04-badge {
     min-width: 32px !important;
     min-height: 32px !important;
     flex-shrink: 0;
+}
+
+/* FIX-049 — Global Layout, Spacing, Filter Bar, Buttons & Compact Notifications */
+.bw-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+    margin-block-end: var(--space-4);
+}
+.bw-page-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-inline-size: 0;
+}
+.bw-page-head__meta h1,
+.bw-page-head__meta h2 {
+    margin: 0;
+    line-height: 1.25;
+}
+.bw-page-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+.bw-page-head__actions form {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.bw-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-block-end: var(--space-4);
+    padding: var(--space-3);
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+}
+.bw-filter-bar > input,
+.bw-filter-bar > select {
+    flex: 0 1 15rem;
+    min-inline-size: min(100%, 10rem);
+    max-inline-size: 20rem;
+    min-block-size: 40px;
+}
+.bw-filter-bar > button,
+.bw-filter-bar > a {
+    flex: 0 0 auto;
+    min-block-size: 40px;
+}
+
+.bw-btn--outline { background: transparent; border: 1px solid var(--admin-border-strong); color: var(--admin-text); }
+.bw-btn--outline:hover:not(:disabled) { border-color: var(--admin-gold); color: var(--admin-gold); }
+.bw-btn--success { background: #15803d; border: 1px solid #15803d; color: #fff; }
+.bw-btn--success:hover:not(:disabled) { background: #166534; }
+.bw-btn--danger { background: #b91c1c; border: 1px solid #b91c1c; color: #fff; }
+.bw-btn--danger:hover:not(:disabled) { background: #991b1b; }
+.bw-btn--warning { background: #c2410c; border: 1px solid #c2410c; color: #fff; }
+.bw-btn--warning:hover:not(:disabled) { background: #ea580c; }
+.bw-btn--sm { min-block-size: 36px; padding: var(--space-1) var(--space-3); font-size: .85rem; }
+.bw-btn--icon { inline-size: 38px; block-size: 38px; min-block-size: 38px; padding: 0; display: inline-grid; place-items: center; }
+
+.bw-notif-page { min-inline-size: 0; }
+.bw-notif-count {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 28px;
+    padding: 2px var(--space-2);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--admin-gold) 18%, transparent);
+    color: var(--admin-gold);
+    font-size: .82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.bw-notif-list {
+    list-style: none;
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+}
+.bw-notif-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    min-block-size: 68px;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+    background: var(--admin-surface);
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+.bw-notif-item--unread {
+    border-inline-start: 3px solid var(--admin-gold);
+    background: color-mix(in srgb, var(--admin-gold) 6%, var(--admin-surface));
+}
+.bw-notif-icon {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--admin-gold) 14%, transparent);
+    color: var(--admin-gold);
+    flex-shrink: 0;
+}
+.bw-notif-dot {
+    position: absolute;
+    inset-block-start: -2px;
+    inset-inline-end: -2px;
+    inline-size: 9px;
+    block-size: 9px;
+    border-radius: 50%;
+    background: var(--admin-gold);
+    box-shadow: 0 0 0 2px var(--admin-surface);
+}
+.bw-notif-body {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+.bw-notif-message {
+    font-size: .94rem;
+    font-weight: 500;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.bw-notif-item--unread .bw-notif-message { font-weight: 700; }
+.bw-notif-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: .78rem;
+    color: var(--admin-text-muted);
+}
+.bw-notif-state {
+    font-weight: 700;
+    color: var(--admin-gold);
+}
+.bw-notif-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+}
+.bw-notif-actions form {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.bw-notif-empty {
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+    color: var(--admin-text-muted);
+    border: 1px dashed var(--admin-border);
+    border-radius: 10px;
+    background: var(--admin-surface);
+}
+
+@media (max-width: 720px) {
+    .bw-notif-item {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+    }
+    .bw-notif-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+    .bw-filter-bar > input,
+    .bw-filter-bar > select {
+        flex: 1 1 100%;
+        max-inline-size: none;
+    }
+    .bw-filter-bar > button {
+        width: 100%;
+    }
 }
