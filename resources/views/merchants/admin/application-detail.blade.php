@@ -47,56 +47,80 @@
     @if ($isAdmin)
         @if ($application->status === 'pending')
             <section class="f16-staff-box">
-                <form class="f16-staff-form" method="post" action="{{ route('admin.merchant-applications.decide', $application) }}" data-f16-staff-mutation autocomplete="off">
-                    @csrf
-                    <input type="hidden" name="version" value="{{ $application->version }}">
-                    <input type="hidden" name="decision" value="approved">
-                    <label>
-                        <span>{{ __('f16.staff.staff_password') }}</span>
-                        <input type="password" name="staff_password" autocomplete="current-password" required>
-                    </label>
-                    <div class="f16-contact-actions">
-                        <button type="submit" class="f16-staff-btn-approve">{{ __('f17.admin.approve_btn') }}</button>
-                        <button type="button" class="f16-staff-btn-danger"
-                            data-f16-open-reject-modal
-                            data-reject-url="{{ route('admin.merchant-applications.decide', $application) }}"
-                            data-reject-version="{{ $application->version }}"
-                            data-reject-business="{{ $application->business_name }}"
-                            data-reject-reference="{{ $application->reference }}">
-                            {{ __('f17.admin.reject_btn') }}
-                        </button>
-                    </div>
-                </form>
+                <div class="f16-contact-actions">
+                    <button type="button" class="f16-staff-btn-approve"
+                        data-f16-open-action-modal
+                        data-action-type="approve"
+                        data-action-url="{{ route('admin.merchant-applications.decide', $application) }}"
+                        data-action-decision="approved"
+                        data-action-version="{{ $application->version }}"
+                        data-action-business="{{ $application->business_name }}"
+                        data-action-reference="{{ $application->reference }}"
+                        data-action-title="{{ __('f17.admin.approve_modal_title') }}"
+                        data-action-confirm-label="{{ __('f17.admin.confirm_approve_btn') }}"
+                        data-action-btn-class="f16-staff-btn-approve"
+                        data-action-show-reason="0"
+                        data-action-require-reason="0">
+                        {{ __('f17.admin.approve_btn') }}
+                    </button>
+                    <button type="button" class="f16-staff-btn-danger"
+                        data-f16-open-action-modal
+                        data-action-type="reject"
+                        data-action-url="{{ route('admin.merchant-applications.decide', $application) }}"
+                        data-action-decision="rejected"
+                        data-action-version="{{ $application->version }}"
+                        data-action-business="{{ $application->business_name }}"
+                        data-action-reference="{{ $application->reference }}"
+                        data-action-title="{{ __('f17.admin.reject_modal_title') }}"
+                        data-action-reason-label="{{ __('f17.admin.reject_reason_label') }}"
+                        data-action-reason-note="{{ __('f17.admin.reject_reason_note') }}"
+                        data-action-confirm-label="{{ __('f17.admin.confirm_reject_btn') }}"
+                        data-action-btn-class="f16-staff-btn-danger"
+                        data-action-show-reason="1"
+                        data-action-require-reason="1">
+                        {{ __('f17.admin.reject_btn') }}
+                    </button>
+                </div>
             </section>
         @elseif ($application->user && $application->user->merchant_status === 'approved')
             <section class="f16-staff-box">
-                <form class="f16-staff-form" method="post" action="{{ route('admin.merchants.suspend_entitlement', $application->user) }}" data-f16-staff-mutation autocomplete="off">
-                    @csrf
-                    <label>
-                        <span>{{ __('f17.admin.reason_label') }}</span>
-                        <input type="text" name="reason" maxlength="300" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" required>
-                    </label>
-                    <label>
-                        <span>{{ __('f16.staff.staff_password') }}</span>
-                        <input type="password" name="staff_password" autocomplete="current-password" required>
-                    </label>
-                    <button type="submit" class="f16-staff-btn-warning">{{ __('f17.admin.suspend_btn') }}</button>
-                </form>
+                <button type="button" class="f16-staff-btn-warning"
+                    data-f16-open-action-modal
+                    data-action-type="suspend"
+                    data-action-url="{{ route('admin.merchants.suspend_entitlement', $application->user) }}"
+                    data-action-decision=""
+                    data-action-version=""
+                    data-action-business="{{ $application->business_name }}"
+                    data-action-reference="{{ $application->reference }}"
+                    data-action-title="{{ __('f17.admin.suspend_modal_title') }}"
+                    data-action-reason-label="{{ __('f17.admin.action_reason_label') }}"
+                    data-action-reason-note=""
+                    data-action-confirm-label="{{ __('f17.admin.confirm_suspend_btn') }}"
+                    data-action-btn-class="f16-staff-btn-warning"
+                    data-action-show-reason="1"
+                    data-action-require-reason="1">
+                    {{ __('f17.admin.suspend_btn') }}
+                </button>
             </section>
         @elseif ($application->user && $application->user->merchant_status === 'suspended')
             <section class="f16-staff-box">
-                <form class="f16-staff-form" method="post" action="{{ route('admin.merchants.reactivate_entitlement', $application->user) }}" data-f16-staff-mutation autocomplete="off">
-                    @csrf
-                    <label>
-                        <span>{{ __('f17.admin.reason_label') }}</span>
-                        <input type="text" name="reason" maxlength="300" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" required>
-                    </label>
-                    <label>
-                        <span>{{ __('f16.staff.staff_password') }}</span>
-                        <input type="password" name="staff_password" autocomplete="current-password" required>
-                    </label>
-                    <button type="submit" class="f16-staff-btn-approve">{{ __('f17.admin.reactivate_btn') }}</button>
-                </form>
+                <button type="button" class="f16-staff-btn-approve"
+                    data-f16-open-action-modal
+                    data-action-type="reactivate"
+                    data-action-url="{{ route('admin.merchants.reactivate_entitlement', $application->user) }}"
+                    data-action-decision=""
+                    data-action-version=""
+                    data-action-business="{{ $application->business_name }}"
+                    data-action-reference="{{ $application->reference }}"
+                    data-action-title="{{ __('f17.admin.reactivate_modal_title') }}"
+                    data-action-reason-label="{{ __('f17.admin.action_reason_label') }}"
+                    data-action-reason-note=""
+                    data-action-confirm-label="{{ __('f17.admin.confirm_reactivate_btn') }}"
+                    data-action-btn-class="f16-staff-btn-approve"
+                    data-action-show-reason="1"
+                    data-action-require-reason="1">
+                    {{ __('f17.admin.reactivate_btn') }}
+                </button>
             </section>
         @endif
 

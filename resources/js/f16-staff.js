@@ -10,61 +10,72 @@ function initStaffCustomers() {
     const searchForm = root.querySelector('[data-f16-staff-search-form]');
     const qInput = root.querySelector('[data-f16-staff-q]');
     const statusSelect = root.querySelector('[data-f16-staff-status]');
-    const rejectModal = root.querySelector('[data-f16-reject-modal]');
-    const rejectForm = rejectModal?.querySelector('[data-f16-reject-form]');
-    const rejectBusiness = rejectModal?.querySelector('[data-f16-reject-business]');
-    const rejectRef = rejectModal?.querySelector('[data-f16-reject-ref]');
-    const rejectVersion = rejectModal?.querySelector('[data-f16-reject-version]');
-    const rejectReason = rejectModal?.querySelector('[data-f16-reject-reason]');
-    const rejectPassword = rejectModal?.querySelector('[data-f16-reject-password]');
-    const rejectError = rejectModal?.querySelector('[data-f16-reject-error]');
-    const rejectSubmit = rejectModal?.querySelector('[data-f16-reject-submit]');
+    const actionModal = root.querySelector('[data-f16-action-modal]');
+    const actionForm = actionModal?.querySelector('[data-f16-action-form]');
+    const actionTitle = actionModal?.querySelector('[data-f16-action-title]');
+    const actionBusiness = actionModal?.querySelector('[data-f16-action-business]');
+    const actionRef = actionModal?.querySelector('[data-f16-action-ref]');
+    const actionDecision = actionModal?.querySelector('[data-f16-action-decision]');
+    const actionVersion = actionModal?.querySelector('[data-f16-action-version]');
+    const actionReasonWrap = actionModal?.querySelector('[data-f16-action-reason-wrap]');
+    const actionReasonLabel = actionModal?.querySelector('[data-f16-action-reason-label]');
+    const actionReasonNote = actionModal?.querySelector('[data-f16-action-reason-note]');
+    const actionReason = actionModal?.querySelector('[data-f16-action-reason]');
+    const actionPassword = actionModal?.querySelector('[data-f16-action-password]');
+    const actionError = actionModal?.querySelector('[data-f16-action-error]');
+    const actionSubmit = actionModal?.querySelector('[data-f16-action-submit]');
+    let requireActionReason = false;
 
-    const closeRejectModal = () => {
-        if (!rejectModal) return;
-        if (rejectReason) rejectReason.value = '';
-        if (rejectPassword) {
-            rejectPassword.value = '';
-            rejectPassword.type = 'password';
+    const closeActionModal = () => {
+        if (!actionModal) return;
+        if (actionReason) actionReason.value = '';
+        if (actionPassword) {
+            actionPassword.value = '';
+            actionPassword.type = 'password';
         }
-        if (rejectError) {
-            rejectError.textContent = '';
-            rejectError.hidden = true;
+        if (actionError) {
+            actionError.textContent = '';
+            actionError.hidden = true;
         }
-        if (rejectModal.open) rejectModal.close();
+        if (actionModal.open) actionModal.close();
     };
 
-    rejectModal?.addEventListener('cancel', (e) => {
+    actionModal?.addEventListener('cancel', (e) => {
         e.preventDefault();
-        closeRejectModal();
+        closeActionModal();
     });
 
-    rejectModal?.querySelectorAll('[data-f16-reject-close]').forEach((btn) => {
-        btn.addEventListener('click', closeRejectModal);
+    actionModal?.querySelectorAll('[data-f16-action-close]').forEach((btn) => {
+        btn.addEventListener('click', closeActionModal);
     });
 
-    rejectForm?.addEventListener('submit', async (e) => {
+    actionForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!rejectForm.action || !rejectSubmit) return;
-        const reasonVal = (rejectReason?.value || '').trim();
-        if (!reasonVal) {
-            if (rejectError) {
-                rejectError.textContent = rejectForm.dataset.reasonRequired || 'Reason is required';
-                rejectError.hidden = false;
+        if (!actionForm.action || !actionSubmit) return;
+        const reasonVal = (actionReason?.value || '').trim();
+        if (requireActionReason && !reasonVal) {
+            if (actionError) {
+                actionError.textContent = actionForm.dataset.reasonRequired || 'Reason is required';
+                actionError.hidden = false;
             }
-            rejectReason?.focus();
+            actionReason?.focus();
             return;
         }
-        if (rejectError) {
-            rejectError.textContent = '';
-            rejectError.hidden = true;
+        if (actionError) {
+            actionError.textContent = '';
+            actionError.hidden = true;
         }
-        rejectSubmit.disabled = true;
+        actionSubmit.disabled = true;
         try {
-            const body = new FormData(rejectForm);
-            body.set('reason', reasonVal);
-            body.set('decision', 'rejected');
-            const res = await fetch(rejectForm.action, {
+            const body = new FormData(actionForm);
+            if (requireActionReason) {
+                body.set('reason', reasonVal);
+            } else {
+                body.delete('reason');
+            }
+            if (!actionDecision?.value) body.delete('decision');
+            if (!actionVersion?.value) body.delete('version');
+            const res = await fetch(actionForm.action, {
                 method: 'POST',
                 headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
                 body,
@@ -73,23 +84,23 @@ function initStaffCustomers() {
             if (res.ok) {
                 if (payload.counts) syncCounts(payload.counts);
                 if (payload.html && detailPane) detailPane.innerHTML = payload.html;
-                closeRejectModal();
+                closeActionModal();
                 notify(payload.message || '', false);
                 if (root.dataset.listUrl) await loadList(currentFilterUrl());
             } else {
                 const firstErr = Object.values(payload.errors || {})[0]?.[0] || payload.message || '';
-                if (rejectError) {
-                    rejectError.textContent = firstErr;
-                    rejectError.hidden = false;
+                if (actionError) {
+                    actionError.textContent = firstErr;
+                    actionError.hidden = false;
                 }
             }
         } catch {
-            if (rejectError) {
-                rejectError.textContent = root.dataset.errorText || 'Error';
-                rejectError.hidden = false;
+            if (actionError) {
+                actionError.textContent = root.dataset.errorText || 'Error';
+                actionError.hidden = false;
             }
         } finally {
-            rejectSubmit.disabled = false;
+            actionSubmit.disabled = false;
         }
     });
 
@@ -99,16 +110,29 @@ function initStaffCustomers() {
     let toastTimer = null;
 
     const notify = (msg, isError = false) => {
+        if (!msg) return;
+        if (window.bwAlerts && typeof window.bwAlerts.toast === 'function') {
+            window.bwAlerts.toast(isError ? 'error' : 'success', msg);
+            return;
+        }
         if (!toast) return;
         clearTimeout(toastTimer);
         toast.textContent = msg;
         toast.classList.toggle('is-error', isError);
         toast.hidden = false;
-        if (!isError) {
-            toastTimer = setTimeout(() => {
-                toast.hidden = true;
-            }, 4500);
-        }
+        toastTimer = setTimeout(() => {
+            toast.hidden = true;
+        }, isError ? 8000 : 4500);
+    };
+
+    const scrollToDetailIfNeeded = (el) => {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const headerOffset = 80;
+        const comfortablyVisible = rect.top >= headerOffset && rect.top < window.innerHeight * 0.6;
+        if (comfortablyVisible) return;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     };
 
     const syncCounts = (counts) => {
@@ -183,10 +207,22 @@ function initStaffCustomers() {
         loadList(currentFilterUrl());
     });
 
-    const loadDetail = async (url) => {
+    const loadDetail = async (url, triggerEl = null) => {
         if (!detailPane) return;
         detailAbort?.abort();
         detailAbort = new AbortController();
+        detailPane.setAttribute('aria-busy', 'true');
+        if (listPane) {
+            listPane.querySelectorAll('.is-selected').forEach((row) => {
+                row.classList.remove('is-selected');
+                row.removeAttribute('aria-selected');
+            });
+            const row = triggerEl?.closest('tr, .f16-staff-card, li');
+            if (row) {
+                row.classList.add('is-selected');
+                row.setAttribute('aria-selected', 'true');
+            }
+        }
         try {
             const res = await fetch(url, {
                 headers: { 'X-BW-Partial': '1', Accept: 'application/json' },
@@ -196,31 +232,55 @@ function initStaffCustomers() {
             const payload = await res.json();
             if (payload.html) {
                 detailPane.innerHTML = payload.html;
+                scrollToDetailIfNeeded(detailPane);
             }
         } catch (err) {
             if (err.name !== 'AbortError') window.location.assign(url);
+        } finally {
+            detailPane.removeAttribute('aria-busy');
         }
     };
 
     root.addEventListener('click', async (event) => {
-        const rejectBtn = event.target.closest('[data-f16-open-reject-modal]');
-        if (rejectBtn && rejectModal && rejectForm) {
+        const actionBtn = event.target.closest('[data-f16-open-action-modal]');
+        if (actionBtn && actionModal && actionForm) {
             event.preventDefault();
-            rejectForm.action = rejectBtn.dataset.rejectUrl || '';
-            if (rejectVersion) rejectVersion.value = rejectBtn.dataset.rejectVersion || '';
-            if (rejectBusiness) rejectBusiness.textContent = rejectBtn.dataset.rejectBusiness || '';
-            if (rejectRef) rejectRef.textContent = rejectBtn.dataset.rejectReference || '';
-            if (rejectReason) rejectReason.value = '';
-            if (rejectPassword) {
-                rejectPassword.value = '';
-                rejectPassword.type = 'password';
+            actionForm.action = actionBtn.dataset.actionUrl || '';
+            if (actionTitle) actionTitle.textContent = actionBtn.dataset.actionTitle || '';
+            if (actionBusiness) actionBusiness.textContent = actionBtn.dataset.actionBusiness || '';
+            if (actionRef) actionRef.textContent = actionBtn.dataset.actionReference || '';
+            if (actionDecision) actionDecision.value = actionBtn.dataset.actionDecision || '';
+            if (actionVersion) actionVersion.value = actionBtn.dataset.actionVersion || '';
+            const showReason = actionBtn.dataset.actionShowReason === '1';
+            requireActionReason = actionBtn.dataset.actionRequireReason === '1';
+            if (actionReasonWrap) actionReasonWrap.hidden = !showReason;
+            if (actionReasonLabel && actionBtn.dataset.actionReasonLabel) {
+                actionReasonLabel.textContent = actionBtn.dataset.actionReasonLabel;
             }
-            if (rejectError) {
-                rejectError.textContent = '';
-                rejectError.hidden = true;
+            if (actionReasonNote) {
+                const note = actionBtn.dataset.actionReasonNote || '';
+                actionReasonNote.textContent = note;
+                actionReasonNote.hidden = !note;
             }
-            rejectModal.showModal();
-            rejectReason?.focus();
+            if (actionReason) {
+                actionReason.value = '';
+                actionReason.required = requireActionReason;
+            }
+            if (actionPassword) {
+                actionPassword.value = '';
+                actionPassword.type = 'password';
+            }
+            if (actionError) {
+                actionError.textContent = '';
+                actionError.hidden = true;
+            }
+            if (actionSubmit) {
+                actionSubmit.textContent = actionBtn.dataset.actionConfirmLabel || '';
+                actionSubmit.className = actionBtn.dataset.actionBtnClass || 'f16-staff-btn-primary';
+            }
+            actionModal.showModal();
+            if (showReason) actionReason?.focus();
+            else actionPassword?.focus();
             return;
         }
 
@@ -240,7 +300,7 @@ function initStaffCustomers() {
         const openBtn = event.target.closest('[data-f16-staff-open]');
         if (openBtn) {
             event.preventDefault();
-            loadDetail(openBtn.dataset.f16StaffOpen);
+            loadDetail(openBtn.dataset.f16StaffOpen, openBtn);
             return;
         }
 

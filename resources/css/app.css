@@ -277,28 +277,36 @@ html, body {
 }
 .bw-col-nowrap { white-space: nowrap !important; }
 
-/* Back-to-top floating button (FIX-048) */
+/* Back-to-top floating button (FIX-047-B / FIX-048) */
 .bw-back-to-top {
     position: fixed;
-    inset-block-end: calc(1.25rem + env(safe-area-inset-bottom));
-    inset-inline-end: 1.25rem;
-    z-index: 40;
-    width: 42px;
-    height: 42px;
-    min-height: 42px;
+    inset-block-end: calc(1.5rem + env(safe-area-inset-bottom));
+    inset-inline-end: 1.5rem;
+    z-index: 45;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     border-radius: 50%;
     display: inline-grid;
     place-items: center;
     background: var(--f01-surface, #fff);
     color: var(--f01-text, #111);
-    border: 1px solid var(--bw-active-border, #b58946);
-    box-shadow: 0 6px 18px rgb(0 0 0 / .14);
+    border: 1.5px solid var(--bw-active-border, #b58946);
+    box-shadow: 0 8px 20px rgb(0 0 0 / .22);
     cursor: pointer;
     transition: transform .18s ease, background-color .18s ease, color .18s ease;
 }
+.bw-back-to-top svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    stroke: currentColor;
+}
 .bw-back-to-top[hidden] { display: none !important; }
-.bw-back-to-top:hover {
+.bw-back-to-top:hover,
+.bw-back-to-top:focus-visible {
     background: var(--bw-active-border, #b58946);
     color: #fff;
     transform: translateY(-2px);

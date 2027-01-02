@@ -24,12 +24,40 @@ const initAlerts = () => {
         if (!toastRegion) {
             return;
         }
+        // Deduplicate identical active toast messages
+        const duplicate = Array.from(toastRegion.querySelectorAll('.bw-toast')).find(
+            (item) => item.dataset.bwToastMsg === message && item.dataset.bwToastType === normalized
+        );
+        if (duplicate) {
+            return;
+        }
+
         const el = document.createElement('div');
         el.className = `bw-alert bw-alert--${normalized} bw-toast`;
+        el.dataset.bwToastMsg = message;
+        el.dataset.bwToastType = normalized;
         el.setAttribute('role', normalized === 'error' || normalized === 'warning' ? 'alert' : 'status');
-        el.textContent = message;
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'bw-toast__text';
+        textSpan.textContent = message;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'bw-close-clean bw-toast__close';
+        closeBtn.setAttribute('aria-label', document.body?.dataset?.f19Dismiss || 'Close');
+        closeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+
+        el.appendChild(textSpan);
+        el.appendChild(closeBtn);
         toastRegion.appendChild(el);
-        window.setTimeout(() => el.remove(), 5000);
+
+        const duration = normalized === 'error' ? 8000 : 4500;
+        const timer = window.setTimeout(() => el.remove(), duration);
+        closeBtn.addEventListener('click', () => {
+            window.clearTimeout(timer);
+            el.remove();
+        });
     };
 
     const confirmAction = (message, triggerEl = null) => {

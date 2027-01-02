@@ -1886,10 +1886,10 @@ html[data-theme="dark"] .cu04-badge {
     outline-offset: 1px;
 }
 
-/* Global Toast Viewport Overlay (FIX-047) */
+/* Global Toast Viewport Overlay (FIX-047 / FIX-047-B) */
 .bw-toast-region {
     position: fixed;
-    inset-block-start: 1rem;
+    inset-block-start: calc(var(--admin-header-height, 4rem) + .75rem);
     inset-inline-end: 1rem;
     z-index: 9999;
     display: grid;
@@ -1898,3 +1898,20 @@ html[data-theme="dark"] .cu04-badge {
     pointer-events: none;
 }
 .bw-toast-region > * { pointer-events: auto; }
+.bw-toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .65rem .85rem;
+    border-radius: 10px;
+    box-shadow: 0 12px 30px rgb(0 0 0 / .18);
+}
+.bw-toast__text { flex: 1 1 auto; min-inline-size: 0; line-height: 1.45; }
+.bw-toast__close {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    flex-shrink: 0;
+}

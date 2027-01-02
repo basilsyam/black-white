@@ -171,11 +171,11 @@ class Fix047MerchantSyncAndUiTest extends TestCase
         $this->assertMatchesRegularExpression('/id="f17-reapply-section"\s+hidden/', $customerPage->getContent());
         $customerPage->assertSee('data-f17-toggle-reapply', false);
 
-        // Admin queue renders the rejection confirmation modal
+        // Admin queue renders the unified action confirmation modal
         $this->actingAs($owner)->get(route('admin.merchant-applications.index'))
             ->assertOk()
-            ->assertSee('data-f16-reject-modal', false)
-            ->assertSee('data-f16-reject-reason', false)
+            ->assertSee('data-f16-action-modal', false)
+            ->assertSee('data-f16-action-reason', false)
             ->assertSee('bw-close-clean', false);
 
         // Resubmit creates a new pending application while preserving previous rejected row
@@ -190,6 +190,12 @@ class Fix047MerchantSyncAndUiTest extends TestCase
             'city' => 'Nablus',
             'business_address' => 'Rafidia Street, Building 22',
         ])->assertCreated()->assertJsonPath('status', 'pending');
+
+        // Pending detail pane exposes action modal buttons and zero inline password inputs
+        $newPending = MerchantApplication::where('user_id', $customer->id)->where('status', 'pending')->sole();
+        $pendingDetail = $this->actingAs($owner)->getJson(route('admin.merchant-applications.show', $newPending))->assertOk();
+        $this->assertStringNotContainsString('type="password"', $pendingDetail->json('html'));
+        $this->assertStringContainsString('data-f16-open-action-modal', $pendingDetail->json('html'));
 
         // Duplicate concurrent submission is blocked (409)
         $this->actingAs($customer->fresh())->postJson(route('merchant.apply.store'), [

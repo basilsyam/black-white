@@ -1,13 +1,16 @@
+html { background: #ffffff; }
+html[data-theme=dark] { background: #000000; color-scheme: dark; }
 .f01-body {
     --f01-bg: #ffffff; --f01-surface: #ffffff; --f01-text: #000000; --f01-muted: #595959; --f01-border: #dadada;
     --f01-gold: #886027; --f01-header-height: 138px;
+    min-block-size: 100vh; display: flex; flex-direction: column;
     margin: 0; padding: 0; background: var(--f01-bg); color: var(--f01-text);
     font-family: Manrope, Arial, sans-serif;
 }
 html[lang=ar] .f01-body { --store-font: 'Tajawal', 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; font-family: var(--store-font); line-height: 1.65; }
 html[lang=he] .f01-body { font-family: 'Noto Sans Hebrew', Arial, sans-serif; }
 html[data-theme=dark] .f01-body { --f01-bg: #000000; --f01-surface: #111111; --f01-text: #ffffff; --f01-muted: #bdbdbd; --f01-border: #343434; --f01-gold: #c49a5b; color-scheme: dark; }
-.f01-body > main { max-inline-size: 72rem; margin: 0 auto; padding: 1.5rem; }
+.f01-body > main { flex: 1 0 auto; inline-size: 100%; max-inline-size: 72rem; margin: 0 auto; padding: 1.5rem; box-sizing: border-box; }
 .f01-home > main { max-inline-size: none; margin: 0; padding: 0; }
 .f01-body .skip-link:focus { position: fixed; inset-block-start: 0; inset-inline-start: 0; z-index: 1000; background: var(--f01-bg); color: var(--f01-text); }
 .f01-header { position: sticky; top: 0; z-index: 50; background: #ffffff; color: #000000; border-block-end: 1px solid #e5e5e5; }

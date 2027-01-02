@@ -1036,6 +1036,23 @@ html[data-theme="dark"] .f16-status-pill.is-suspended { background: #431407; col
 .f16-staff-btn-approve:hover:not(:disabled) { background: #15803d; }
 .f16-staff-btn-warning { background: #c2410c; color: #fff; border: 1px solid #c2410c; border-radius: 8px; padding: .5rem 1rem; font-weight: 600; cursor: pointer; }
 .f16-staff-btn-warning:hover:not(:disabled) { background: #ea580c; }
+.f16-staff-detail-pane {
+    scroll-margin-block-start: calc(var(--admin-header-height, 4rem) + 1rem);
+    transition: opacity 150ms ease;
+}
+
+.f16-staff-detail-pane[aria-busy="true"] {
+    opacity: .6;
+    pointer-events: none;
+}
+
+.f16-staff-list-pane tr.is-selected,
+.f16-staff-list-pane li.is-selected {
+    background: color-mix(in srgb, var(--admin-gold, #b58946) 14%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--admin-gold, #b58946) 45%, transparent);
+    outline-offset: -1px;
+}
+
 .f16-timeline {
     list-style: none;
     padding: 0;

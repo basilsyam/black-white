@@ -82,48 +82,48 @@
             </section>
         @endif
 
-        <dialog class="f16-confirm-dialog f16-reject-dialog" data-f16-reject-modal aria-labelledby="f16-reject-modal-title">
+        <dialog class="f16-confirm-dialog f16-reject-dialog" data-f16-action-modal aria-labelledby="f16-action-modal-title">
             <div class="f16-reject-modal-head">
                 <div>
-                    <h2 id="f16-reject-modal-title">{{ __('f17.admin.reject_modal_title') }}</h2>
+                    <h2 id="f16-action-modal-title" data-f16-action-title>{{ __('f17.admin.reject_modal_title') }}</h2>
                     <p class="f16-meta">
-                        <strong data-f16-reject-business></strong>
+                        <strong data-f16-action-business></strong>
                         ·
-                        <bdi dir="ltr" data-f16-reject-ref></bdi>
+                        <bdi dir="ltr" data-f16-action-ref></bdi>
                     </p>
                 </div>
-                <button type="button" class="bw-close-clean" data-f16-reject-close aria-label="{{ __('f16.addresses.cancel') }}">
+                <button type="button" class="bw-close-clean" data-f16-action-close aria-label="{{ __('f16.addresses.cancel') }}">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                         <path d="M18 6L6 18M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
 
-            <form class="f16-staff-form" method="post" action="" data-f16-reject-form
+            <form class="f16-staff-form" method="post" action="" data-f16-action-form
                 data-reason-required="{{ __('f17.errors.rejection_reason_required') }}"
                 autocomplete="off" novalidate>
                 @csrf
-                <input type="hidden" name="decision" value="rejected">
-                <input type="hidden" name="version" value="" data-f16-reject-version>
+                <input type="hidden" name="decision" value="" data-f16-action-decision>
+                <input type="hidden" name="version" value="" data-f16-action-version>
 
-                <p class="f15-error" data-f16-reject-error role="alert" hidden></p>
+                <p class="f15-error" data-f16-action-error role="alert" hidden></p>
 
-                <label>
-                    <span>{{ __('f17.admin.reject_reason_label') }} <span aria-hidden="true">*</span></span>
-                    <textarea name="reason" rows="3" maxlength="300" required
+                <label data-f16-action-reason-wrap>
+                    <span><span data-f16-action-reason-label>{{ __('f17.admin.reject_reason_label') }}</span> <span aria-hidden="true">*</span></span>
+                    <textarea name="reason" rows="3" maxlength="300"
                         autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other"
-                        data-f16-reject-reason></textarea>
-                    <small class="f15-hint">{{ __('f17.admin.reject_reason_note') }}</small>
+                        data-f16-action-reason></textarea>
+                    <small class="f15-hint" data-f16-action-reason-note>{{ __('f17.admin.reject_reason_note') }}</small>
                 </label>
 
                 <label>
                     <span>{{ __('f16.staff.staff_password') }} <span aria-hidden="true">*</span></span>
-                    <input id="f16-reject-password" type="password" name="staff_password" autocomplete="current-password" required data-f16-reject-password>
+                    <input id="f16-action-password" type="password" name="staff_password" autocomplete="current-password" required data-f16-action-password>
                 </label>
 
                 <div class="f16-dialog-actions">
-                    <button type="submit" class="f16-staff-btn-danger" data-f16-reject-submit>{{ __('f17.admin.confirm_reject_btn') }}</button>
-                    <button type="button" class="f16-staff-btn-secondary" data-f16-reject-close>{{ __('f16.addresses.cancel') }}</button>
+                    <button type="submit" class="f16-staff-btn-danger" data-f16-action-submit>{{ __('f17.admin.confirm_reject_btn') }}</button>
+                    <button type="button" class="f16-staff-btn-secondary" data-f16-action-close>{{ __('f16.addresses.cancel') }}</button>
                 </div>
             </form>
         </dialog>
